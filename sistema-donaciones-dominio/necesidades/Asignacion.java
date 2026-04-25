@@ -19,4 +19,9 @@ public class Asignacion {
     public LocalDate getFechaDeAsignacion() {
         return this.fechaDeAsignacion;
     }
+
+    public Donacion getDonacion() {
+        return this.donacion;
+    }
 }
+

@@ -7,6 +7,11 @@ public class Recurrente implements TipoNecesidad {
     private Integer duracionDiasPeriodo;
     private LocalDate fechaInicioPeriodo;
 
+    public Recurrente(Integer duracionDiasPeriodo, LocalDate fechaInicioPeriodo) {
+        this.duracionDiasPeriodo = duracionDiasPeriodo;
+        this.fechaInicioPeriodo = fechaInicioPeriodo;
+    }
+
     @Override
     public boolean estaSatisfecha(Integer cantidadRequerida,List<Asignacion> donacionesRecibidas) {
         return getCantidadDentroDelPeriodo(donacionesRecibidas) >= cantidadRequerida;
@@ -35,5 +40,13 @@ public class Recurrente implements TipoNecesidad {
 
     public void actualizarPeriodo(LocalDate nuevaFechaInicio){
         this.fechaInicioPeriodo = nuevaFechaInicio;
+    }
+
+    public Integer getDuracionDiasPeriodo() {
+        return this.duracionDiasPeriodo;
+    }
+
+    public LocalDate getFechaInicioPeriodo() {
+        return this.fechaInicioPeriodo;
     }
 }

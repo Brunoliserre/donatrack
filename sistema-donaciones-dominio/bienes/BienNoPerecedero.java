@@ -10,8 +10,6 @@ public class BienNoPerecedero extends Bien{
         this.usado = usado;
     }
 
-
-
     // PERECEDERO
     @Override
     public LocalDate getFechaVencimiento(){

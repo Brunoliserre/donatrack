@@ -1,6 +1,6 @@
 package bienes;
 
-import categorias.*;
+import categorias.Subcategoria;
 import java.time.LocalDate;
 
 public class BienPerecedero extends Bien{
@@ -17,16 +17,13 @@ public class BienPerecedero extends Bien{
 
     //PERECEDERO
     @Override
-    public LocalDate getFechaVencimiento(){
-        return this.fechaDeVencimiento;
-    }
-
-    @Override
     public boolean esPerecedero(){
         return true;
     }
 
-
+    public LocalDate getFechaVencimiento(){
+        return fechaDeVencimiento;
+    }
 
     // USO
     @Override

@@ -51,5 +51,23 @@ public class Necesidad {
         //donacion vencida? doancion usada?
         return true;
     }
-    
+    public Subcategoria getSubcategoria() {
+    return this.subcategoria;
+    }
+
+    public String getDescripcion() {
+    return this.descripcion;
+    }
+
+    public List<Asignacion> getDonacionesRecibidas() {
+    return this.donacionesRecibidas;
+    }
+
+    public Integer getCantidadRequerida() {
+    return this.cantidadRequerida;
+    }
+
+    public TipoNecesidad getTipoDeNecesidad() {
+    return this.tipoDeNecesidad;
+    }
 }

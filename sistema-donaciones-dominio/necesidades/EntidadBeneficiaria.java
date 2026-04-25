@@ -1,5 +1,42 @@
-package necesidades;
+package ar.utn.donatrack.domain.entidades;
+
+import ar.utn.donatrack.domain.donantes.Representante;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class EntidadBeneficiaria {
-    
+    private String razonSocial;
+    private String direccion;
+    private List<Representante> representantes = new ArrayList<>();
+    private List<Necesidad> necesidades = new ArrayList<>();
+
+    public EntidadBeneficiaria(String razonSocial, String direccion) {
+        this.razonSocial = razonSocial;
+        this.direccion = direccion;
+    }
+
+    public void agregarRepresentante(Representante representante) {
+        this.representantes.add(representante);
+    }
+
+    public void registrarNecesidad(Necesidad necesidad) {
+        this.necesidades.add(necesidad);
+    }
+
+    public String getRazonSocial() {
+        return razonSocial;
+    }
+
+    public String getDireccion() {
+        return direccion;
+    }
+
+    public List<Representante> getRepresentantes() {
+        return representantes;
+    }
+
+    public List<Necesidad> getNecesidades() {
+        return necesidades;
+    }
 }

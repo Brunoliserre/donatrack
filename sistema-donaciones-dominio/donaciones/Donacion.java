@@ -13,8 +13,6 @@ public class Donacion {
         this.estaAsignada = false;
     }
 
-
-    
     public void asignar(){
         this.estaAsignada = true;
     }
