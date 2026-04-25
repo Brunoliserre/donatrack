@@ -4,25 +4,26 @@ import categorias.Subcategoria;
 
 import java.time.LocalDate;
 import java.util.List;
+import donaciones.Donacion;
 
-public class Recurrente extends Necesidad {
+public class NecesidadRecurrente extends Necesidad {
     private int duracionDiasPeriodo;
     private LocalDate fechaInicioPeriodo;
 
-    public Recurrente(Subcategoria subcategoria, String descripcion, LocalDate duracionDiasPeriodo, LocalDate fechaInicioPeriodo, int cantidadRequerida) {
+    public NecesidadRecurrente(Subcategoria subcategoria, String descripcion, LocalDate duracionDiasPeriodo, LocalDate fechaInicioPeriodo, int cantidadRequerida) {
         super(subcategoria, descripcion, cantidadRequerida);
     }
 
     @Override
-    public boolean estaSatisfecha(int cantidadRequerida,List<Asignacion> donacionesRecibidas) {
+    public boolean estaSatisfecha(int cantidadRequerida,List<Donacion> donacionesRecibidas) {
         return getCantidadDentroDelPeriodo(donacionesRecibidas) >= cantidadRequerida;
     }
 
-    private int getCantidadDentroDelPeriodo(List<Asignacion> donacionesRecibidas) {
+    private int getCantidadDentroDelPeriodo(List<Donacion> donacionesRecibidas) {
         return donacionesDentroDelPeriodo(donacionesRecibidas).stream().mapToInt(asignacion -> asignacion.getCantidad()).sum();
     }
 
-    private List<Asignacion> donacionesDentroDelPeriodo(List<Asignacion> donacionesRecibidas) {
+    private List<Donacion> donacionesDentroDelPeriodo(List<Donacion> donacionesRecibidas) {
         LocalDate fechaFinPeriodo = getFechaFinPeriodo();
 
         return donacionesRecibidas.stream()

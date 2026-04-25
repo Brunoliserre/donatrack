@@ -8,6 +8,7 @@ public abstract class Donante {
     protected int documento;
     protected TipoDocumento tipoDocumento;
     protected List<MedioContacto> mediosContactos = new ArrayList<>();
+    protected MedioContacto medioContactoPredeterminado;
 
     public Donante(String nombreRazonSocial, int documento, TipoDocumento tipoDocumento) {
         this.nombreRazonSocial = nombreRazonSocial;
@@ -17,6 +18,10 @@ public abstract class Donante {
 
     public void agregarMedioContacto(MedioContacto medioContacto) {
         this.mediosContactos.add(medioContacto);
+    }
+
+    public void agregarMedioContactoPredeterminado(MedioContacto medioContacto){
+        this.medioContactoPredeterminado = medioContacto;
     }
 
     public String getNombreRazonSocial() {
@@ -36,9 +41,10 @@ public abstract class Donante {
     }
 
     public MedioContacto obtenerMedioPredeterminado() {
-        return mediosContactos.stream()
-                .filter(m -> m.getEsPredeterminado())
-                .findFirst()
-                .orElse(null);
+        return this.medioContactoPredeterminado;
+        // return mediosContactos.stream()
+        //         .filter(m -> m.getEsPredeterminado())
+        //         .findFirst()
+        //         .orElse(null);
     }
 }

@@ -1,9 +1,12 @@
-package ar.utn.donatrack.domain.entidades;
+package entidades;
 
-import ar.utn.donatrack.domain.donantes.Representante;
+import donantes.Representante;
+import necesidades.Necesidad;
+import donantes.Representante;
 
 import java.util.ArrayList;
 import java.util.List;
+
 
 public class EntidadBeneficiaria {
     private String razonSocial;

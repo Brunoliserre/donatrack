@@ -1,15 +1,16 @@
 package necesidades;
-
 import categorias.Subcategoria;
+import donaciones.Donacion;
+import java.util.List;
 
-public class Extraordinaria extends Necesidad {
+public class NecesidadExtraordinaria extends Necesidad {
 
-    public Extraordinaria(Subcategoria subcategoria, String descripcion, int cantidadRequerida) {
+    public NecesidadExtraordinaria(Subcategoria subcategoria, String descripcion, int cantidadRequerida) {
         super(subcategoria, descripcion, cantidadRequerida);
     }
 
     @Override
-    public boolean estaSatisfecha() {
+    public boolean estaSatisfecha(int cantidadRequerida, List<Donacion> donacionesRecibidas) {
         return getCantidadRecibida() >= getCantidadRequerida();
     }
 

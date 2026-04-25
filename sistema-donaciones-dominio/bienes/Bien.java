@@ -1,22 +1,29 @@
 package bienes;
+
 import categorias.Subcategoria;
+import java.time.LocalDate;
 
-public abstract class Bien{
-  private String descripcion;
-  private String foto;
-  private Subcategoria subcategoria;
-  private int cantidad;
-  private UnidadDeBien unidadMedida;
+public abstract class Bien {
 
-  public Bien(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadDeBien unidad) {
-    this.descripcion = descripcion;
-    this.foto = foto;
-    this.subcategoria = subcategoria;
-    this.cantidad = cantidad;
-    this.unidadMedida = unidadMedida;
-  }
+    private String descripcion;
+    private String foto;
+    private Subcategoria subcategoria;
+    private int cantidad;
+    private UnidadDeBien unidadMedida;
 
-  public String getDescripcion() {
+    public Bien(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadDeBien unidad) {
+        this.descripcion = descripcion;
+        this.foto = foto;
+        this.subcategoria = subcategoria;
+        this.cantidad = cantidad;
+        this.unidadMedida = unidadMedida;
+    }
+
+    public abstract boolean esPerecedero();
+
+    public abstract LocalDate getFechaVencimiento();
+
+    public String getDescripcion() {
         return descripcion;
     }
 
@@ -28,12 +35,15 @@ public abstract class Bien{
         return subcategoria;
     }
 
-  public int getCantidad(){
-    return cantidad;
-  }
+    public int getCantidad() {
+        return cantidad;
+    }
 
-  public UnidadDeBien getUnidadMedida(){
-    return unidadMedida;
-  }
+    public UnidadDeBien getUnidadMedida() {
+        return unidadMedida;
+    }
 
+    public abstract boolean esUsable();
+
+    public abstract Boolean esUsado();
 }

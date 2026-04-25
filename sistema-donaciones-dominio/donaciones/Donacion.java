@@ -6,20 +6,24 @@ import java.util.*;
 
 public class Donacion {
     private List<Bien> bienes = new ArrayList<>();
-    private boolean estaAsignada;
+    private LocalDate fechaDeAsignacion;
 
     public Donacion(List<Bien> bienes){
         this.bienes = bienes;
-        this.estaAsignada = false;
+        this.fechaDeAsignacion = null;
     }
 
-    public void asignar(){
-        this.estaAsignada = true;
+    public void asignar(LocalDate fechaDeAsignacion){
+        this.fechaDeAsignacion = fechaDeAsignacion;
+    }
+
+    public boolean estaAsignada(){
+        return this.fechaDeAsignacion != null;
     }
 
     //PERECEDERO
     public boolean esPerecedera(){
-        return getPrimerBien().esPerecedero();
+        return this.getPrimerBien().esPerecedero();
     }
 
     public LocalDate fechaDeVencimiento(){
@@ -36,8 +40,12 @@ public class Donacion {
         return getPrimerBien().esUsado();
     }
 
-
     //getters
+
+    public LocalDate getFechaDeAsignacion(){
+        return this.fechaDeAsignacion;
+    }
+
     public Bien getPrimerBien(){
         return this.bienes.get(0);
     }

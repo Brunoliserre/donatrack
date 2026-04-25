@@ -3,12 +3,10 @@ package donantes;
 public class MedioContacto {
     private TipoContacto tipo;
     private String detalle;
-    private boolean esPredeterminado;
-
-    public MedioContacto(TipoContacto tipo, String detalle, boolean esPredeterminado) {
+    
+    public MedioContacto(TipoContacto tipo, String detalle) {
         this.tipo = tipo;
         this.detalle = detalle;
-        this.esPredeterminado = esPredeterminado;
     }
 
     public TipoContacto getTipo() {
@@ -19,7 +17,4 @@ public class MedioContacto {
         return detalle;
     }
 
-    public boolean EsPredeterminado() {
-        return esPredeterminado;
-    }
 }

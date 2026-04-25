@@ -54,8 +54,6 @@ public class CargaDonacion {
         return donacionesAgrupadasPorVencimiento;
     }
 
-
-
     public List<Donacion> agruparDonacionePorUso(List<Bien> bienesNoPerecederos){
         if(!bienesNoPerecederos.get(0).esUsable()){
             return List.of(crearDonacion(bienesNoPerecederos));
