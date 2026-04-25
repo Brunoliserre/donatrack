@@ -117,7 +117,7 @@ class Periodo {
 } 
 
 Donante -->"*" MedioContacto 
-Subcategoria --> Categoria 
+Subcategoria --* Categoria 
 
 Juridico --> Representante
 EntidadBeneficiaria <-- Representante
