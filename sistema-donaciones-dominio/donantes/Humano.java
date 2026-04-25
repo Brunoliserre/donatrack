@@ -1,19 +1,19 @@
 package donantes;
 
 public class Humano extends Donante {
-    private Integer edad;
+    private int edad;
     private String direccion;
     private String genero;
 
-    public Humano(String nombreRazonSocial, Integer documento, TipoDocumento tipoDocumento,
-                Integer edad, String direccion, String genero) {
+    public Humano(String nombreRazonSocial, int documento, TipoDocumento tipoDocumento,
+                int edad, String direccion, String genero) {
         super(nombreRazonSocial, documento, tipoDocumento);
         this.edad = edad;
         this.direccion = direccion;
         this.genero = genero;
     }
 
-    public Integer getEdad() {
+    public int getEdad() {
         return edad;
     }
 

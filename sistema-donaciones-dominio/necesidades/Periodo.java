@@ -2,9 +2,9 @@ package ar.utn.donatrack.domain.entidades;
 
 public class Periodo {
     private String nombre;
-    private Integer duracionEnDias;
+    private int duracionEnDias;
 
-    public Periodo(String nombre, Integer duracionEnDias) {
+    public Periodo(String nombre, int duracionEnDias) {
         this.nombre = nombre;
         this.duracionEnDias = duracionEnDias;
     }
@@ -13,7 +13,7 @@ public class Periodo {
         return nombre;
     }
 
-    public Integer getDuracionEnDias() {
+    public int getDuracionEnDias() {
         return duracionEnDias;
     }
 }

@@ -1,14 +1,19 @@
 package necesidades;
 
-import java.util.List;
+import categorias.Subcategoria;
 
-public class Extraordinaria implements TipoNecesidad {
-    @Override
-    public boolean estaSatisfecha(Integer cantidadRequerida, List<Asignacion> donacionesRecibidas) {
-        return getCantidadRecibida(donacionesRecibidas) >= cantidadRequerida;
+public class Extraordinaria extends Necesidad {
+
+    public Extraordinaria(Subcategoria subcategoria, String descripcion, int cantidadRequerida) {
+        super(subcategoria, descripcion, cantidadRequerida);
     }
 
-    private Integer getCantidadRecibida(List<Asignacion> donacionesRecibidas){
-        return donacionesRecibidas.stream().mapToInt(donacion -> donacion.getCantidad()).sum();
+    @Override
+    public boolean estaSatisfecha() {
+        return getCantidadRecibida() >= getCantidadRequerida();
+    }
+
+    private int getCantidadRecibida(){
+        return getDonacionesRecibidas().stream().mapToInt(asignacion -> asignacion.getCantidad()).sum();
     }
 }

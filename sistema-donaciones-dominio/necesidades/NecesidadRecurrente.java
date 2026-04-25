@@ -1,23 +1,24 @@
 package necesidades;
 
+import categorias.Subcategoria;
+
 import java.time.LocalDate;
 import java.util.List;
 
-public class Recurrente implements TipoNecesidad {
-    private Integer duracionDiasPeriodo;
+public class Recurrente extends Necesidad {
+    private int duracionDiasPeriodo;
     private LocalDate fechaInicioPeriodo;
 
-    public Recurrente(Integer duracionDiasPeriodo, LocalDate fechaInicioPeriodo) {
-        this.duracionDiasPeriodo = duracionDiasPeriodo;
-        this.fechaInicioPeriodo = fechaInicioPeriodo;
+    public Recurrente(Subcategoria subcategoria, String descripcion, LocalDate duracionDiasPeriodo, LocalDate fechaInicioPeriodo, int cantidadRequerida) {
+        super(subcategoria, descripcion, cantidadRequerida);
     }
 
     @Override
-    public boolean estaSatisfecha(Integer cantidadRequerida,List<Asignacion> donacionesRecibidas) {
+    public boolean estaSatisfecha(int cantidadRequerida,List<Asignacion> donacionesRecibidas) {
         return getCantidadDentroDelPeriodo(donacionesRecibidas) >= cantidadRequerida;
     }
 
-    private Integer getCantidadDentroDelPeriodo(List<Asignacion> donacionesRecibidas) {
+    private int getCantidadDentroDelPeriodo(List<Asignacion> donacionesRecibidas) {
         return donacionesDentroDelPeriodo(donacionesRecibidas).stream().mapToInt(asignacion -> asignacion.getCantidad()).sum();
     }
 
@@ -28,6 +29,7 @@ public class Recurrente implements TipoNecesidad {
             .filter(asignacion -> estaDentroDelPeriodo(asignacion.getFechaDeAsignacion(), fechaFinPeriodo))
             .toList();
     }
+
 
     private boolean estaDentroDelPeriodo(LocalDate fechaAsignacion, LocalDate fechaFinPeriodo) {
         return !fechaAsignacion.isBefore(this.fechaInicioPeriodo) && !fechaAsignacion.isAfter(fechaFinPeriodo);
@@ -42,10 +44,10 @@ public class Recurrente implements TipoNecesidad {
         this.fechaInicioPeriodo = nuevaFechaInicio;
     }
 
-    public Integer getDuracionDiasPeriodo() {
+    public int getDuracionDiasPeriodo() {
         return this.duracionDiasPeriodo;
     }
-
+    
     public LocalDate getFechaInicioPeriodo() {
         return this.fechaInicioPeriodo;
     }

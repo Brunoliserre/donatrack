@@ -6,28 +6,24 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Necesidad {
+public abstract class Necesidad {
     private Subcategoria subcategoria;
     private String descripcion;
     private List<Asignacion> donacionesRecibidas;
-    private TipoNecesidad tipoDeNecesidad;
-    private Integer cantidadRequerida;
+    private int cantidadRequerida;
 
-    public Necesidad(Subcategoria subcategoria, String descripcion, TipoNecesidad tipoDeNecesidad, Integer cantidadRequerida) {
+    public Necesidad(Subcategoria subcategoria, String descripcion, int cantidadRequerida) {
         this.subcategoria = subcategoria;
         this.descripcion = descripcion;
         this.donacionesRecibidas = new ArrayList<>();
-        this.tipoDeNecesidad = tipoDeNecesidad;
         this.cantidadRequerida = cantidadRequerida;
     }
 
-    public boolean estaSatisfecha(){
-        return this.tipoDeNecesidad.estaSatisfecha(this.cantidadRequerida, this.donacionesRecibidas);
-    }
+    public abstract boolean estaSatisfecha();
 
     public void asignarDonacion(Donacion donacion){
         if(!cumpleRequisitos(donacion)){
-            throw new Error("no se cumplen requisitos para asgnar la doancion");
+            throw new Error("No se cumplen requisitos para asignar la donación");
         }
 
         donacion.asignar();
@@ -45,7 +41,7 @@ public class Necesidad {
         if(donacion.getSubcategoria() != this.subcategoria){
             throw new Error("la donacion no puede asignarse, no pertenece a la subcategoria requerida");
         }
-        if(this.tipoDeNecesidad.estaSatisfecha(this.cantidadRequerida, this.donacionesRecibidas)){
+        if(this.estaSatisfecha()){
             throw new Error("la donacion no puede asignarse, la necesidad ya esta satisfecha");
         }
         //donacion vencida? doancion usada?
@@ -63,11 +59,7 @@ public class Necesidad {
     return this.donacionesRecibidas;
     }
 
-    public Integer getCantidadRequerida() {
+    public int getCantidadRequerida() {
     return this.cantidadRequerida;
-    }
-
-    public TipoNecesidad getTipoDeNecesidad() {
-    return this.tipoDeNecesidad;
     }
 }

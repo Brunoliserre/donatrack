@@ -28,7 +28,7 @@ public abstract class Bien{
         return subcategoria;
     }
 
-  public Integer getCantidad(){
+  public int getCantidad(){
     return cantidad;
   }
 

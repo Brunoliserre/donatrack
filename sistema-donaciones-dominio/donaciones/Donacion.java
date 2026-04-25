@@ -50,7 +50,7 @@ public class Donacion {
         return getPrimerBien().getSubcategoria();
     }
 
-    public Integer getCantidad(){
+    public int getCantidad(){
         return this.bienes.stream().mapToInt(bien -> bien.getCantidad()).sum();
     }
 }  

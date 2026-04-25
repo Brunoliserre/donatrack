@@ -5,11 +5,11 @@ import java.util.List;
 
 public abstract class Donante {
     protected String nombreRazonSocial;
-    protected Integer documento;
+    protected int documento;
     protected TipoDocumento tipoDocumento;
     protected List<MedioContacto> mediosContactos = new ArrayList<>();
 
-    public Donante(String nombreRazonSocial, Integer documento, TipoDocumento tipoDocumento) {
+    public Donante(String nombreRazonSocial, int documento, TipoDocumento tipoDocumento) {
         this.nombreRazonSocial = nombreRazonSocial;
         this.documento = documento;
         this.tipoDocumento = tipoDocumento;
@@ -23,7 +23,7 @@ public abstract class Donante {
         return nombreRazonSocial;
     }
 
-    public Integer getDocumento() {
+    public int getDocumento() {
         return documento;
     }
 
@@ -33,5 +33,12 @@ public abstract class Donante {
 
     public List<MedioContacto> getMediosContactos() {
         return mediosContactos;
+    }
+
+    public MedioContacto obtenerMedioPredeterminado() {
+        return mediosContactos.stream()
+                .filter(m -> m.getEsPredeterminado())
+                .findFirst()
+                .orElse(null);
     }
 }

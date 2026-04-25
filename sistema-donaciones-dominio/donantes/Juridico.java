@@ -8,7 +8,7 @@ public class Juridico extends Donante {
     private String rubro;
     private List<Representante> representantes = new ArrayList<>();
 
-    public Juridico(String nombreRazonSocial, Integer documento, TipoDocumento tipoDocumento,
+    public Juridico(String nombreRazonSocial, int documento, TipoDocumento tipoDocumento,
                     TipoJuridico tipo, String rubro) {
         super(nombreRazonSocial, documento, tipoDocumento);
         this.tipo = tipo;

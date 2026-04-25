@@ -12,7 +12,7 @@ public class Asignacion {
         this.fechaDeAsignacion = fechaDeAsignacion;
     }
 
-    public Integer getCantidad() {
+    public int getCantidad() {
         return this.donacion.getCantidad();
     }
 
