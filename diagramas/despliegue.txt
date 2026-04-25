@@ -1,0 +1,26 @@
+@startuml
+node "Cliente" {
+  artifact "Navegador Web"
+}
+
+node "Servidor Frontend" {
+  artifact "App Frontend"
+}
+
+node "Servidor de Donaciones" {
+  artifact "servicioDonaciones.jar"
+}
+
+node "Servidor de Notificaciones" {
+  artifact "servicioNotificaciones.jar"
+}
+
+node "Servidor de Base de Datos" {
+  artifact "Motor de Base de Datos MySQL"
+}
+
+"Navegador Web" --> "App Frontend" : HTTPS
+"App Frontend" --> "servicioDonaciones.jar" : HTTP/API REST
+"App Frontend" --> "servicioNotificaciones.jar" : HTTP/API REST
+"servicioDonaciones.jar" --> "Motor de Base de Datos MySQL" : TCP/IP
+@enduml
