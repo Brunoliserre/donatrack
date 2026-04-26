@@ -47,4 +47,8 @@ public abstract class Donante {
         //         .findFirst()
         //         .orElse(null);
     }
+
+    public void setNombreRazonSocial(String nombreRazonSocial){
+        this.nombreRazonSocial = nombreRazonSocial;
+    }
 }
