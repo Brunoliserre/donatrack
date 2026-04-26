@@ -2,12 +2,16 @@ package ar.edu.utn.frba.dds.donaciones.models.entities.donaciones;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.*;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
+
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.*;
 
 
 public class CargaDonacion {
+
+    private Donante donante;
     private String descripcion;
     private List<Bien> bienes = new ArrayList<>();
 
@@ -69,6 +73,9 @@ public class CargaDonacion {
         return nuevaDonacion;
     }
 
+    public Donante getDonante() {
+        return donante;
+    }
 }
 
 
