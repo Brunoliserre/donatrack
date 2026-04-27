@@ -21,6 +21,6 @@ node "Servidor de Base de Datos" {
 
 "Navegador Web" --> "App Frontend" : HTTPS
 "App Frontend" --> "servicioDonaciones.jar" : HTTP/API REST
-"App Frontend" --> "servicioNotificaciones.jar" : HTTP/API REST
+"servicioDonaciones.jar" --> "servicioNotificaciones.jar" : HTTP/API REST
 "servicioDonaciones.jar" --> "Motor de Base de Datos MySQL" : TCP/IP
 @enduml
