@@ -20,7 +20,7 @@ public class CargaDonacion {
         this.bienes = bienes;
     }
 
-    public List<Donacion> segmentar(){
+    public List<Donacion> segmentarDonaciones(){
 
         List<Donacion> donacionesFinales = new ArrayList<>();
 
@@ -41,12 +41,12 @@ public class CargaDonacion {
         return donacionesFinales;
     }
 
-    public Map<Subcategoria, List<Bien>> agruparPorSubcategoria(List<Bien> bienes){
+    private Map<Subcategoria, List<Bien>> agruparPorSubcategoria(List<Bien> bienes){
         return bienes.stream().collect(Collectors.groupingBy(Bien::getSubcategoria));
     }
 
 
-    public List<Donacion> agruparDonacionesPerecederas(List<Bien> bienesPerecederos){
+    private List<Donacion> agruparDonacionesPerecederas(List<Bien> bienesPerecederos){
         List<Donacion> donacionesAgrupadasPorVencimiento = new ArrayList<>();
 
         Map<LocalDate, List<Bien>> bienesAgrupadosPorVencimientoMap = 
@@ -59,7 +59,7 @@ public class CargaDonacion {
         return donacionesAgrupadasPorVencimiento;
     }
 
-    public List<Donacion> agruparDonacionePorUso(List<Bien> bienesUsables){
+    private List<Donacion> agruparDonacionePorUso(List<Bien> bienesUsables){
         Map<Boolean, List<Bien>> bienesAgrupadosPorEstadDeUso =
                 bienesUsables
                 .stream()

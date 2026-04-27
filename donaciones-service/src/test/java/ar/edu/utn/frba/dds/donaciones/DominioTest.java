@@ -53,7 +53,7 @@ public class DominioTest {
             bienPerecedero("Tomate", verduras, 4, hoy)
         );
 
-        List<Donacion> donaciones = new CargaDonacion("Carga mixta", bienes).segmentar();
+        List<Donacion> donaciones = new CargaDonacion("Carga mixta", bienes).segmentarDonaciones();
 
         assertEquals(3, donaciones.size(), "deberia generar una donacion por cada grupo de subcategoria + criterio interno");
         assertDonationExists(donaciones, lacteos, true, hoy, null, 5, 2);
@@ -71,7 +71,7 @@ public class DominioTest {
             bienNoPerecedero("Campera nueva", abrigo, 4, false)
         );
 
-        List<Donacion> donaciones = new CargaDonacion("Ropa", bienes).segmentar();
+        List<Donacion> donaciones = new CargaDonacion("Ropa", bienes).segmentarDonaciones();
 
         assertEquals(2, donaciones.size(), "deberia separar usados de nuevos");
         assertDonationExists(donaciones, abrigo, false, null, true, 3, 2);
@@ -87,7 +87,7 @@ public class DominioTest {
             bienNoPerecedero("Silla rota", madera, 2, true)
         );
 
-        List<Donacion> donaciones = new CargaDonacion("Muebles", bienes).segmentar();
+        List<Donacion> donaciones = new CargaDonacion("Muebles", bienes).segmentarDonaciones();
 
         assertEquals(1, donaciones.size(), "los no usables deberian quedar juntos");
         Donacion donacion = donaciones.getFirst();

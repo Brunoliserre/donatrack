@@ -1,126 +1,129 @@
 @startuml
-abstract Donante { 
-- nombre_razonSocial : String 
-- documento : Integer 
-- tipoDocumento : TipoDocumento 
-- mediosContactos : List<MedioContacto> 
-+ obtenerMedioPredeterminado() 
-} 
+abstract Donante {
+- nombre_razonSocial : String
+- documento : int
+- tipoDocumento : TipoDocumento
+- mediosContactos : List<MedioContacto>
+- medioPredeterminado : MedioContacto
++ obtenerMedioPredeterminado()
++ donar(List<Bien>)
++agregarMedioContacto(MedioContacto) : void
++agregarMedioContactoPredeterminado(MedioContacto) : void
+}
 
-class MedioContacto { 
-- tipo : tipoContacto 
-- detalle : String 
-- esPredeterminado : Boolean 
-} 
+class MedioContacto {
+- tipo : tipoContacto
+- detalle : String
+}
 
-class Humano extends Donante { 
-- edad : Integer 
-- direccion : String 
-- genero : String 
-} 
+class Humano extends Donante {
+- edad : int
+- direccion : String
+- genero : String
+}
 
-class Juridico extends Donante { 
-- tipo : TipoJuridico 
-- rubro : String 
-- representantes : List<Representante> 
-} 
+class Juridico extends Donante {
+- tipo : TipoJuridico
+- rubro : String
+- representantes : List<Representante>
+}
 
-class Representante { 
-- nombre : String 
-- mediosContacto : List<MedioContacto> 
-} 
+class Representante {
+- nombre : String
+- mediosContacto : List<MedioContacto>
+}
 
-class Administrador { 
-+ pedirDatosRegistro(Donante : donante) 
-+ completarFormularioDonacion() : CargaDonacion 
-} 
 
-class CargaDonacion { 
-- descripcionGeneral : String 
-- bienes : List<Bien> 
+class CargaDonacion {
+- donante : Donante
+- descripcionGeneral : String
+- bienes : List<Bien>
 
-+segmentarDonacion(): list<Donacion>
-} 
++segmentarDonaciones(): list<Donacion>
+}
 
-abstract Bien { 
-- descripcion : String 
+class Bien {
+- descripcion : String
 - foto : String
-- subcategoria : Subcategoria 
-- cantidad : Integer 
-- unidadMedida : UnidadMedida 
-} 
+- subcategoria : Subcategoria
+- cantidad : Integer
+- unidadMedida : UnidadMedida
+}
 
-class BienPerecedero extends Bien { 
-- fechaVencimiento : Date 
-+ estaVencido() : Boolean 
+class BienPerecedero {
+- fechaVencimiento : Date
++ estaVencido() : Boolean
 +getFechaDeVencimiento() Date
-} 
+}
 
-class BienNoPerecedero extends Bien { 
-- estaUsado: Boolean 
-} 
+class BienUsable{
+- usado: Boolean
 
-class Categoria { 
-- nombre : String 
-- subcategorias : List<Subcategoria> 
-- sabeEstado : Boolean 
-} 
++ estaUsado() : bool
+}
 
-class Subcategoria{ 
-- nombre : String 
-- categoria : Categoria 
-} 
+class Categoria {
+- nombre : String
+- subcategorias : List<Subcategoria>
+- sabeEstado : Boolean
+}
+
+class Subcategoria{
+- nombre : String
+- categoria : Categoria
+}
 
 class UnidadMedida {
  -nombre
-} 
+}
 
-class Donacion { 
-- bienes : List<Bien> 
--estaAsignada : bool
+class Donacion {
+- bienes : List<Bien>
+-fechaAsignacion : LocalDate
 
-+ subcategoria() : Subcategoria 
++ subcategoria() : Subcategoria
 +marcarAsignada()
 + esPerecedera() : bool
 +tieneBienesUsados() : bool
-} 
++estaAsignada() : bool
+}
 
-class EntidadBeneficiaria { 
-- razonSocial: String 
-- direccion : String 
-- representantes : List<Representante> 
-+ registrarNecesidad(Necesidad : necesidad) 
-} 
+class EntidadBeneficiaria {
+- razonSocial: String
+- direccion : String
+- representantes : List<Representante>
++ registrarNecesidad(Necesidad : necesidad)
+}
 
 abstract Necesidad {
-- subcategoria : Subcategoria 
-- descripcion : String 
-- cantidadRecibida : Integer 
-+ fueSatisfecha() : Boolean 
-+ registrarDonacionParciales(Donacion : donacion) 
-} 
+- subcategoria : Subcategoria
+- descripcion : String
+- cantidadRequerida : Integer
+-donacionesRecibidas : List<Donacion>
++ registrarDonacionParciales(Donacion : donacion)
+}
 
-class NecesidadExtraordinaria extends Necesidad { 
-- cantidadSolicitada : Integer 
-} 
+class NecesidadExtraordinaria extends Necesidad {
++ fueSatisfecha() : Boolean
 
-class NecesidadRecurrente extends Necesidad { 
-- cantidadObjetivo : Integer 
-- periodo : Periodo 
+}
 
-+resetearPeriodo()
-} 
+class NecesidadRecurrente extends Necesidad {
+- duracionDiasPeriodo : Int
+- fechaDeInicioPeriodo : LocalDate
 
-class Periodo { 
-- nombre : String 
-- duracionEnDias : Integer 
-} 
++ fueSatisfecha() : Boolean
++ actualizarPeriodo(LocalDate nuevaFechaDeInicio)
+}
 
-Donante -->"*" MedioContacto 
-Subcategoria --* Categoria 
+
+
+
+Donante -->"*" MedioContacto
+Subcategoria --* Categoria
 
 Juridico --> Representante
-EntidadBeneficiaria <-- Representante
+EntidadBeneficiaria --> Representante
 
 CargaDonacion -->"*" Bien
 CargaDonacion ..>"*" Donacion
@@ -136,26 +139,27 @@ EntidadBeneficiaria ..> Necesidad
 Necesidad --> Subcategoria
 Necesidad ..>Donacion
 
-NecesidadRecurrente --> Periodo
 
-Administrador ..> Donante
-Administrador --> CargaDonacion
+Donante *-- CargaDonacion
 
-enum TipoDocumento { 
-DNI 
-CUIT 
-} 
+BienPerecedero --|> Bien
+BienUsable --|> Bien
 
-enum TipoJuridico { 
-GUBERNAMENTAL 
-ONG 
-EMPRESA 
-INSTITUCION 
-} 
+enum TipoDocumento {
+DNI
+CUIT
+}
 
-enum TipoContacto{ 
-WHATSAPP 
-TELEFONO 
-MAIL 
+enum TipoJuridico {
+GUBERNAMENTAL
+ONG
+EMPRESA
+INSTITUCION
+}
+
+enum TipoContacto{
+WHATSAPP
+TELEFONO
+MAIL
 }
 @enduml
