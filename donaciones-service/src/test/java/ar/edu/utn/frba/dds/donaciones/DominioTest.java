@@ -1,7 +1,7 @@
 package ar.edu.utn.frba.dds.donaciones;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.Bien;
-import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.BienNoPerecedero;
+import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.BienUsable;
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.BienPerecedero;
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.UnidadDeBien;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Categoria;
@@ -90,7 +90,7 @@ public class DominioTest {
         List<Donacion> donaciones = new CargaDonacion("Muebles", bienes).segmentar();
 
         assertEquals(1, donaciones.size(), "los no usables deberian quedar juntos");
-        Donacion donacion = donaciones.get(0);
+        Donacion donacion = donaciones.getFirst();
         assertEquals(3, donacion.getCantidad(), "deberia sumar las cantidades");
         assertFalse(donacion.requiereEstadoDeUso(), "una donacion no usable no deberia requerir estado de uso");
     }
@@ -191,8 +191,8 @@ public class DominioTest {
         return new BienPerecedero(descripcion, "foto", subcategoria, cantidad, new UnidadDeBien("unidad"), fechaVencimiento);
     }
 
-    private static BienNoPerecedero bienNoPerecedero(String descripcion, Subcategoria subcategoria, int cantidad, boolean usado) {
-        return new BienNoPerecedero(descripcion, "foto", subcategoria, cantidad, new UnidadDeBien("unidad"), usado);
+    private static BienUsable bienNoPerecedero(String descripcion, Subcategoria subcategoria, int cantidad, boolean usado) {
+        return new BienUsable(descripcion, "foto", subcategoria, cantidad, new UnidadDeBien("unidad"), usado);
     }
 
     private static Donacion donacionConSubcategoria(Subcategoria subcategoria, int cantidad) {

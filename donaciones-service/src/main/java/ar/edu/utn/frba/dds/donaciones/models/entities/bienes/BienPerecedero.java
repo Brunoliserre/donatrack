@@ -12,28 +12,14 @@ public class BienPerecedero extends Bien{
         this.fechaDeVencimiento = fechaDeVencimiento;
     }
 
-
-
-
-    //PERECEDERO
     @Override
     public boolean esPerecedero(){
         return true;
     }
 
+    @Override
     public LocalDate getFechaVencimiento(){
         return fechaDeVencimiento;
     }
 
-    // USO
-    @Override
-    public boolean esUsable() {
-        return false;
-    }
-
-    @Override
-    public Boolean esUsado(){
-        throw new IllegalStateException("el bien no requiere estado de uso");
-    }
-    
 }

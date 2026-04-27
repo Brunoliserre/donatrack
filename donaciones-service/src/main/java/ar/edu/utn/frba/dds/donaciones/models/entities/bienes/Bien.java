@@ -1,9 +1,11 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.bienes;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
+import org.springframework.cglib.core.Local;
+
 import java.time.LocalDate;
 
-public abstract class Bien {
+public class Bien {
 
     private String descripcion;
     private String foto;
@@ -19,31 +21,39 @@ public abstract class Bien {
         this.unidadMedida = unidadMedida;
     }
 
-    public abstract boolean esPerecedero();
-
-    public abstract LocalDate getFechaVencimiento();
-
+    //GETTERS
     public String getDescripcion() {
         return descripcion;
     }
-
     public String getFoto() {
         return foto;
     }
-
     public Subcategoria getSubcategoria() {
         return subcategoria;
     }
-
     public int getCantidad() {
         return cantidad;
     }
-
     public UnidadDeBien getUnidadMedida() {
         return unidadMedida;
     }
 
-    public abstract boolean esUsable();
 
-    public abstract Boolean esUsado();
+    //Metodos de Herencia
+    public boolean esUsable(){
+        return false;
+    }
+
+    public boolean estaUsado() {
+        return false;
+    }
+
+    public LocalDate getFechaVencimiento(){
+        return null;
+    }
+
+    public boolean esPerecedero(){
+        return false;
+    }
+
 }

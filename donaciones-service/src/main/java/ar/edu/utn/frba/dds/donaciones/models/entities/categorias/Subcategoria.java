@@ -6,7 +6,7 @@ public class Subcategoria {
     private boolean esPerecedera;
 
     public Subcategoria(String nombre, Categoria categoria, boolean esPerecedera){
-        this.categoria =categoria;
+        this.categoria = categoria;
         this.nombre = nombre;
         this.esPerecedera = esPerecedera;
     }

@@ -20,17 +20,21 @@ public class CargaDonacion {
         this.bienes = bienes;
     }
 
-    
     public List<Donacion> segmentar(){
+
         List<Donacion> donacionesFinales = new ArrayList<>();
 
         Map<Subcategoria, List<Bien>> bienesAgrupadosPorSubcategoriaMap = agruparPorSubcategoria(this.bienes);
 
         bienesAgrupadosPorSubcategoriaMap.forEach((subCategoria, bienesDeSubcat) ->{
             if(subCategoria.esPerecedera()){
-                donacionesFinales.addAll(this.agruparDonacionePerecederas(bienesDeSubcat));
+                donacionesFinales.addAll(this.agruparDonacionesPerecederas(bienesDeSubcat));
             }else{
-                donacionesFinales.addAll(this.agruparDonacionePorUso(bienesDeSubcat));
+                List<Bien> usables = bienesDeSubcat.stream().filter(Bien::esUsable).toList();
+                List<Bien> noUsables = bienesDeSubcat.stream().filter(b -> !b.esUsable()).toList();
+
+                if(!usables.isEmpty()) donacionesFinales.addAll(this.agruparDonacionePorUso(usables));
+                if(!noUsables.isEmpty()) donacionesFinales.add(crearDonacion(noUsables));
             }
         });
 
@@ -38,18 +42,15 @@ public class CargaDonacion {
     }
 
     public Map<Subcategoria, List<Bien>> agruparPorSubcategoria(List<Bien> bienes){
-        Map<Subcategoria, List<Bien>> bienesAgrupadosPorSubcategoriaMap = 
-            bienes.stream().collect(Collectors.groupingBy(bien -> bien.getSubcategoria())); 
-
-        return bienesAgrupadosPorSubcategoriaMap;
+        return bienes.stream().collect(Collectors.groupingBy(Bien::getSubcategoria));
     }
 
 
-    public List<Donacion> agruparDonacionePerecederas(List<Bien> bienesPerecederos){
+    public List<Donacion> agruparDonacionesPerecederas(List<Bien> bienesPerecederos){
         List<Donacion> donacionesAgrupadasPorVencimiento = new ArrayList<>();
 
         Map<LocalDate, List<Bien>> bienesAgrupadosPorVencimientoMap = 
-            bienesPerecederos.stream().collect(Collectors.groupingBy(bien -> bien.getFechaVencimiento()));
+            bienesPerecederos.stream().collect(Collectors.groupingBy(Bien::getFechaVencimiento));
 
         bienesAgrupadosPorVencimientoMap.forEach((fecha, bienesAgrupados) -> {
             donacionesAgrupadasPorVencimiento.add(crearDonacion(bienesAgrupados));
@@ -58,13 +59,13 @@ public class CargaDonacion {
         return donacionesAgrupadasPorVencimiento;
     }
 
-    public List<Donacion> agruparDonacionePorUso(List<Bien> bienesNoPerecederos){
-        if(!bienesNoPerecederos.get(0).esUsable()){
-            return List.of(crearDonacion(bienesNoPerecederos));
-        }
-        Map<Boolean, List<Bien>> bienesAgrupadosPorEstadDeUso = bienesNoPerecederos.stream().collect(Collectors.groupingBy(bien -> bien.esUsado()));
+    public List<Donacion> agruparDonacionePorUso(List<Bien> bienesUsables){
+        Map<Boolean, List<Bien>> bienesAgrupadosPorEstadDeUso =
+                bienesUsables
+                .stream()
+                .collect(Collectors.groupingBy(Bien::estaUsado));
 
-        return bienesAgrupadosPorEstadDeUso.values().stream().map(grupoBienes -> crearDonacion(grupoBienes)).toList();
+        return bienesAgrupadosPorEstadDeUso.values().stream().map(this::crearDonacion).toList();
     }
 
 
@@ -77,12 +78,3 @@ public class CargaDonacion {
         return donante;
     }
 }
-
-
-
-    //criterios de segmentacion:
-    // perecedera --> fechas de fechaDeVencimiento
-
-    // no perecedera --> usable 
-                             //--> usado / no usado
-    //               --> no usable

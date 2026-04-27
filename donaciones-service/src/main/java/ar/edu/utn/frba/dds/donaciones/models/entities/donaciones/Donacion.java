@@ -27,7 +27,7 @@ public class Donacion {
     }
 
     public LocalDate fechaDeVencimiento(){
-        return getPrimerBien().getFechaVencimiento(); //ver caso de error
+        return getPrimerBien().getFechaVencimiento();
     }
 
 
@@ -37,7 +37,7 @@ public class Donacion {
     }
 
     public Boolean tieneBienesUsados(){
-        return getPrimerBien().esUsado();
+        return getPrimerBien().estaUsado();
     }
 
     //getters
@@ -47,7 +47,7 @@ public class Donacion {
     }
 
     public Bien getPrimerBien(){
-        return this.bienes.get(0);
+        return this.bienes.getFirst();
     }
 
     public List<Bien> getBienes(){
@@ -59,6 +59,6 @@ public class Donacion {
     }
 
     public int getCantidad(){
-        return this.bienes.stream().mapToInt(bien -> bien.getCantidad()).sum();
+        return this.bienes.stream().mapToInt(Bien::getCantidad).sum();
     }
 }  
