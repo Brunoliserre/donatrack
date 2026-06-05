@@ -1,0 +1,23 @@
+package donaciones;
+import java.time.LocalDate;
+
+public class AsignacionDonacion {
+    private Donacion donacion;
+    private Double scoreSeleccionado;
+    private LocalDate fechaConfirmacion;
+
+    public AsignacionDonacion(Donacion donacion, Double scoreSeleccionado, LocalDate fechaConfirmacion){
+        this.donacion = donacion;
+        this.scoreSeleccionado = scoreSeleccionado;
+        this.fechaConfirmacion = fechaConfirmacion;
+    }
+
+    public Donacion getDonacion() {
+        return donacion;
+    }
+
+    public LocalDate getFechaConfirmacion() {
+        return fechaConfirmacion;
+    }
+}
+

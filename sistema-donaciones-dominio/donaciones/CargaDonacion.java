@@ -16,7 +16,6 @@ public class CargaDonacion {
         this.bienes = bienes;
     }
 
-    
     public List<Donacion> segmentar(){
         List<Donacion> donacionesFinales = new ArrayList<>();
 

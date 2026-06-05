@@ -16,12 +16,18 @@ public abstract class Bien {
         this.foto = foto;
         this.subcategoria = subcategoria;
         this.cantidad = cantidad;
-        this.unidadMedida = unidadMedida;
+        this.unidadMedida = unidad;
     }
 
-    public abstract boolean esPerecedero();
+    public abstract boolean esDonable();
 
-    public abstract LocalDate getFechaVencimiento();
+    public boolean esPerecedero(){
+        return false;
+    }
+
+    public LocalDate getFechaVencimiento() {
+        return null;
+    };
 
     public String getDescripcion() {
         return descripcion;
@@ -43,7 +49,11 @@ public abstract class Bien {
         return unidadMedida;
     }
 
-    public abstract boolean esUsable();
+    public boolean esUsable() {
+        return false;
+    }
 
-    public abstract Boolean esUsado();
+    public Boolean esUsado() {
+        return null;
+    }
 }

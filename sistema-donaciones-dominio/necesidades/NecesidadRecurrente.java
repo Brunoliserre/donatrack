@@ -5,22 +5,29 @@ import categorias.Subcategoria;
 import java.time.LocalDate;
 import java.util.List;
 import donaciones.Donacion;
+import entidades.EntidadBeneficiaria;
 
 public class NecesidadRecurrente extends Necesidad {
     private int duracionDiasPeriodo;
     private LocalDate fechaInicioPeriodo;
 
-    public NecesidadRecurrente(Subcategoria subcategoria, String descripcion, LocalDate duracionDiasPeriodo, LocalDate fechaInicioPeriodo, int cantidadRequerida) {
-        super(subcategoria, descripcion, cantidadRequerida);
+    public NecesidadRecurrente(Subcategoria subcategoria, String descripcion, int duracionDiasPeriodo, LocalDate fechaInicioPeriodo, int cantidadRequerida, EntidadBeneficiaria entidadBeneficiaria) {
+        super(subcategoria, descripcion, cantidadRequerida, entidadBeneficiaria);
+        this.duracionDiasPeriodo = duracionDiasPeriodo;
+        this.fechaInicioPeriodo = fechaInicioPeriodo;
     }
 
     @Override
-    public boolean estaSatisfecha(int cantidadRequerida,List<Donacion> donacionesRecibidas) {
-        return getCantidadDentroDelPeriodo(donacionesRecibidas) >= cantidadRequerida;
+    public boolean estaSatisfecha() {
+        return getCantidadDentroDelPeriodo() >= getCantidadRequerida();
     }
 
-    private int getCantidadDentroDelPeriodo(List<Donacion> donacionesRecibidas) {
-        return donacionesDentroDelPeriodo(donacionesRecibidas).stream().mapToInt(asignacion -> asignacion.getCantidad()).sum();
+    private int getCantidadDentroDelPeriodo() {
+        LocalDate fechaFin = getFechaFinPeriodo();
+        return getAsignaciones().stream()
+                .filter(a -> estaDentroDelPeriodo(a.getFechaConfirmacion(), fechaFin))
+                .mapToInt(a -> a.getDonacion().getCantidad())
+                .sum();
     }
 
     private List<Donacion> donacionesDentroDelPeriodo(List<Donacion> donacionesRecibidas) {
@@ -31,7 +38,6 @@ public class NecesidadRecurrente extends Necesidad {
             .toList();
     }
 
-
     private boolean estaDentroDelPeriodo(LocalDate fechaAsignacion, LocalDate fechaFinPeriodo) {
         return !fechaAsignacion.isBefore(this.fechaInicioPeriodo) && !fechaAsignacion.isAfter(fechaFinPeriodo);
     }
@@ -40,16 +46,7 @@ public class NecesidadRecurrente extends Necesidad {
         return this.fechaInicioPeriodo.plusDays(this.duracionDiasPeriodo);
     }
 
-
     public void actualizarPeriodo(LocalDate nuevaFechaInicio){
         this.fechaInicioPeriodo = nuevaFechaInicio;
-    }
-
-    public int getDuracionDiasPeriodo() {
-        return this.duracionDiasPeriodo;
-    }
-    
-    public LocalDate getFechaInicioPeriodo() {
-        return this.fechaInicioPeriodo;
     }
 }

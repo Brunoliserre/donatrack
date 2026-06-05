@@ -2,13 +2,16 @@ package bienes;
 import categorias.Subcategoria;
 import java.time.LocalDate;
 
-public class BienNoPerecedero extends Bien{
+public class BienUsable extends Bien{
     private Boolean usado;
 
-    public BienNoPerecedero(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadDeBien unidad, Boolean usado){
+    public BienUsable(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadDeBien unidad, Boolean usado){
         super(descripcion, foto,subcategoria ,cantidad, unidad);     
         this.usado = usado;
     }
+
+    @Override
+    public boolean esDonable(){ return true; }
 
     // PERECEDERO
     @Override

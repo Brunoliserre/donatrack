@@ -1,9 +1,7 @@
 package entidades;
-
-import donantes.Representante;
 import necesidades.Necesidad;
 import donantes.Representante;
-
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,6 +15,16 @@ public class EntidadBeneficiaria {
     public EntidadBeneficiaria(String razonSocial, String direccion) {
         this.razonSocial = razonSocial;
         this.direccion = direccion;
+    }
+
+    public int cantidadDonacionesUltimoTrimestre() {
+        LocalDate tresMesesAtras = LocalDate.now().minusMonths(3);
+        return necesidades.stream()
+                .flatMap(necesidad -> necesidad.getAsignaciones().stream())
+                .filter(asignacion -> asignacion.getFechaConfirmacion() != null
+                        && asignacion.getFechaConfirmacion().isAfter(tresMesesAtras))
+                .mapToInt(asignacion -> asignacion.getDonacion().getCantidad())
+                .sum();
     }
 
     public void agregarRepresentante(Representante representante) {
