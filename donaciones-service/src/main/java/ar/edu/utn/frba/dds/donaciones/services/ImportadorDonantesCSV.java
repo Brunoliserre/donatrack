@@ -86,7 +86,7 @@ public class ImportadorDonantesCSV {
 
         Donante donante;
         if ("HUMANA".equals(tipoPersona)) {
-            donante = new Humano(nombre, doc, tipoDocumento, 0, "", "");
+            donante = new Humano(nombre, doc, tipoDocumento, null, "", "");
         } else if ("JURIDICA".equals(tipoPersona)){
             donante = new Juridico(nombre, doc, tipoDocumento, TipoJuridico.EMPRESA, "");
         }

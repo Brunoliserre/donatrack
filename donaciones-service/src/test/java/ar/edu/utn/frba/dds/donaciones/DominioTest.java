@@ -6,6 +6,7 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.BienPerecedero;
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.UnidadDeBien;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Categoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.AsignacionDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CargaDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.NecesidadExtraordinaria;
@@ -129,21 +130,17 @@ public class DominioTest {
         Categoria cat = new Categoria("cat", false);
         Subcategoria sub = new Subcategoria("sub", cat, false);
 
-        Donacion d1 = donacionConSubcategoria(sub, 2);
-        d1.asignar(LocalDate.of(2026, 4, 1));
-        Donacion d2 = donacionConSubcategoria(sub, 1);
-        d2.asignar(LocalDate.of(2026, 4, 8));
-        Donacion d3 = donacionConSubcategoria(sub, 5);
-        d3.asignar(LocalDate.of(2026, 4, 9));
-        Donacion d4 = donacionConSubcategoria(sub, 10);
-        d4.asignar(LocalDate.of(2026, 3, 31));
+        AsignacionDonacion a1 = new AsignacionDonacion(donacionConSubcategoria(sub, 2), null, LocalDate.of(2026, 4, 1));
+        AsignacionDonacion a2 = new AsignacionDonacion(donacionConSubcategoria(sub, 1), null, LocalDate.of(2026, 4, 8));
+        AsignacionDonacion a3 = new AsignacionDonacion(donacionConSubcategoria(sub, 5), null, LocalDate.of(2026, 4, 9));
+        AsignacionDonacion a4 = new AsignacionDonacion(donacionConSubcategoria(sub, 10), null, LocalDate.of(2026, 3, 31));
 
         NecesidadRecurrente recurrente3 = new NecesidadRecurrente(sub, "recurrente", 3, 7, LocalDate.of(2026, 4, 1));
-        setFieldInHierarchy(recurrente3, "donacionesRecibidas", new ArrayList<>(List.of(d1, d2, d3, d4)));
+        setFieldInHierarchy(recurrente3, "asignaciones", new ArrayList<>(List.of(a1, a2, a3, a4)));
         assertTrue(recurrente3.estaSatisfecha(), "deberia contar fechas de inicio y fin inclusive");
 
         NecesidadRecurrente recurrente4 = new NecesidadRecurrente(sub, "recurrente", 4, 7, LocalDate.of(2026, 4, 1));
-        setFieldInHierarchy(recurrente4, "donacionesRecibidas", new ArrayList<>(List.of(d1, d2, d3, d4)));
+        setFieldInHierarchy(recurrente4, "asignaciones", new ArrayList<>(List.of(a1, a2, a3, a4)));
         assertFalse(recurrente4.estaSatisfecha(), "no deberia contar asignaciones fuera del periodo");
     }
 

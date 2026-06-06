@@ -7,9 +7,13 @@ import java.util.*;
 public class Donacion {
     private List<Bien> bienes = new ArrayList<>();
     private LocalDate fechaDeAsignacion;
+    private EstadoDonacion estadoActual;
+    private List<CambioEstado> historialEstados = new ArrayList<>();
+    private AsignacionDonacion asignacion;
 
     public Donacion(List<Bien> bienes){
         this.bienes = bienes;
+        this.estadoActual = EstadoDonacion.EN_DEPOSITO;
         this.fechaDeAsignacion = null;
     }
 
@@ -40,7 +44,48 @@ public class Donacion {
         return getPrimerBien().estaUsado();
     }
 
-    //getters
+    //CAMBIOS DE ESTADO
+    public void registrarEnDeposito() {
+        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.EN_DEPOSITO, null));
+        estadoActual = EstadoDonacion.EN_DEPOSITO;
+    }
+
+    public void marcarAsignacionRealizada(AsignacionDonacion asignacion) {
+        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.ASIGNACION_REALIZADA, null));
+        this.asignacion = asignacion;
+        estadoActual = EstadoDonacion.ASIGNACION_REALIZADA;
+    }
+
+    public void marcarListaParaEntregar() {
+        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.LISTO_PARA_ENTREGAR, null));
+        estadoActual = EstadoDonacion.LISTO_PARA_ENTREGAR;
+    }
+
+    public void marcarEnTraslado() {
+        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.EN_TRASLADO, null));
+        estadoActual = EstadoDonacion.EN_TRASLADO;
+    }
+
+    public void confirmarEntrega() {
+        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.ENTREGADA, null));
+        estadoActual = EstadoDonacion.ENTREGADA;
+    }
+
+    public void registrarEntregaFallida(String justificacion) {
+        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.ENTREGA_FALLIDA, justificacion));
+        estadoActual = EstadoDonacion.ENTREGA_FALLIDA;
+        registrarEnDeposito();
+    }
+
+    public void marcarVencida(String justificacion) {
+        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.VENCIDA, justificacion));
+        estadoActual = EstadoDonacion.VENCIDA;
+    }
+
+    //GETTERS
+    public EstadoDonacion getEstadoActual() {
+        return estadoActual;
+    }
 
     public LocalDate getFechaDeAsignacion(){
         return this.fechaDeAsignacion;

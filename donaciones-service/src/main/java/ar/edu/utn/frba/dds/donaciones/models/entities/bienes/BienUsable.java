@@ -11,12 +11,30 @@ public class BienUsable extends Bien{
     }
 
     @Override
+    public boolean esDonable() {
+        return true;
+    }
+
+    @Override
+    public LocalDate getFechaVencimiento() {
+        throw new IllegalStateException("el bien es no perecedero");
+    }
+
+    @Override
+    public boolean esPerecedero() {
+        return false;
+    }
+
+    @Override
     public boolean esUsable() {
         return this.getSubcategoria().esUsable();
     }
 
     @Override
-    public boolean estaUsado(){
-        return this.usado;
+    public Boolean estaUsado() {
+        if (esUsable()) {
+            return this.usado;
+        }
+        throw new IllegalStateException("el bien no es usable");
     }
 }

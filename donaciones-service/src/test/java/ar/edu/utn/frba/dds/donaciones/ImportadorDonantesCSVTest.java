@@ -33,7 +33,7 @@ public class ImportadorDonantesCSVTest {
 
     @Test
     void actualizaDonanteExistente() {
-        Donante anaExistente = new Humano("Ana Perez", 12345678, TipoDocumento.DNI, 30, "Calle Falsa 123", "F");
+        Donante anaExistente = new Humano("Ana Perez", 12345678, TipoDocumento.DNI, null, "Calle Falsa 123", "F");
         anaExistente.agregarMedioContacto(new MedioContacto(TipoContacto.EMAIL, "ana@mail.com"));
 
         List<Donante> existentes = new ArrayList<>(List.of(anaExistente));
