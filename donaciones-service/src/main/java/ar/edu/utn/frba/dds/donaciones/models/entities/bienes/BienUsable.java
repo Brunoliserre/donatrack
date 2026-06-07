@@ -1,9 +1,12 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.bienes;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.LocalDate;
 
 public class BienUsable extends Bien{
     private Boolean usado;
+
+    public BienUsable() {}
 
     public BienUsable(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadDeBien unidad, Boolean usado){
         super(descripcion, foto, subcategoria ,cantidad, unidad);
@@ -16,6 +19,7 @@ public class BienUsable extends Bien{
     }
 
     @Override
+    @JsonIgnore
     public LocalDate getFechaVencimiento() {
         throw new IllegalStateException("el bien es no perecedero");
     }
@@ -37,4 +41,6 @@ public class BienUsable extends Bien{
         }
         throw new IllegalStateException("el bien no es usable");
     }
+
+    public void setUsado(Boolean usado) { this.usado = usado; }
 }

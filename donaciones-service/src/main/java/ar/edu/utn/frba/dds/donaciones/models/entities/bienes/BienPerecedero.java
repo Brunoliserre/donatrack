@@ -7,6 +7,8 @@ public class BienPerecedero extends Bien{
 
     private LocalDate fechaDeVencimiento;
 
+    public BienPerecedero() {}
+
     public BienPerecedero(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadDeBien unidad, LocalDate fechaDeVencimiento){
         super(descripcion, foto,subcategoria ,cantidad, unidad);     
         this.fechaDeVencimiento = fechaDeVencimiento;
@@ -41,4 +43,5 @@ public class BienPerecedero extends Bien{
         throw new IllegalStateException("el bien no requiere estado de uso");
     }
 
+    public void setFechaDeVencimiento(LocalDate fechaDeVencimiento) { this.fechaDeVencimiento = fechaDeVencimiento; }
 }

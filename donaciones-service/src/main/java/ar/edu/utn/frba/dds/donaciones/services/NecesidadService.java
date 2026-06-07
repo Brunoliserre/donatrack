@@ -1,0 +1,57 @@
+package ar.edu.utn.frba.dds.donaciones.services;
+
+import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.EntidadBeneficiaria;
+import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.Necesidad;
+import ar.edu.utn.frba.dds.donaciones.repositories.EntidadBeneficiariaRepository;
+import ar.edu.utn.frba.dds.donaciones.repositories.NecesidadRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class NecesidadService {
+
+    private final NecesidadRepository necesidadRepository;
+    private final EntidadBeneficiariaRepository entidadRepository;
+
+    public NecesidadService(NecesidadRepository necesidadRepository, EntidadBeneficiariaRepository entidadRepository) {
+        this.necesidadRepository = necesidadRepository;
+        this.entidadRepository = entidadRepository;
+    }
+
+    public Necesidad registrar(Long entidadId, Necesidad necesidad) {
+        EntidadBeneficiaria entidad = entidadRepository.buscarPorId(entidadId)
+                .orElseThrow(() -> new IllegalArgumentException("EntidadBeneficiaria no encontrada: " + entidadId));
+        necesidad.setEntidadBeneficiaria(entidad);
+        entidad.registrarNecesidad(necesidad);
+        return necesidadRepository.guardar(necesidad);
+    }
+
+    public List<Necesidad> listarTodas() {
+        return necesidadRepository.listarTodas();
+    }
+
+    public List<Necesidad> listarPorEntidad(Long entidadId) {
+        EntidadBeneficiaria entidad = entidadRepository.buscarPorId(entidadId)
+                .orElseThrow(() -> new IllegalArgumentException("EntidadBeneficiaria no encontrada: " + entidadId));
+        return entidad.getNecesidades();
+    }
+
+    public Necesidad buscarPorId(Long id) {
+        return necesidadRepository.buscarPorId(id)
+                .orElseThrow(() -> new IllegalArgumentException("Necesidad no encontrada: " + id));
+    }
+
+    public Necesidad actualizar(Long id, Necesidad datos) {
+        Necesidad existente = buscarPorId(id);
+        existente.setDescripcion(datos.getDescripcion());
+        existente.setCantidadRequerida(datos.getCantidadRequerida());
+        existente.setSubcategoria(datos.getSubcategoria());
+        return necesidadRepository.guardar(existente);
+    }
+
+    public void eliminar(Long id) {
+        buscarPorId(id);
+        necesidadRepository.eliminar(id);
+    }
+}

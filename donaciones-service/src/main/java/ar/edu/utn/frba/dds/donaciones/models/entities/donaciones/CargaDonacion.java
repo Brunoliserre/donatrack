@@ -2,16 +2,13 @@ package ar.edu.utn.frba.dds.donaciones.models.entities.donaciones;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.*;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
-import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
 
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.*;
 
-
 public class CargaDonacion {
 
-    private Donante donante;
     private String descripcion;
     private List<Bien> bienes = new ArrayList<>();
 
@@ -49,7 +46,7 @@ public class CargaDonacion {
     private List<Donacion> agruparDonacionesPerecederas(List<Bien> bienesPerecederos){
         List<Donacion> donacionesAgrupadasPorVencimiento = new ArrayList<>();
 
-        Map<LocalDate, List<Bien>> bienesAgrupadosPorVencimientoMap = 
+        Map<LocalDate, List<Bien>> bienesAgrupadosPorVencimientoMap =
             bienesPerecederos.stream().collect(Collectors.groupingBy(Bien::getFechaVencimiento));
 
         bienesAgrupadosPorVencimientoMap.forEach((fecha, bienesAgrupados) -> {
@@ -72,9 +69,5 @@ public class CargaDonacion {
     private Donacion crearDonacion(List<Bien> bienes){
         Donacion nuevaDonacion = new Donacion(bienes);
         return nuevaDonacion;
-    }
-
-    public Donante getDonante() {
-        return donante;
     }
 }

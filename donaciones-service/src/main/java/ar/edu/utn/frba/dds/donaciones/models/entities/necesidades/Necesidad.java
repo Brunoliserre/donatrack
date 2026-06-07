@@ -9,11 +9,14 @@ import java.util.List;
 
 public abstract class Necesidad {
 
+    private Long id;
     private Subcategoria subcategoria;
     private String descripcion;
     private int cantidadRequerida;
     private List<AsignacionDonacion> asignaciones = new ArrayList<>();
     private EntidadBeneficiaria entidadBeneficiaria;
+
+    protected Necesidad() {}
 
     public Necesidad(Subcategoria subcategoria, String descripcion, int cantidadRequerida) {
         this.subcategoria = subcategoria;
@@ -67,4 +70,9 @@ public abstract class Necesidad {
         this.entidadBeneficiaria = entidadBeneficiaria;
     }
 
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public void setSubcategoria(Subcategoria subcategoria) { this.subcategoria = subcategoria; }
+    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public void setCantidadRequerida(int cantidadRequerida) { this.cantidadRequerida = cantidadRequerida; }
 }

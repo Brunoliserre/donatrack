@@ -8,6 +8,8 @@ public class NecesidadRecurrente extends Necesidad {
     private int duracionDiasPeriodo;
     private LocalDate fechaInicioPeriodo;
 
+    public NecesidadRecurrente() {}
+
     public NecesidadRecurrente(Subcategoria subcategoria, String descripcion, int cantidadRequerida, int duracionDiasPeriodo, LocalDate fechaInicioPeriodo) {
         super(subcategoria, descripcion, cantidadRequerida);
         this.duracionDiasPeriodo = duracionDiasPeriodo;
@@ -46,4 +48,7 @@ public class NecesidadRecurrente extends Necesidad {
     public LocalDate getFechaInicioPeriodo() {
         return this.fechaInicioPeriodo;
     }
+
+    public void setDuracionDiasPeriodo(int duracionDiasPeriodo) { this.duracionDiasPeriodo = duracionDiasPeriodo; }
+    public void setFechaInicioPeriodo(LocalDate fechaInicioPeriodo) { this.fechaInicioPeriodo = fechaInicioPeriodo; }
 }

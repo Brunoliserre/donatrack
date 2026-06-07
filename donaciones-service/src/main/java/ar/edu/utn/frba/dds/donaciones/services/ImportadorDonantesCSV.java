@@ -82,7 +82,7 @@ public class ImportadorDonantesCSV {
     private Donante crear(String tipoPersona, String tipoDoc, String documento,
                           String nombre, String email, String telefono) {
         TipoDocumento tipoDocumento = TipoDocumento.valueOf(tipoDoc);
-        int doc = parsearDocumento(documento);
+        long doc = parsearDocumento(documento);
 
         Donante donante;
         if ("HUMANA".equals(tipoPersona)) {
@@ -105,9 +105,9 @@ public class ImportadorDonantesCSV {
         return donante;
     }
 
-    private int parsearDocumento(String documento) {
+    private long parsearDocumento(String documento) {
         try {
-            return Integer.parseInt(documento.replaceAll("-", "").trim());
+            return Long.parseLong(documento.replaceAll("-", "").trim());
         } catch (NumberFormatException e) {
             return 0;
         }

@@ -1,7 +1,6 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.bienes;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
-
 import java.time.LocalDate;
 
 public abstract class Bien {
@@ -11,6 +10,8 @@ public abstract class Bien {
     private Subcategoria subcategoria;
     private int cantidad;
     private UnidadDeBien unidadMedida;
+
+    protected Bien() {}
 
     public Bien(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadDeBien unidadMedida) {
         this.descripcion = descripcion;
@@ -37,6 +38,12 @@ public abstract class Bien {
         return unidadMedida;
     }
 
+
+    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public void setFoto(String foto) { this.foto = foto; }
+    public void setSubcategoria(Subcategoria subcategoria) { this.subcategoria = subcategoria; }
+    public void setCantidad(int cantidad) { this.cantidad = cantidad; }
+    public void setUnidadMedida(UnidadDeBien unidadMedida) { this.unidadMedida = unidadMedida; }
 
     public abstract boolean esDonable();
 

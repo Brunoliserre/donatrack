@@ -6,4 +6,8 @@ public class UnidadDeBien {
     public UnidadDeBien(String nombre){
         this.nombre = nombre;
     }
+
+    public String getNombre() {
+        return nombre;
+    }
 }

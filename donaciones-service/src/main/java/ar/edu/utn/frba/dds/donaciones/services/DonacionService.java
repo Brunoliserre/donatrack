@@ -1,0 +1,95 @@
+package ar.edu.utn.frba.dds.donaciones.services;
+
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CambioEstado;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CargaDonacion;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadoDonacion;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
+import ar.edu.utn.frba.dds.donaciones.repositories.DonacionRepository;
+import ar.edu.utn.frba.dds.donaciones.repositories.DonanteRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class DonacionService {
+
+    private final DonacionRepository donacionRepository;
+    private final DonanteRepository donanteRepository;
+    private final NotificacionesClient notificacionesClient;
+
+    public DonacionService(DonacionRepository donacionRepository, DonanteRepository donanteRepository,
+                           NotificacionesClient notificacionesClient) {
+        this.donacionRepository = donacionRepository;
+        this.donanteRepository = donanteRepository;
+        this.notificacionesClient = notificacionesClient;
+    }
+
+    public List<Donacion> procesarCarga(Long donanteId, CargaDonacion carga) {
+        Donante donante = donanteRepository.buscarPorId(donanteId)
+                .orElseThrow(() -> new IllegalArgumentException("Donante no encontrado: " + donanteId));
+        List<Donacion> donaciones = carga.segmentarDonaciones();
+        donaciones.forEach(d -> d.setDonante(donante));
+        donaciones.forEach(donacionRepository::guardar);
+        return donaciones;
+    }
+
+    public List<Donacion> listarTodas() {
+        return donacionRepository.listarTodas();
+    }
+
+    public List<Donacion> listarFiltradas(EstadoDonacion estado, String subcategoria) {
+        return donacionRepository.listarTodas().stream()
+                .filter(d -> estado == null || d.getEstadoActual() == estado)
+                .filter(d -> subcategoria == null || d.getSubcategoria().getNombre().equalsIgnoreCase(subcategoria))
+                .toList();
+    }
+
+    public Donacion buscarPorId(Long id) {
+        return donacionRepository.buscarPorId(id)
+                .orElseThrow(() -> new IllegalArgumentException("Donacion no encontrada: " + id));
+    }
+
+    public Donacion marcarListaParaEntregar(Long id) {
+        Donacion donacion = buscarPorId(id);
+        donacion.marcarListaParaEntregar();
+        return donacionRepository.guardar(donacion);
+    }
+
+    public Donacion iniciarTraslado(Long id) {
+        Donacion donacion = buscarPorId(id);
+        donacion.marcarEnTraslado();
+        return donacionRepository.guardar(donacion);
+    }
+
+    public Donacion confirmarEntrega(Long id) {
+        Donacion donacion = buscarPorId(id);
+        donacion.confirmarEntrega();
+        notificacionesClient.notificarEntregaConfirmada(donacion);
+        return donacionRepository.guardar(donacion);
+    }
+
+    public Donacion reportarEntregaFallida(Long id, String justificacion) {
+        Donacion donacion = buscarPorId(id);
+        donacion.registrarEntregaFallida(justificacion);
+        return donacionRepository.guardar(donacion);
+    }
+
+    public Donacion marcarVencida(Long id, String justificacion) {
+        Donacion donacion = buscarPorId(id);
+        donacion.marcarVencida(justificacion);
+        return donacionRepository.guardar(donacion);
+    }
+
+    public Donacion actualizar(Long id, Donacion datos) {
+        Donacion existente = buscarPorId(id);
+        if (datos.getDonante() != null) {
+            existente.setDonante(datos.getDonante());
+        }
+        return donacionRepository.guardar(existente);
+    }
+
+    public List<CambioEstado> obtenerHistorial(Long id) {
+        return buscarPorId(id).getHistorialEstados();
+    }
+}

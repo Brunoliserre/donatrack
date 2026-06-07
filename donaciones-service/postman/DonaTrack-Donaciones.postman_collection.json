@@ -1,0 +1,340 @@
+{
+  "info": {
+    "name": "DonaTrack - Servicio de Donaciones",
+    "description": "Coleccion para probar el servicio de donaciones (Entrega 2). Variable {{baseUrl}} = http://localhost:8081",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8081" },
+    { "key": "donanteId", "value": "1" },
+    { "key": "entidadId", "value": "1" },
+    { "key": "necesidadId", "value": "1" },
+    { "key": "donacionId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Donantes",
+      "item": [
+        {
+          "name": "Listar donantes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/donantes"
+          }
+        },
+        {
+          "name": "Obtener donante por ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/donantes/{{donanteId}}"
+          }
+        },
+        {
+          "name": "Registrar donante Humano",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/donantes/humanos",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreRazonSocial\": \"Juan Perez\",\n  \"documento\": 12345678,\n  \"tipoDocumento\": \"DNI\",\n  \"fechaNacimiento\": \"1990-05-10\",\n  \"direccion\": \"Av. Siempreviva 123\",\n  \"genero\": \"Masculino\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Registrar donante Juridico",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/donantes/juridicos",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreRazonSocial\": \"Acme S.A.\",\n  \"documento\": 30712345671,\n  \"tipoDocumento\": \"CUIT\",\n  \"tipo\": \"EMPRESA\",\n  \"rubro\": \"Alimenticio\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar donante Humano",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/donantes/humanos/{{donanteId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreRazonSocial\": \"Juan Perez Actualizado\",\n  \"documento\": 12345678,\n  \"tipoDocumento\": \"DNI\",\n  \"fechaNacimiento\": \"1990-05-10\",\n  \"direccion\": \"Nueva Direccion 456\",\n  \"genero\": \"Masculino\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar donante Juridico",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/donantes/juridicos/{{donanteId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreRazonSocial\": \"Acme S.A. Actualizada\",\n  \"documento\": 30712345671,\n  \"tipoDocumento\": \"CUIT\",\n  \"tipo\": \"EMPRESA\",\n  \"rubro\": \"Textil\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar donante",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/donantes/{{donanteId}}"
+          }
+        },
+        {
+          "name": "Cargar donacion (POST /donantes/{id}/carga)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/donantes/{{donanteId}}/carga",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Donacion de prueba\",\n  \"bienesPerecederos\": [\n    {\n      \"descripcion\": \"Arroz\",\n      \"cantidad\": 5,\n      \"unidadMedida\": { \"nombre\": \"KG\" },\n      \"subcategoria\": {\n        \"nombre\": \"Alimentos secos\",\n        \"categoria\": { \"nombre\": \"Alimentos\", \"usable\": false },\n        \"esPerecedera\": true\n      },\n      \"fechaDeVencimiento\": \"2026-12-01\"\n    }\n  ],\n  \"bienesUsables\": [\n    {\n      \"descripcion\": \"Campera\",\n      \"cantidad\": 2,\n      \"unidadMedida\": { \"nombre\": \"UNIDAD\" },\n      \"subcategoria\": {\n        \"nombre\": \"Ropa\",\n        \"categoria\": { \"nombre\": \"Indumentaria\", \"usable\": true },\n        \"esPerecedera\": false\n      },\n      \"usado\": false\n    }\n  ]\n}"
+            },
+            "description": "El sistema segmenta automaticamente los bienes en una o mas Donaciones segun subcategoria + vencimiento/uso. Requiere que el donante con {{donanteId}} ya exista."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Donaciones",
+      "item": [
+        {
+          "name": "Listar donaciones (con filtros opcionales)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/donaciones?estado=EN_DEPOSITO&subcategoria=Alimentos secos",
+              "host": ["{{baseUrl}}"],
+              "path": ["donaciones"],
+              "query": [
+                { "key": "estado", "value": "EN_DEPOSITO", "description": "EN_DEPOSITO | LISTA_PARA_ENTREGAR | EN_TRASLADO | ENTREGADA | ENTREGA_FALLIDA | VENCIDA", "disabled": false },
+                { "key": "subcategoria", "value": "Alimentos secos", "disabled": false }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtener donacion por ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/donaciones/{{donacionId}}"
+          }
+        },
+        {
+          "name": "Actualizar donacion (donante)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/donaciones/{{donacionId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donante\": { \"id\": {{donanteId}} }\n}"
+            }
+          }
+        },
+        {
+          "name": "Historial de cambios de estado",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/donaciones/{{donacionId}}/historial"
+          }
+        },
+        {
+          "name": "Marcar lista para entregar",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/donaciones/{{donacionId}}/lista-para-entregar"
+          }
+        },
+        {
+          "name": "Iniciar traslado",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/donaciones/{{donacionId}}/iniciar-traslado"
+          }
+        },
+        {
+          "name": "Confirmar entrega",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/donaciones/{{donacionId}}/confirmar-entrega"
+          }
+        },
+        {
+          "name": "Reportar entrega fallida",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/donaciones/{{donacionId}}/reportar-entrega-fallida",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"justificacion\": \"No se encontraba nadie en el domicilio\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Marcar vencida",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/donaciones/{{donacionId}}/marcar-vencida",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"justificacion\": \"Fecha de vencimiento alcanzada en deposito\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Ejecutar matchmaking",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/donaciones/{{donacionId}}/ejecutar-matchmaking",
+            "description": "Ejecuta los algoritmos de matchmaking para esta donacion y devuelve el ranking de necesidades (sin asignar)."
+          }
+        },
+        {
+          "name": "Obtener ultimo ranking",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/donaciones/{{donacionId}}/ranking"
+          }
+        },
+        {
+          "name": "Confirmar asignacion a necesidad",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/donaciones/{{donacionId}}/confirmar-asignacion/{{necesidadId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Entidades Beneficiarias",
+      "item": [
+        {
+          "name": "Listar entidades beneficiarias",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/entidades-beneficiarias"
+          }
+        },
+        {
+          "name": "Obtener entidad por ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/entidades-beneficiarias/{{entidadId}}"
+          }
+        },
+        {
+          "name": "Registrar entidad beneficiaria",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/entidades-beneficiarias",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"razonSocial\": \"Comedor San Martin\",\n  \"direccion\": \"Calle Falsa 123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar entidad beneficiaria",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/entidades-beneficiarias/{{entidadId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"razonSocial\": \"Comedor San Martin Actualizado\",\n  \"direccion\": \"Calle Verdadera 456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar entidad beneficiaria",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/entidades-beneficiarias/{{entidadId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Necesidades",
+      "item": [
+        {
+          "name": "Listar necesidades",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/necesidades"
+          }
+        },
+        {
+          "name": "Obtener necesidad por ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/necesidades/{{necesidadId}}"
+          }
+        },
+        {
+          "name": "Registrar necesidad Extraordinaria",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/necesidades/entidad/{{entidadId}}/extraordinaria",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Necesitamos arroz y fideos\",\n  \"cantidadRequerida\": 50,\n  \"subcategoria\": {\n    \"nombre\": \"Alimentos secos\",\n    \"categoria\": { \"nombre\": \"Alimentos\", \"usable\": false },\n    \"esPerecedera\": true\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Registrar necesidad Recurrente",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/necesidades/entidad/{{entidadId}}/recurrente",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Ropa de invierno mensual\",\n  \"cantidadRequerida\": 20,\n  \"subcategoria\": {\n    \"nombre\": \"Ropa\",\n    \"categoria\": { \"nombre\": \"Indumentaria\", \"usable\": true },\n    \"esPerecedera\": false\n  },\n  \"duracionDiasPeriodo\": 30,\n  \"fechaInicioPeriodo\": \"2026-06-01\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar necesidad Extraordinaria",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/necesidades/{{necesidadId}}/extraordinaria",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Actualizada: necesitamos arroz, fideos y polenta\",\n  \"cantidadRequerida\": 80,\n  \"subcategoria\": {\n    \"nombre\": \"Alimentos secos\",\n    \"categoria\": { \"nombre\": \"Alimentos\", \"usable\": false },\n    \"esPerecedera\": true\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar necesidad Recurrente",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/necesidades/{{necesidadId}}/recurrente",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Actualizada: ropa de invierno mensual\",\n  \"cantidadRequerida\": 25,\n  \"subcategoria\": {\n    \"nombre\": \"Ropa\",\n    \"categoria\": { \"nombre\": \"Indumentaria\", \"usable\": true },\n    \"esPerecedera\": false\n  },\n  \"duracionDiasPeriodo\": 30,\n  \"fechaInicioPeriodo\": \"2026-06-01\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar necesidad",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/necesidades/{{necesidadId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

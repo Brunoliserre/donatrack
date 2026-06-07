@@ -8,7 +8,9 @@ public class Humano extends Donante {
     private String direccion;
     private String genero;
 
-    public Humano(String nombreRazonSocial, int documento, TipoDocumento tipoDocumento,
+    public Humano() {}
+
+    public Humano(String nombreRazonSocial, long documento, TipoDocumento tipoDocumento,
                 LocalDate fechaNacimiento, String direccion, String genero) {
         super(nombreRazonSocial, documento, tipoDocumento);
         this.fechaNacimiento = fechaNacimiento;
@@ -33,4 +35,8 @@ public class Humano extends Donante {
     public String getGenero() {
         return genero;
     }
+
+    public void setFechaNacimiento(LocalDate fechaNacimiento) { this.fechaNacimiento = fechaNacimiento; }
+    public void setDireccion(String direccion) { this.direccion = direccion; }
+    public void setGenero(String genero) { this.genero = genero; }
 }

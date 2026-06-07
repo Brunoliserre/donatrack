@@ -8,10 +8,13 @@ import java.util.List;
 
 
 public class EntidadBeneficiaria {
+    private Long id;
     private String razonSocial;
     private String direccion;
     private List<Representante> representantes = new ArrayList<>();
     private List<Necesidad> necesidades = new ArrayList<>();
+
+    public EntidadBeneficiaria() {}
 
     public EntidadBeneficiaria(String razonSocial, String direccion) {
         this.razonSocial = razonSocial;
@@ -51,4 +54,9 @@ public class EntidadBeneficiaria {
     public List<Necesidad> getNecesidades() {
         return necesidades;
     }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public void setRazonSocial(String razonSocial) { this.razonSocial = razonSocial; }
+    public void setDireccion(String direccion) { this.direccion = direccion; }
 }

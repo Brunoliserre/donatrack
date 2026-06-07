@@ -1,16 +1,21 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.donantes;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 public abstract class Donante {
+    private Long id;
     protected String nombreRazonSocial;
-    protected int documento;
+    protected long documento;
     protected TipoDocumento tipoDocumento;
     protected List<MedioContacto> mediosContactos = new ArrayList<>();
     protected MedioContacto medioContactoPredeterminado;
+    private LocalDate ultimaActividad = LocalDate.now();
 
-    public Donante(String nombreRazonSocial, int documento, TipoDocumento tipoDocumento) {
+    protected Donante() {}
+
+    public Donante(String nombreRazonSocial, long documento, TipoDocumento tipoDocumento) {
         this.nombreRazonSocial = nombreRazonSocial;
         this.documento = documento;
         this.tipoDocumento = tipoDocumento;
@@ -28,7 +33,7 @@ public abstract class Donante {
         return nombreRazonSocial;
     }
 
-    public int getDocumento() {
+    public long getDocumento() {
         return documento;
     }
 
@@ -51,4 +56,11 @@ public abstract class Donante {
     public void setNombreRazonSocial(String nombreRazonSocial){
         this.nombreRazonSocial = nombreRazonSocial;
     }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public LocalDate getUltimaActividad() { return ultimaActividad; }
+    public void registrarActividad() { this.ultimaActividad = LocalDate.now(); }
+    public void setDocumento(long documento) { this.documento = documento; }
+    public void setTipoDocumento(TipoDocumento tipoDocumento) { this.tipoDocumento = tipoDocumento; }
 }

@@ -1,15 +1,20 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.donaciones;
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.*;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
 import java.time.LocalDate;
 import java.util.*;
 
 public class Donacion {
+    private Long id;
+    private Donante donante;
     private List<Bien> bienes = new ArrayList<>();
     private LocalDate fechaDeAsignacion;
     private EstadoDonacion estadoActual;
     private List<CambioEstado> historialEstados = new ArrayList<>();
     private AsignacionDonacion asignacion;
+
+    public Donacion() {}
 
     public Donacion(List<Bien> bienes){
         this.bienes = bienes;
@@ -106,4 +111,10 @@ public class Donacion {
     public int getCantidad(){
         return this.bienes.stream().mapToInt(Bien::getCantidad).sum();
     }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public List<CambioEstado> getHistorialEstados() { return historialEstados; }
+    public Donante getDonante() { return donante; }
+    public void setDonante(Donante donante) { this.donante = donante; }
 }  

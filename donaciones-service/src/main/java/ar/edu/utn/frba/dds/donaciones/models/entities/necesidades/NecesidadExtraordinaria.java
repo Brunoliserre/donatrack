@@ -3,6 +3,8 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 
 public class NecesidadExtraordinaria extends Necesidad {
 
+    public NecesidadExtraordinaria() {}
+
     public NecesidadExtraordinaria(Subcategoria subcategoria, String descripcion, int cantidadRequerida) {
         super(subcategoria, descripcion, cantidadRequerida);
     }

@@ -18,7 +18,7 @@ public class Subcategoria {
     public Categoria getCategoria() {
         return categoria;
     }
-    
+
     public boolean esUsable(){
         return categoria.esUsable();
     }
