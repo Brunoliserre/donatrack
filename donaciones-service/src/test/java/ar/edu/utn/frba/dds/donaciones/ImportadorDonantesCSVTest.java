@@ -1,7 +1,6 @@
 package ar.edu.utn.frba.dds.donaciones;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
-import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Humano;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.MedioContacto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoContacto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDocumento;
@@ -33,7 +32,7 @@ public class ImportadorDonantesCSVTest {
 
     @Test
     void actualizaDonanteExistente() {
-        Donante anaExistente = new Humano("Ana Perez", 12345678, TipoDocumento.DNI, null, "Calle Falsa 123", "F");
+        Donante anaExistente = Donante.humano("Ana Perez", 12345678, TipoDocumento.DNI, null, "Calle Falsa 123", "F");
         anaExistente.agregarMedioContacto(new MedioContacto(TipoContacto.EMAIL, "ana@mail.com"));
 
         List<Donante> existentes = new ArrayList<>(List.of(anaExistente));

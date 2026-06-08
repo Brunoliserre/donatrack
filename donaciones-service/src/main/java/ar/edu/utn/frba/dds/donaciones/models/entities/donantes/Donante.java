@@ -1,24 +1,53 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.donantes;
 
 import java.time.LocalDate;
+import java.time.MonthDay;
 import java.util.ArrayList;
 import java.util.List;
 
-public abstract class Donante {
+public class Donante {
     private Long id;
-    protected String nombreRazonSocial;
-    protected long documento;
-    protected TipoDocumento tipoDocumento;
-    protected List<MedioContacto> mediosContactos = new ArrayList<>();
-    protected MedioContacto medioContactoPredeterminado;
+    private String nombreRazonSocial;
+    private long documento;
+    private TipoDocumento tipoDocumento;
+    private List<MedioContacto> mediosContactos = new ArrayList<>();
+    private MedioContacto medioContactoPredeterminado;
     private LocalDate ultimaActividad = LocalDate.now();
 
-    protected Donante() {}
+    private TipoDonante tipoDonante;
 
-    public Donante(String nombreRazonSocial, long documento, TipoDocumento tipoDocumento) {
+    private LocalDate fechaNacimiento;
+    private String direccion;
+    private String genero;
+
+    private TipoJuridico tipoJuridico;
+    private String rubro;
+    private List<Representante> representantes = new ArrayList<>();
+
+    public Donante() {}
+
+    public Donante(String nombreRazonSocial, long documento, TipoDocumento tipoDocumento, TipoDonante tipoDonante) {
         this.nombreRazonSocial = nombreRazonSocial;
         this.documento = documento;
         this.tipoDocumento = tipoDocumento;
+        this.tipoDonante = tipoDonante;
+    }
+
+    public static Donante humano(String nombreRazonSocial, long documento, TipoDocumento tipoDocumento,
+                                  LocalDate fechaNacimiento, String direccion, String genero) {
+        Donante donante = new Donante(nombreRazonSocial, documento, tipoDocumento, TipoDonante.HUMANO);
+        donante.fechaNacimiento = fechaNacimiento;
+        donante.direccion = direccion;
+        donante.genero = genero;
+        return donante;
+    }
+
+    public static Donante juridico(String nombreRazonSocial, long documento, TipoDocumento tipoDocumento,
+                                   TipoJuridico tipoJuridico, String rubro) {
+        Donante donante = new Donante(nombreRazonSocial, documento, tipoDocumento, TipoDonante.JURIDICO);
+        donante.tipoJuridico = tipoJuridico;
+        donante.rubro = rubro;
+        return donante;
     }
 
     public void agregarMedioContacto(MedioContacto medioContacto) {
@@ -29,40 +58,60 @@ public abstract class Donante {
         this.medioContactoPredeterminado = medioContacto;
     }
 
-    public String getNombreRazonSocial() {
-        return nombreRazonSocial;
-    }
-
-    public long getDocumento() {
-        return documento;
-    }
-
-    public TipoDocumento getTipoDocumento() {
-        return tipoDocumento;
-    }
-
-    public List<MedioContacto> getMediosContactos() {
-        return mediosContactos;
-    }
-
     public MedioContacto obtenerMedioPredeterminado() {
         return this.medioContactoPredeterminado;
-        // return mediosContactos.stream()
-        //         .filter(m -> m.getEsPredeterminado())
-        //         .findFirst()
-        //         .orElse(null);
     }
 
-    public void setNombreRazonSocial(String nombreRazonSocial){
-        this.nombreRazonSocial = nombreRazonSocial;
+    public void agregarRepresentante(Representante representante) {
+        this.representantes.add(representante);
+    }
+
+    public boolean esHumano() {
+        return tipoDonante == TipoDonante.HUMANO;
+    }
+
+    public boolean esJuridico() {
+        return tipoDonante == TipoDonante.JURIDICO;
+    }
+
+    public int getEdad() {
+        if (fechaNacimiento == null) return 0;
+        LocalDate hoy = LocalDate.now();
+        int edad = hoy.getYear() - fechaNacimiento.getYear();
+        if (MonthDay.now().isBefore(MonthDay.from(fechaNacimiento))) {
+            edad--;
+        }
+        return edad;
     }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
-    public LocalDate getUltimaActividad() { return ultimaActividad; }
-    public void registrarActividad() { this.ultimaActividad = LocalDate.now(); }
+    public String getNombreRazonSocial() { return nombreRazonSocial; }
+    public void setNombreRazonSocial(String nombreRazonSocial) { this.nombreRazonSocial = nombreRazonSocial; }
+    public long getDocumento() { return documento; }
     public void setDocumento(long documento) { this.documento = documento; }
+    public TipoDocumento getTipoDocumento() { return tipoDocumento; }
     public void setTipoDocumento(TipoDocumento tipoDocumento) { this.tipoDocumento = tipoDocumento; }
+    public List<MedioContacto> getMediosContactos() { return mediosContactos; }
     public void setMediosContactos(List<MedioContacto> mediosContactos) { this.mediosContactos = mediosContactos; }
     public void setMedioContactoPredeterminado(MedioContacto medioContactoPredeterminado) { this.medioContactoPredeterminado = medioContactoPredeterminado; }
+    public LocalDate getUltimaActividad() { return ultimaActividad; }
+    public void registrarActividad() { this.ultimaActividad = LocalDate.now(); }
+
+    public TipoDonante getTipoDonante() { return tipoDonante; }
+    public void setTipoDonante(TipoDonante tipoDonante) { this.tipoDonante = tipoDonante; }
+
+    public LocalDate getFechaNacimiento() { return fechaNacimiento; }
+    public void setFechaNacimiento(LocalDate fechaNacimiento) { this.fechaNacimiento = fechaNacimiento; }
+    public String getDireccion() { return direccion; }
+    public void setDireccion(String direccion) { this.direccion = direccion; }
+    public String getGenero() { return genero; }
+    public void setGenero(String genero) { this.genero = genero; }
+
+    public TipoJuridico getTipoJuridico() { return tipoJuridico; }
+    public void setTipoJuridico(TipoJuridico tipoJuridico) { this.tipoJuridico = tipoJuridico; }
+    public String getRubro() { return rubro; }
+    public void setRubro(String rubro) { this.rubro = rubro; }
+    public List<Representante> getRepresentantes() { return representantes; }
+    public void setRepresentantes(List<Representante> representantes) { this.representantes = representantes; }
 }

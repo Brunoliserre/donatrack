@@ -1,9 +1,9 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.bienes;
 
-public class UnidadDeBien {
+public class UnidadMedida {
     private String nombre;
 
-    public UnidadDeBien(String nombre){
+    public UnidadMedida(String nombre){
         this.nombre = nombre;
     }
 

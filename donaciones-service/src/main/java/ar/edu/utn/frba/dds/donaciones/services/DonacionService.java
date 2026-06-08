@@ -28,6 +28,7 @@ public class DonacionService {
     public List<Donacion> procesarCarga(Long donanteId, CargaDonacion carga) {
         Donante donante = donanteRepository.buscarPorId(donanteId)
                 .orElseThrow(() -> new IllegalArgumentException("Donante no encontrado: " + donanteId));
+        carga.setDonante(donante);
         List<Donacion> donaciones = carga.segmentarDonaciones();
         donaciones.forEach(d -> d.setDonante(donante));
         donaciones.forEach(donacionRepository::guardar);
@@ -83,8 +84,10 @@ public class DonacionService {
 
     public Donacion actualizar(Long id, Donacion datos) {
         Donacion existente = buscarPorId(id);
-        if (datos.getDonante() != null) {
-            existente.setDonante(datos.getDonante());
+        if (datos.getDonante() != null && datos.getDonante().getId() != null) {
+            Donante donante = donanteRepository.buscarPorId(datos.getDonante().getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Donante no encontrado: " + datos.getDonante().getId()));
+            existente.setDonante(donante);
         }
         return donacionRepository.guardar(existente);
     }

@@ -9,11 +9,11 @@ public abstract class Bien {
     private String foto;
     private Subcategoria subcategoria;
     private int cantidad;
-    private UnidadDeBien unidadMedida;
+    private UnidadMedida unidadMedida;
 
     protected Bien() {}
 
-    public Bien(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadDeBien unidadMedida) {
+    public Bien(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadMedida unidadMedida) {
         this.descripcion = descripcion;
         this.foto = foto;
         this.subcategoria = subcategoria;
@@ -34,7 +34,7 @@ public abstract class Bien {
     public int getCantidad() {
         return cantidad;
     }
-    public UnidadDeBien getUnidadMedida() {
+    public UnidadMedida getUnidadMedida() {
         return unidadMedida;
     }
 
@@ -43,7 +43,7 @@ public abstract class Bien {
     public void setFoto(String foto) { this.foto = foto; }
     public void setSubcategoria(Subcategoria subcategoria) { this.subcategoria = subcategoria; }
     public void setCantidad(int cantidad) { this.cantidad = cantidad; }
-    public void setUnidadMedida(UnidadDeBien unidadMedida) { this.unidadMedida = unidadMedida; }
+    public void setUnidadMedida(UnidadMedida unidadMedida) { this.unidadMedida = unidadMedida; }
 
     public abstract boolean esDonable();
 
@@ -51,7 +51,7 @@ public abstract class Bien {
         return false;
     }
 
-    public LocalDate getFechaVencimiento() {
+    public LocalDate getFechaDeVencimiento() {
         return null;
     }
 

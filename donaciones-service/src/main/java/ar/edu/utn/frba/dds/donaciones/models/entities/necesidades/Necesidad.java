@@ -25,7 +25,7 @@ public abstract class Necesidad {
         this.cantidadRequerida = cantidadRequerida;
     }
 
-    public abstract boolean estaSatisfecha();
+    public abstract boolean fueSatisfecha();
 
     public void asignarDonacion(Donacion donacion, LocalDate fechaDeAsingacion) {
         cumpleRequisitos(donacion);
@@ -41,7 +41,7 @@ public abstract class Necesidad {
         if (donacion.getSubcategoria() != this.subcategoria) {
             throw new Error("La donacion no puede asignarse, no pertenece a la subcategoria requerida");
         }
-        if (this.estaSatisfecha()) {
+        if (this.fueSatisfecha()) {
             throw new Error("La donacion no puede asignarse, la necesidad ya esta satisfecha");
         }
         return true;

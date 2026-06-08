@@ -5,13 +5,13 @@ import java.time.LocalDate;
 
 public class BienPerecedero extends Bien{
 
-    private LocalDate fechaDeVencimiento;
+    private LocalDate fechaVencimiento;
 
     public BienPerecedero() {}
 
-    public BienPerecedero(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadDeBien unidad, LocalDate fechaDeVencimiento){
+    public BienPerecedero(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadMedida unidad, LocalDate fechaVencimiento){
         super(descripcion, foto,subcategoria ,cantidad, unidad);     
-        this.fechaDeVencimiento = fechaDeVencimiento;
+        this.fechaVencimiento = fechaVencimiento;
     }
 
     @Override
@@ -20,7 +20,7 @@ public class BienPerecedero extends Bien{
     }
 
     public boolean estaVencido() {
-        return fechaDeVencimiento.isBefore(LocalDate.now());
+        return fechaVencimiento.isBefore(LocalDate.now());
     }
 
     @Override
@@ -29,8 +29,8 @@ public class BienPerecedero extends Bien{
     }
 
     @Override
-    public LocalDate getFechaVencimiento() {
-        return fechaDeVencimiento;
+    public LocalDate getFechaDeVencimiento() {
+        return fechaVencimiento;
     }
 
     @Override
@@ -43,5 +43,5 @@ public class BienPerecedero extends Bien{
         throw new IllegalStateException("el bien no requiere estado de uso");
     }
 
-    public void setFechaDeVencimiento(LocalDate fechaDeVencimiento) { this.fechaDeVencimiento = fechaDeVencimiento; }
+    public void setFechaDeVencimiento(LocalDate fechaVencimiento) { this.fechaVencimiento = fechaVencimiento; }
 }

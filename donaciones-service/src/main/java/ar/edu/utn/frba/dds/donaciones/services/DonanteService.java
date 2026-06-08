@@ -36,6 +36,11 @@ public class DonanteService {
         existente.setNombreRazonSocial(datos.getNombreRazonSocial());
         existente.setDocumento(datos.getDocumento());
         existente.setTipoDocumento(datos.getTipoDocumento());
+        existente.setFechaNacimiento(datos.getFechaNacimiento());
+        existente.setDireccion(datos.getDireccion());
+        existente.setGenero(datos.getGenero());
+        existente.setTipoJuridico(datos.getTipoJuridico());
+        existente.setRubro(datos.getRubro());
         return donanteRepository.guardar(existente);
     }
 

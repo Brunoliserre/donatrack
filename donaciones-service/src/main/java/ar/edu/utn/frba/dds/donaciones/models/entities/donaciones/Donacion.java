@@ -13,6 +13,7 @@ public class Donacion {
     private EstadoDonacion estadoActual;
     private List<CambioEstado> historialEstados = new ArrayList<>();
     private AsignacionDonacion asignacion;
+    private boolean esPerecedera;
 
     public Donacion() {}
 
@@ -20,6 +21,7 @@ public class Donacion {
         this.bienes = bienes;
         this.estadoActual = EstadoDonacion.EN_DEPOSITO;
         this.fechaDeAsignacion = null;
+        this.esPerecedera = getPrimerBien().esPerecedero();
     }
 
     public void asignar(LocalDate fechaDeAsignacion){
@@ -32,11 +34,11 @@ public class Donacion {
 
     //PERECEDERO
     public boolean esPerecedera(){
-        return this.getPrimerBien().esPerecedero();
+        return this.esPerecedera;
     }
 
     public LocalDate fechaDeVencimiento(){
-        return getPrimerBien().getFechaVencimiento();
+        return getPrimerBien().getFechaDeVencimiento();
     }
 
 

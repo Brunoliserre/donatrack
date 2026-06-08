@@ -10,7 +10,7 @@ public class NecesidadExtraordinaria extends Necesidad {
     }
 
     @Override
-    public boolean estaSatisfecha() {
+    public boolean fueSatisfecha() {
         return getCantidadRecibida() >= getCantidadRequerida();
     }
 

@@ -104,7 +104,7 @@ public class MatchmakingService {
 
     private RankingNecesidades generarRanking(Donacion donacion) {
         List<Necesidad> necesidadesCompatibles = necesidadRepository.listarTodas().stream()
-                .filter(n -> !n.estaSatisfecha())
+                .filter(n -> !n.fueSatisfecha())
                 .filter(n -> n.getSubcategoria().getNombre().equals(donacion.getSubcategoria().getNombre()))
                 .toList();
         return matchmaking.ejecutar(donacion, necesidadesCompatibles);

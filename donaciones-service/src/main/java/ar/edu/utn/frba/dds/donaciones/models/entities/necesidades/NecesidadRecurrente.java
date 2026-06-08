@@ -17,7 +17,7 @@ public class NecesidadRecurrente extends Necesidad {
     }
 
     @Override
-    public boolean estaSatisfecha() {
+    public boolean fueSatisfecha() {
         return getCantidadDentroDelPeriodo() >= getCantidadRequerida();
     }
 

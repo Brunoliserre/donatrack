@@ -33,11 +33,11 @@
           "name": "Registrar donante Humano",
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/donantes/humanos",
+            "url": "{{baseUrl}}/donantes",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombreRazonSocial\": \"Juan Perez\",\n  \"documento\": 12345678,\n  \"tipoDocumento\": \"DNI\",\n  \"fechaNacimiento\": \"1990-05-10\",\n  \"direccion\": \"Av. Siempreviva 123\",\n  \"genero\": \"Masculino\"\n}"
+              "raw": "{\n  \"tipoDonante\": \"HUMANO\",\n  \"nombreRazonSocial\": \"Juan Perez\",\n  \"documento\": 12345678,\n  \"tipoDocumento\": \"DNI\",\n  \"fechaNacimiento\": \"1990-05-10\",\n  \"direccion\": \"Av. Siempreviva 123\",\n  \"genero\": \"Masculino\"\n}"
             }
           }
         },
@@ -45,11 +45,11 @@
           "name": "Registrar donante Juridico",
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/donantes/juridicos",
+            "url": "{{baseUrl}}/donantes",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombreRazonSocial\": \"Acme S.A.\",\n  \"documento\": 30712345671,\n  \"tipoDocumento\": \"CUIT\",\n  \"tipo\": \"EMPRESA\",\n  \"rubro\": \"Alimenticio\"\n}"
+              "raw": "{\n  \"tipoDonante\": \"JURIDICO\",\n  \"nombreRazonSocial\": \"Acme S.A.\",\n  \"documento\": 30712345671,\n  \"tipoDocumento\": \"CUIT\",\n  \"tipoJuridico\": \"EMPRESA\",\n  \"rubro\": \"Alimenticio\"\n}"
             }
           }
         },
@@ -57,11 +57,11 @@
           "name": "Actualizar donante Humano",
           "request": {
             "method": "PUT",
-            "url": "{{baseUrl}}/donantes/humanos/{{donanteId}}",
+            "url": "{{baseUrl}}/donantes/{{donanteId}}",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombreRazonSocial\": \"Juan Perez Actualizado\",\n  \"documento\": 12345678,\n  \"tipoDocumento\": \"DNI\",\n  \"fechaNacimiento\": \"1990-05-10\",\n  \"direccion\": \"Nueva Direccion 456\",\n  \"genero\": \"Masculino\"\n}"
+              "raw": "{\n  \"tipoDonante\": \"HUMANO\",\n  \"nombreRazonSocial\": \"Juan Perez Actualizado\",\n  \"documento\": 12345678,\n  \"tipoDocumento\": \"DNI\",\n  \"fechaNacimiento\": \"1990-05-10\",\n  \"direccion\": \"Nueva Direccion 456\",\n  \"genero\": \"Masculino\"\n}"
             }
           }
         },
@@ -69,11 +69,11 @@
           "name": "Actualizar donante Juridico",
           "request": {
             "method": "PUT",
-            "url": "{{baseUrl}}/donantes/juridicos/{{donanteId}}",
+            "url": "{{baseUrl}}/donantes/{{donanteId}}",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombreRazonSocial\": \"Acme S.A. Actualizada\",\n  \"documento\": 30712345671,\n  \"tipoDocumento\": \"CUIT\",\n  \"tipo\": \"EMPRESA\",\n  \"rubro\": \"Textil\"\n}"
+              "raw": "{\n  \"tipoDonante\": \"JURIDICO\",\n  \"nombreRazonSocial\": \"Acme S.A. Actualizada\",\n  \"documento\": 30712345671,\n  \"tipoDocumento\": \"CUIT\",\n  \"tipoJuridico\": \"EMPRESA\",\n  \"rubro\": \"Textil\"\n}"
             }
           }
         },
@@ -92,7 +92,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Donacion de prueba\",\n  \"bienesPerecederos\": [\n    {\n      \"descripcion\": \"Arroz\",\n      \"cantidad\": 5,\n      \"unidadMedida\": { \"nombre\": \"KG\" },\n      \"subcategoria\": {\n        \"nombre\": \"Alimentos secos\",\n        \"categoria\": { \"nombre\": \"Alimentos\", \"usable\": false },\n        \"esPerecedera\": true\n      },\n      \"fechaDeVencimiento\": \"2026-12-01\"\n    }\n  ],\n  \"bienesUsables\": [\n    {\n      \"descripcion\": \"Campera\",\n      \"cantidad\": 2,\n      \"unidadMedida\": { \"nombre\": \"UNIDAD\" },\n      \"subcategoria\": {\n        \"nombre\": \"Ropa\",\n        \"categoria\": { \"nombre\": \"Indumentaria\", \"usable\": true },\n        \"esPerecedera\": false\n      },\n      \"usado\": false\n    }\n  ]\n}"
+              "raw": "{\n  \"descripcion\": \"Donacion de prueba\",\n  \"bienes\": [\n    {\n      \"descripcion\": \"Arroz\",\n      \"foto\": \"\",\n      \"cantidad\": 5,\n      \"unidadMedida\": { \"nombre\": \"KG\" },\n      \"subcategoria\": {\n        \"nombre\": \"Alimentos secos\",\n        \"categoria\": { \"nombre\": \"Alimentos\", \"sabeEstado\": false },\n        \"esPerecedera\": true\n      },\n      \"fechaDeVencimiento\": \"2026-12-01\"\n    },\n    {\n      \"descripcion\": \"Campera\",\n      \"foto\": \"\",\n      \"cantidad\": 2,\n      \"unidadMedida\": { \"nombre\": \"UNIDAD\" },\n      \"subcategoria\": {\n        \"nombre\": \"Ropa\",\n        \"categoria\": { \"nombre\": \"Indumentaria\", \"sabeEstado\": true },\n        \"esPerecedera\": false\n      },\n      \"usado\": false\n    }\n  ]\n}"
             },
             "description": "El sistema segmenta automaticamente los bienes en una o mas Donaciones segun subcategoria + vencimiento/uso. Requiere que el donante con {{donanteId}} ya exista."
           }
@@ -287,7 +287,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Necesitamos arroz y fideos\",\n  \"cantidadRequerida\": 50,\n  \"subcategoria\": {\n    \"nombre\": \"Alimentos secos\",\n    \"categoria\": { \"nombre\": \"Alimentos\", \"usable\": false },\n    \"esPerecedera\": true\n  }\n}"
+              "raw": "{\n  \"descripcion\": \"Necesitamos arroz y fideos\",\n  \"cantidadRequerida\": 50,\n  \"subcategoria\": {\n    \"nombre\": \"Alimentos secos\",\n    \"categoria\": { \"nombre\": \"Alimentos\", \"sabeEstado\": false },\n    \"esPerecedera\": true\n  }\n}"
             }
           }
         },
@@ -299,7 +299,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Ropa de invierno mensual\",\n  \"cantidadRequerida\": 20,\n  \"subcategoria\": {\n    \"nombre\": \"Ropa\",\n    \"categoria\": { \"nombre\": \"Indumentaria\", \"usable\": true },\n    \"esPerecedera\": false\n  },\n  \"duracionDiasPeriodo\": 30,\n  \"fechaInicioPeriodo\": \"2026-06-01\"\n}"
+              "raw": "{\n  \"descripcion\": \"Ropa de invierno mensual\",\n  \"cantidadRequerida\": 20,\n  \"subcategoria\": {\n    \"nombre\": \"Ropa\",\n    \"categoria\": { \"nombre\": \"Indumentaria\", \"sabeEstado\": true },\n    \"esPerecedera\": false\n  },\n  \"duracionDiasPeriodo\": 30,\n  \"fechaInicioPeriodo\": \"2026-06-01\"\n}"
             }
           }
         },
@@ -311,7 +311,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Actualizada: necesitamos arroz, fideos y polenta\",\n  \"cantidadRequerida\": 80,\n  \"subcategoria\": {\n    \"nombre\": \"Alimentos secos\",\n    \"categoria\": { \"nombre\": \"Alimentos\", \"usable\": false },\n    \"esPerecedera\": true\n  }\n}"
+              "raw": "{\n  \"descripcion\": \"Actualizada: necesitamos arroz, fideos y polenta\",\n  \"cantidadRequerida\": 80,\n  \"subcategoria\": {\n    \"nombre\": \"Alimentos secos\",\n    \"categoria\": { \"nombre\": \"Alimentos\", \"sabeEstado\": false },\n    \"esPerecedera\": true\n  }\n}"
             }
           }
         },
@@ -323,7 +323,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Actualizada: ropa de invierno mensual\",\n  \"cantidadRequerida\": 25,\n  \"subcategoria\": {\n    \"nombre\": \"Ropa\",\n    \"categoria\": { \"nombre\": \"Indumentaria\", \"usable\": true },\n    \"esPerecedera\": false\n  },\n  \"duracionDiasPeriodo\": 30,\n  \"fechaInicioPeriodo\": \"2026-06-01\"\n}"
+              "raw": "{\n  \"descripcion\": \"Actualizada: ropa de invierno mensual\",\n  \"cantidadRequerida\": 25,\n  \"subcategoria\": {\n    \"nombre\": \"Ropa\",\n    \"categoria\": { \"nombre\": \"Indumentaria\", \"sabeEstado\": true },\n    \"esPerecedera\": false\n  },\n  \"duracionDiasPeriodo\": 30,\n  \"fechaInicioPeriodo\": \"2026-06-01\"\n}"
             }
           }
         },

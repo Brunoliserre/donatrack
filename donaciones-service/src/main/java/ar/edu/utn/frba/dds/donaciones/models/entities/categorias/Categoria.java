@@ -1,19 +1,31 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.categorias;
 
-public class Categoria {
-    private boolean usable;
-    private String nombre;
+import java.util.ArrayList;
+import java.util.List;
 
-    public Categoria(String nombre, boolean usable){
+public class Categoria {
+    private boolean sabeEstado;
+    private String nombre;
+    private List<Subcategoria> subcategorias = new ArrayList<>();
+
+    public Categoria(String nombre, boolean sabeEstado){
         this.nombre = nombre;
-        this.usable = usable;
+        this.sabeEstado = sabeEstado;
     }
 
     public String getNombre() {
         return nombre;
     }
 
-    public boolean esUsable(){
-        return this.usable;
+    public boolean sabeEstado(){
+        return this.sabeEstado;
+    }
+
+    public List<Subcategoria> getSubcategorias() {
+        return subcategorias;
+    }
+
+    public void agregarSubcategoria(Subcategoria subcategoria) {
+        this.subcategorias.add(subcategoria);
     }
 }

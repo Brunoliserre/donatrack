@@ -3,7 +3,7 @@ package ar.edu.utn.frba.dds.donaciones;
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.Bien;
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.BienUsable;
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.BienPerecedero;
-import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.UnidadDeBien;
+import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.UnidadMedida;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Categoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.AsignacionDonacion;
@@ -54,8 +54,7 @@ public class DominioTest {
             bienPerecedero("Tomate", verduras, 4, hoy)
         );
 
-        CargaDonacion carga = new CargaDonacion();
-        carga.setBienesPerecederos(bienes);
+        CargaDonacion carga = new CargaDonacion("carga de prueba", new ArrayList<Bien>(bienes));
         List<Donacion> donaciones = carga.segmentarDonaciones();
 
         assertEquals(3, donaciones.size(), "deberia generar una donacion por cada grupo de subcategoria + criterio interno");
@@ -74,8 +73,7 @@ public class DominioTest {
             bienNoPerecedero("Campera nueva", abrigo, 4, false)
         );
 
-        CargaDonacion carga = new CargaDonacion();
-        carga.setBienesUsables(bienes);
+        CargaDonacion carga = new CargaDonacion("carga de prueba", new ArrayList<Bien>(bienes));
         List<Donacion> donaciones = carga.segmentarDonaciones();
 
         assertEquals(2, donaciones.size(), "deberia separar usados de nuevos");
@@ -92,8 +90,7 @@ public class DominioTest {
             bienNoPerecedero("Silla rota", madera, 2, true)
         );
 
-        CargaDonacion carga = new CargaDonacion();
-        carga.setBienesUsables(bienes);
+        CargaDonacion carga = new CargaDonacion("carga de prueba", new ArrayList<Bien>(bienes));
         List<Donacion> donaciones = carga.segmentarDonaciones();
 
         assertEquals(1, donaciones.size(), "los no usables deberian quedar juntos");
@@ -124,12 +121,12 @@ public class DominioTest {
         NecesidadExtraordinaria satisfecha = new NecesidadExtraordinaria(sub, "desc", 5);
         satisfecha.asignarDonacion(donacionConSubcategoria(sub, 2), LocalDate.now().minusDays(40));
         satisfecha.asignarDonacion(donacionConSubcategoria(sub, 3), LocalDate.now());
-        assertTrue(satisfecha.estaSatisfecha(), "deberia satisfacerse con cantidad igual a la requerida");
+        assertTrue(satisfecha.fueSatisfecha(), "deberia satisfacerse con cantidad igual a la requerida");
 
         NecesidadExtraordinaria noSatisfecha = new NecesidadExtraordinaria(sub, "desc", 6);
         noSatisfecha.asignarDonacion(donacionConSubcategoria(sub, 2), LocalDate.now().minusDays(40));
         noSatisfecha.asignarDonacion(donacionConSubcategoria(sub, 3), LocalDate.now());
-        assertFalse(noSatisfecha.estaSatisfecha(), "no deberia satisfacerse si falta cantidad");
+        assertFalse(noSatisfecha.fueSatisfecha(), "no deberia satisfacerse si falta cantidad");
     }
 
     private static void recurrenteCuentaSoloLoDentroDelPeriodo() {
@@ -143,11 +140,11 @@ public class DominioTest {
 
         NecesidadRecurrente recurrente3 = new NecesidadRecurrente(sub, "recurrente", 3, 7, LocalDate.of(2026, 4, 1));
         setFieldInHierarchy(recurrente3, "asignaciones", new ArrayList<>(List.of(a1, a2, a3, a4)));
-        assertTrue(recurrente3.estaSatisfecha(), "deberia contar fechas de inicio y fin inclusive");
+        assertTrue(recurrente3.fueSatisfecha(), "deberia contar fechas de inicio y fin inclusive");
 
         NecesidadRecurrente recurrente4 = new NecesidadRecurrente(sub, "recurrente", 4, 7, LocalDate.of(2026, 4, 1));
         setFieldInHierarchy(recurrente4, "asignaciones", new ArrayList<>(List.of(a1, a2, a3, a4)));
-        assertFalse(recurrente4.estaSatisfecha(), "no deberia contar asignaciones fuera del periodo");
+        assertFalse(recurrente4.fueSatisfecha(), "no deberia contar asignaciones fuera del periodo");
     }
 
     private static void necesidadAsignaDonacionValida() {
@@ -161,7 +158,7 @@ public class DominioTest {
 
         necesidad.asignarDonacion(donacion, LocalDate.now());
 
-        assertTrue(necesidad.estaSatisfecha(), "la necesidad deberia quedar satisfecha");
+        assertTrue(necesidad.fueSatisfecha(), "la necesidad deberia quedar satisfecha");
         assertTrue(donacion.estaAsignada(), "la donacion deberia quedar marcada como asignada");
     }
 
@@ -191,11 +188,11 @@ public class DominioTest {
     }
 
     private static BienPerecedero bienPerecedero(String descripcion, Subcategoria subcategoria, int cantidad, LocalDate fechaVencimiento) {
-        return new BienPerecedero(descripcion, "foto", subcategoria, cantidad, new UnidadDeBien("unidad"), fechaVencimiento);
+        return new BienPerecedero(descripcion, "foto", subcategoria, cantidad, new UnidadMedida("unidad"), fechaVencimiento);
     }
 
     private static BienUsable bienNoPerecedero(String descripcion, Subcategoria subcategoria, int cantidad, boolean usado) {
-        return new BienUsable(descripcion, "foto", subcategoria, cantidad, new UnidadDeBien("unidad"), usado);
+        return new BienUsable(descripcion, "foto", subcategoria, cantidad, new UnidadMedida("unidad"), usado);
     }
 
     private static Donacion donacionConSubcategoria(Subcategoria subcategoria, int cantidad) {

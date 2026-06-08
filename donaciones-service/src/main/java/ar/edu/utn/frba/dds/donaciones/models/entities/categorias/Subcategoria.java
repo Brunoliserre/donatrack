@@ -20,7 +20,7 @@ public class Subcategoria {
     }
 
     public boolean esUsable(){
-        return categoria.esUsable();
+        return categoria.sabeEstado();
     }
 
     public boolean esPerecedera(){

@@ -8,7 +8,7 @@ public class BienUsable extends Bien{
 
     public BienUsable() {}
 
-    public BienUsable(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadDeBien unidad, Boolean usado){
+    public BienUsable(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadMedida unidad, Boolean usado){
         super(descripcion, foto, subcategoria ,cantidad, unidad);
         this.usado = usado;
     }
@@ -20,7 +20,7 @@ public class BienUsable extends Bien{
 
     @Override
     @JsonIgnore
-    public LocalDate getFechaVencimiento() {
+    public LocalDate getFechaDeVencimiento() {
         throw new IllegalStateException("el bien es no perecedero");
     }
 

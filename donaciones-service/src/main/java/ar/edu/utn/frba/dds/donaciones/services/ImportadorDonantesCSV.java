@@ -1,8 +1,6 @@
 package ar.edu.utn.frba.dds.donaciones.services;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
-import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Humano;
-import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Juridico;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.MedioContacto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoContacto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDocumento;
@@ -86,9 +84,9 @@ public class ImportadorDonantesCSV {
 
         Donante donante;
         if ("HUMANA".equals(tipoPersona)) {
-            donante = new Humano(nombre, doc, tipoDocumento, null, "", "");
+            donante = Donante.humano(nombre, doc, tipoDocumento, null, "", "");
         } else if ("JURIDICA".equals(tipoPersona)){
-            donante = new Juridico(nombre, doc, tipoDocumento, TipoJuridico.EMPRESA, "");
+            donante = Donante.juridico(nombre, doc, tipoDocumento, TipoJuridico.EMPRESA, "");
         }
         else{
             throw new Error("Tipo de Persona no reconocida como HUMANA O JURIDICA");

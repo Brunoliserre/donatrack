@@ -1,10 +1,8 @@
 package ar.edu.utn.frba.dds.donaciones.controllers;
 
-import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CargaDonacion;
+import ar.edu.utn.frba.dds.donaciones.dto.CargaDonacionRequest;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
-import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Humano;
-import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Juridico;
 import ar.edu.utn.frba.dds.donaciones.services.DonacionService;
 import ar.edu.utn.frba.dds.donaciones.services.DonanteService;
 import org.springframework.http.ResponseEntity;
@@ -34,29 +32,19 @@ public class DonanteController {
         return donanteService.buscarPorId(id);
     }
 
-    @PostMapping("/humanos")
-    public Donante registrarHumano(@RequestBody Humano humano) {
-        return donanteService.registrar(humano);
+    @PostMapping
+    public Donante registrar(@RequestBody Donante donante) {
+        return donanteService.registrar(donante);
     }
 
-    @PostMapping("/juridicos")
-    public Donante registrarJuridico(@RequestBody Juridico juridico) {
-        return donanteService.registrar(juridico);
-    }
-
-    @PutMapping("/humanos/{id}")
-    public Donante actualizarHumano(@PathVariable Long id, @RequestBody Humano humano) {
-        return donanteService.actualizar(id, humano);
-    }
-
-    @PutMapping("/juridicos/{id}")
-    public Donante actualizarJuridico(@PathVariable Long id, @RequestBody Juridico juridico) {
-        return donanteService.actualizar(id, juridico);
+    @PutMapping("/{id}")
+    public Donante actualizar(@PathVariable Long id, @RequestBody Donante donante) {
+        return donanteService.actualizar(id, donante);
     }
 
     @PostMapping("/{id}/carga")
-    public List<Donacion> cargar(@PathVariable Long id, @RequestBody CargaDonacion carga) {
-        return donacionService.procesarCarga(id, carga);
+    public List<Donacion> cargar(@PathVariable Long id, @RequestBody CargaDonacionRequest carga) {
+        return donacionService.procesarCarga(id, carga.aCargaDonacion());
     }
 
     @DeleteMapping("/{id}")
