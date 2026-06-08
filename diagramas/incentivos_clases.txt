@@ -1,0 +1,179 @@
+@startuml
+class Donacion <<externo>>
+
+class ResumenDonacion {
+  - fecha : LocalDate
+  - estado : EstadoDonacion
+  - cantidadBienes : int
+  - categoriaDonada : String
+  - nombreEntidadBeneficiariaDestino : String
+
+  + crearDesde(donacion : Donacion) : ResumenDonacion
+  + fueExitosa() : Boolean
+  - obtenerEntidadDestino(donacion: Donacion) : String
+}
+
+class PerfilIncentivosDonante {
+  - nombreUsuario: String
+  - historial: List<ResumenDonacion>
+  - categoriaActual: CategoriaDonante
+  - progresos: List<ProgresoMision>
+  - metricas MetricasDonante
+  - actividadesMensuales: List<ActividadMensual>
+  - insigniasObtenidas : List<InsigniaObtenida>
+
+  + actualizarConDonacion(resumen : ResumenDonacion) : void
+  + recalcularCategoria() : void
+  + obtenerMisionActual() : ProgresoMision
+  - otorgarInsignia(completada: ProgresoMision) : void
+  - desbloquearSiguiente(completada: ProgresoMision) : void
+  - obtenerOCrearActividadMensual(fecha: LocalDate) : ActividadMensual
+}
+
+class MetricasDonante {
+  - totalHistoricoDonaciones : int
+  - posicionRankingActivos : int
+  - entidadesAyudadas: Set<String>
+
+  + actualizarConDonacion(resumen : ResumenDonacion) : void
+  + actualizarPosicionRanking(posicion: int) : void
+}
+
+class ActividadMensual {
+  - periodo : LocalDate
+  - cantidadDonaciones : int
+  - misionesCumplidas : int
+
+  + registrarDonacion() : void
+  + registrarMisionCumplida() : void
+}
+
+enum CategoriaDonante {
+  COLABORADOR
+  SOSTENEDOR
+  TRANSFORMADOR
++ siguiente(): CategoriaDonante
+}
+
+abstract Mision {
+  - nombre : String
+  - objetivo : int
+  - ordenSecuencial : int
+  - categoriaDonante : CategoriaDonante
+  - insigniaAsociada : Insignia
+  - siguiente : Mision
+
+  + calcularProgreso(resumenes : List<ResumenDonacion>) : int
+}
+
+class MisionRacha {
+  + calcularProgreso(resumenes : List<ResumenDonacion>) : int
+}
+
+class MisionCompletitud {
+  + calcularProgreso(resumenes : List<ResumenDonacion>) : int
+}
+
+class MisionHabilDonador {
+  + calcularProgreso(resumenes : List<ResumenDonacion>) : int
+}
+
+class MisionDonacionesExitosas {
+  + calcularProgreso(resumenes : List<ResumenDonacion>) : int
+}
+
+class ProgresoMision {
+  - mision : Mision
+  - progresoActual : int
+  - desbloqueada : Boolean
+  - completada : Boolean
+  - fechaCumplimiento : LocalDate
+
+  + actualizar(historial : List<ResumenDonacion>) : Boolean
+  + marcarCompletada() : void
+  + desbloquear() : void
+  + reiniciar() : void
+  + distanciaRestante() : int
+}
+
+class Insignia {
+  - nombre : String
+  - textoDescriptivo : String
+  - imagenBase : String
+  - fechaPublicacion : LocalDate
+  - generadorImagen : GeneradorImagen
+  - publicador : Publicador
+  + publicar(nombreUsuario : String) : void
+}
+
+class InsigniaObtenida {
+  - fechaObtencion : LocalDate
+  - visibleEnPerfil : Boolean
+  - insignia: Insignia
+
+  + hacerVisible() : void
+  + ocultar() : void
+}
+
+class RankingMensualDonantes {
+  - periodo : LocalDate
+  - entradas : List<EntradaRankingMensual>
+  + agregarEntrada(entrada : EntradaRankingMensual) : void
+  + cerrarPeriodo() : void
+  + obtenerTop3() : List<EntradaRankingMensual>
+}
+
+class EntradaRankingMensual {
+  - perfil  PerfilIncentivosDonante
+  - posicion : int
+  - misionesCumplidasEnPeriodo : int
+
+  + actualizarPosicion(posicion : int) : void
+  - calcularMisionesCumplidas(perfil: PerfilIncentivosDonante, periodo : YearMonth) : int
+}
+
+interface GeneradorImagen {
+generar(textoDescriptivo : String, imagenBase : String): String
+}
+
+interface Publicador{
+publicar(texto : String, imagen : String, nombreUsuario : String): void
+}
+
+Insignia --> Publicador
+Insignia --> GeneradorImagen
+
+Mision <|-- MisionRacha
+Mision <|-- MisionCompletitud
+Mision <|-- MisionHabilDonador
+Mision <|-- MisionDonacionesExitosas
+
+
+PerfilIncentivosDonante  *--  MetricasDonante
+PerfilIncentivosDonante  *--  ProgresoMision
+PerfilIncentivosDonante  *--  InsigniaObtenida
+PerfilIncentivosDonante  *--  ActividadMensual
+
+ProgresoMision --> Mision
+
+Mision --> Insignia
+
+RankingMensualDonantes *--  EntradaRankingMensual
+EntradaRankingMensual --> PerfilIncentivosDonante
+
+Insignia --> InsigniaObtenida
+
+ResumenDonacion ..> Donacion : se construye a partir de
+
+MetricasDonante ..> ResumenDonacion
+ActividadMensual ..> ResumenDonacion
+Mision ..> ResumenDonacion
+
+class MetricasGlobales {
+  - perfiles : List<PerfilIncentivosDonante>
+  + totalDonacionesSistema() : int
+  + donacionesPorPeriodo() : Map<YearMonth, Integer>
+}
+
+MetricasGlobales o--> PerfilIncentivosDonante
+@enduml

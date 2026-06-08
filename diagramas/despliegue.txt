@@ -18,9 +18,15 @@ node "Servidor de Notificaciones" {
 node "Servidor de Base de Datos" {
   artifact "Motor de Base de Datos MySQL"
 }
-
+node "Servidor de Incentivos" {
+  artifact "servicioIncentivos.jar"
+}
 "Navegador Web" --> "App Frontend" : HTTPS
 "App Frontend" --> "servicioDonaciones.jar" : HTTP/API REST
+"servicioIncentivos.jar" --> "servicioDonaciones.jar" : HTTP/API REST
+"App Frontend" --> "servicioIncentivos.jar" : HTTP/API REST
 "servicioDonaciones.jar" --> "servicioNotificaciones.jar" : HTTP/API REST
+"servicioIncentivos.jar" --> "servicioNotificaciones.jar" : HTTP/API REST
 "servicioDonaciones.jar" --> "Motor de Base de Datos MySQL" : TCP/IP
+"servicioIncentivos.jar" --> "Motor de Base de Datos MySQL" : TCP/IP
 @enduml

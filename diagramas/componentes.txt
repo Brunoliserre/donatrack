@@ -1,0 +1,119 @@
+@startuml
+skinparam componentStyle uml2
+skinparam shadowing true
+allowmixing
+left to right direction
+skinparam linetype ortho
+
+package "Servicio de Donaciones" {
+
+    interface "ApiDonaciones" as IApiDonaciones {
+        + registrarDonante(donante) : void
+        + registrarCargaDonacion(cargaDonacion) : void
+        + importarCSV(archivo) : void
+        + cambiarEstadoDonacion(donacionId, nuevoEstado, justificacion) : void
+        + obtenerRankingAsignacion(donacionId) : RankingNecesidades
+        + confirmarAsignacion(donacionId, necesidadId, score) : void
+    }
+
+    interface "ConsultaNecesidades" as IConsultaNecesidades {
+        + consultarCompatibles(subcategoria) : List<Necesidad>
+    }
+
+    interface "GestionDonantes" as IGestionDonantes {
+        + buscarPorDocumento(documento) : Donante
+        + registrar(donante) : void
+        + actualizar(donante) : void
+    }
+
+    component "API Donaciones" as APIDonaciones
+    component "Modulo de Donantes" as ModDonantes
+    component "Modulo de Donaciones" as ModDonaciones
+    component "Modulo de Entidades y Necesidades" as ModNecesidades
+    component "Modulo de Asignacion / Matchmaking" as ModMatchmaking
+    component "Importador CSV" as ImportadorCSV
+
+    APIDonaciones ..|> IApiDonaciones
+
+    APIDonaciones ..> ModDonantes
+    APIDonaciones ..> ModDonaciones
+    APIDonaciones ..> ModNecesidades
+    APIDonaciones ..> ModMatchmaking
+    APIDonaciones ..> ImportadorCSV
+
+    ModDonantes ..|> IGestionDonantes
+    ModNecesidades ..|> IConsultaNecesidades
+
+    ModDonaciones ..> IGestionDonantes
+    ImportadorCSV ..> IGestionDonantes
+
+    ModMatchmaking ..> ModDonaciones : usa donaciones en deposito
+    ModMatchmaking ..> IConsultaNecesidades : consulta necesidades compatibles
+}
+
+package "Servicio de Incentivos" {
+
+    interface "ApiIncentivos" as IApiIncentivos {
+        + obtenerMetricas(donanteId) : MetricasDonante
+        + obtenerMisionesCompletadas(donanteId) : List<Mision>
+        + obtenerInsignias(donanteId) : List<Insignia>
+        + obtenerRankingMensual(anio, mes) : RankingMensualDonantes
+    }
+interface "RegistroActividadDonacion" as IRegistroActividadDonacion {
+    + registrarActividadDonacion(donante, donacion) : void
+}
+
+    component "API Incentivos" as APIIncentivos
+    component "Gestor de Incentivos" as GestorIncentivos
+    component "Modulo de Perfil y Metricas" as ModPerfil
+    component "Modulo de Misiones e Insignias" as ModMisiones
+    component "Modulo de Ranking Mensual" as ModRanking
+
+    APIIncentivos ..|> IApiIncentivos
+    GestorIncentivos ..|> IRegistroActividadDonacion
+
+    APIIncentivos ..> ModPerfil
+    APIIncentivos ..> ModMisiones
+    APIIncentivos ..> ModRanking
+
+    GestorIncentivos ..> ModPerfil
+    GestorIncentivos ..> ModMisiones
+    GestorIncentivos ..> ModRanking
+}
+
+package "Servicio de Notificaciones" {
+
+interface "EnvioNotificaciones" as IEnvioNotificaciones {
+    + enviar(destinatario, mensaje, medio) : void
+}
+    component "Gestor de Notificaciones" as GestorNotificaciones
+    component "NotificadorEmail" as NotificadorEmail
+    component "NotificadorSMS" as NotificadorSMS
+    component "NotificadorWhatsApp" as NotificadorWhatsApp
+
+    GestorNotificaciones ..|> IEnvioNotificaciones
+
+    GestorNotificaciones ..> NotificadorEmail
+    GestorNotificaciones ..> NotificadorSMS
+    GestorNotificaciones ..> NotificadorWhatsApp
+}
+
+component "App Frontend" as Frontend
+file "Archivo.csv" as CSV
+
+Frontend ..> IApiDonaciones
+Frontend ..> IApiIncentivos
+CSV ..> ImportadorCSV
+
+ModDonaciones ..> IEnvioNotificaciones : inactividad / asignacion a donante
+ModNecesidades ..> IEnvioNotificaciones : asignacion a entidad
+ModMisiones ..> IEnvioNotificaciones : mision cumplida
+ModPerfil ..> IEnvioNotificaciones : cambio de categoria
+
+ModDonaciones ..> IRegistroActividadDonacion
+
+ModDonaciones -[hidden]right-> IRegistroActividadDonacion
+IRegistroActividadDonacion -[hidden]right-> GestorIncentivos
+GestorIncentivos -[hidden]right-> APIIncentivos
+
+@enduml

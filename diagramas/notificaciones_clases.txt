@@ -1,0 +1,48 @@
+@startuml
+class Notificacion {
+- destinatario: String
+- mensaje: String
+- medio: MedioNotificacion
+- estado: EstadoNotificacion
+- tipo: TipoNotificacion
+- fechaCreacion: Date
+- fechaEnvio: Date
+}
+
+class Notificador {
+  +enviar(notificacion: Notificacion)
+}
+
+interface MedioNotificacion {
+   + enviar(destinatario, mensaje)
+}
+
+class NotificadorEmail implements MedioNotificacion {
+   + enviar(destinatario, mensaje)
+}
+
+class NotificadorSMS implements MedioNotificacion {
+    + enviar(destinatario, mensaje)
+}
+
+class NotificadorWhatsApp implements MedioNotificacion {
+    + enviar(destinatario, mensaje)
+}
+
+enum EstadoNotificacion {
+  PENDIENTE
+  COMPLETADA
+}
+
+enum TipoNotificacion {
+  INACTIVIDAD_DONANTE
+  ASIGNACION_A_ENTIDAD
+  ASIGNACION_A_DONANTE
+  MISION_CUMPLIDA
+  CAMBIO_CATEGORIA
+}
+
+Notificador --> Notificacion
+Notificacion --> MedioNotificacion
+Notificacion --> EstadoNotificacion
+@enduml

@@ -1,0 +1,265 @@
+@startuml
+class Donante {
+- nombre_razonSocial : String
+- documento : int
+- tipoDocumento : TipoDocumento
+- mediosContactos : List<MedioContacto>
+- medioPredeterminado : MedioContacto
+- fechaNacimiento : LocalDate
+- direccion : String
+- genero : String
+- tipoDonante : Donantes
+- tipoJuridico : TipoJuridico
+- representantes : List<Representante>
++ obtenerMedioPredeterminado()
++ donar(List<Bien>)
++ agregarMedioContacto(MedioContacto) : void
++ agregarMedioContactoPredeterminado(MedioContacto) : void
++ obtenerEdad() : Int
+}
+
+class MedioContacto {
+- tipo : TipoContacto
+- detalle : String
+}
+
+enum Donantes{
+Humano
+Juridico
+}
+
+class Representante {
+- nombre : String
+- mediosContacto : List<MedioContacto>
+
+}
+
+class CargaDonacion {
+- donante : Donante
+- descripcionGeneral : String
+- bienes : List<Bien>
+
++segmentarDonaciones(): list<Donacion>
+}
+
+abstract Bien {
+- descripcion : String
+- foto : String
+- subcategoria : Subcategoria
+- cantidad : Integer
+- unidadMedida : UnidadMedida
++ esDonable() : Boolean
+}
+
+class BienPerecedero {
+- fechaVencimiento : LocalDate
++ estaVencido() : Boolean
++getFechaDeVencimiento() : LocalDate
++ esDonable(): Boolean
+}
+
+class BienUsable{
+- usado: Boolean
++ estaUsado() : bool
+}
+
+class Categoria {
+- nombre : String
+- subcategorias : List<Subcategoria>
+- sabeEstado : Boolean
+}
+
+class Subcategoria{
+- nombre : String
+- categoria : Categoria
+}
+
+class UnidadMedida {
+ -nombre : String
+}
+
+class Donacion {
+- bienes : List<Bien>
+- esPerecedera : Boolean
+- estadoActual : Estados
+- historialEstados : List <CambioEstado>
+- asignacion : AsignacionDonacion
+- donante : Donante
+- fechaDeAsignacion : LocalDate
++ subcategoria() : Subcategoria
++ tieneBienesUsados() : Boolean
++ registrarEnDeposito() : void
++ marcarAsignacionRealizada(asignacion : AsignacionDonacion) : void
++ marcarListaParaEntregar() : void
++ marcarEnTraslado() : void
++ confirmarEntrega() : void
++ registrarEntregaFallida (justifiacion) : void
++ marcarVencida (justificacion) : void
+}
+
+class EntidadBeneficiaria {
+- razonSocial: String
+- direccion : String
+- representantes : List<Representante>
++ registrarNecesidad(Necesidad : necesidad)
++ cantidadDonacionesUltimoTrimestre() : Integer
+}
+
+abstract Necesidad {
+- subcategoria : Subcategoria
+- descripcion : String
+- cantidadRequerida : Integer
+- entidadBeneficiaria : EntidadBeneficiaria
+- asignaciones : List<AsignacionDonacion>
++ registrarAsignacionParcial(asignacion : AsignacionDonacion) : void
++ fueSatisfecha() : Boolean
+}
+
+class NecesidadExtraordinaria extends Necesidad {
++ fueSatisfecha() : Boolean
+
+}
+
+class NecesidadRecurrente extends Necesidad {
+- duracionDiasPeriodo : Int
+- fechaDeInicioPeriodo : LocalDate
+
++ fueSatisfecha() : Boolean
++ actualizarPeriodo(LocalDate nuevaFechaDeInicio)
+}
+
+class Administrador{
+- nombreUsuario
++ registrarDonante(Donante) : void
++ registrarCargaDonacion(CargaDonacion) : Boolean
++ importarDonantes(Archivo) : Boolean
++ marcarDonacionVencida(donacion : Donacion) : void
++ confirmarAsignacion(donacion : Donacion, necesidad : Necesidad, score : Double) : AsignacionDonacion
+}
+
+interface AlgoritmoMatchmaking{
++ generarRanking(donacion : Donacion, necesidades : List<Necesidad>) : RankingNecesidades
++ calcularScore(donacion : Donacion, necesidad : Necesidad) : Double
+}
+
+class AlgoritmoCompatibilidadSemantica{
+- pesoTextual : Double
+- pesoVolumen : Double
+- pesoTipo : Double
++ generarRanking(donacion : Donacion, necesidades : List<Necesidad>) : RankingNecesidades
++ calcularScore(donacion : Donacion, necesidad : Necesidad) : Double
+}
+
+class AlgoritmoPrioridadSubAtendidos{
+- factorSuavizado : Double
++ generarRanking(donacion : Donacion, necesidades : List<Necesidad>) : RankingNecesidades
++ calcularScore(donacion : Donacion,necesidad : Necesidad) : Double
+}
+
+class RankingNecesidades{
+- resultados : List<ResultadoMatch>
++ agregarResultado : (resultado : ResultadoMatch) : void
++ ordernarPorScore() : void
++ obtenerTop10() : List<ResultadoMatch>
+}
+
+class ResultadoMatch{
+- necesidad : Necesidad
+- score : Double
+- posicion : Integer
+}
+
+class CambioEstado{
+  - fechaHora : LocalDate
+  - estadoAnterior : Estados
+  - estadoNuevo : Estados
+  - justificacion : String
+}
+
+class AsignacionDonacion{
+- donacion : Donacion
+- scoreSeleccionado : double
+- fechaConfirmacion : LocalDate
+- necesidad : Necesidad
+}
+
+class Matchmaking{
+- algoritmos : List<AlgoritmoMatchmaking>
++ ejecutar(donacion : Donacion, necesidades : List<Necesidad>) : RankingNecesidades
++ filtrarCoincidencias(rankings : List<RankingNecesidades>) : List<ResultadoMatch>
+}
+
+Donante -->"*" Representante
+Donante -->"*" MedioContacto
+Subcategoria --* Categoria
+
+EntidadBeneficiaria --> Representante
+EntidadBeneficiaria *-- Necesidad
+
+CargaDonacion -->"*" Bien
+CargaDonacion ..>"*" Donacion
+
+Donacion -->"*" Bien
+Donacion *-- CambioEstado
+
+Bien --> Subcategoria
+Bien --> UnidadMedida
+
+Representante -->"*" MedioContacto
+Necesidad --> Subcategoria
+Necesidad  *--  AsignacionDonacion
+
+BienPerecedero --|> Bien
+BienUsable --|> Bien
+
+Administrador ..> CargaDonacion
+Administrador ..> Donante
+Administrador ..> Necesidad
+Administrador ..> AsignacionDonacion
+
+AsignacionDonacion  -->  Donacion
+
+AlgoritmoCompatibilidadSemantica ..|> AlgoritmoMatchmaking
+AlgoritmoPrioridadSubAtendidos ..|> AlgoritmoMatchmaking
+
+
+AlgoritmoMatchmaking --> RankingNecesidades
+AlgoritmoMatchmaking ..> Donacion
+AlgoritmoMatchmaking ..> Necesidad
+
+
+RankingNecesidades  *--  ResultadoMatch
+ResultadoMatch  -->  Necesidad
+
+Matchmaking --> AlgoritmoMatchmaking
+Matchmaking ..> Donacion
+Matchmaking ..> Necesidad
+
+enum TipoDocumento {
+DNI
+CUIT
+}
+
+enum TipoJuridico {
+GUBERNAMENTAL
+ONG
+EMPRESA
+INSTITUCION
+}
+
+enum TipoContacto{
+WHATSAPP
+TELEFONO
+MAIL
+}
+
+enum Estados{
+EnDeposito
+AsignacionRealizada
+ListoParaEntregar
+EnTraslado
+Entregado
+Fallido
+Vencida
+}
+@enduml
