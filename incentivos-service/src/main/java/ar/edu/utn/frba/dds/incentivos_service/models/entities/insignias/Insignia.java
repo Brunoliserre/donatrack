@@ -28,4 +28,6 @@ public class Insignia {
     // Getters
     public String getNombre() { return nombre; }
     public String getTextoDescriptivo() { return textoDescriptivo; }
+
+    public LocalDate getFechaPublicacion() { return fechaPublicacion; }
 }
