@@ -1,0 +1,82 @@
+POST http://localhost:8081/entidades-beneficiarias
+{
+"razonSocial": "Comedor San Martin",
+"direccion": "Calle Falsa 123",
+"representantes": [
+{
+"nombre": "Carlos Lopez",
+"mediosContacto": [
+{
+"tipo": "EMAIL",
+"detalle": "tu-email@mailtrap.io"
+}
+]
+}
+]
+}
+Guardá el id de la respuesta → entidadId 1
+
+---
+Paso 2 — Crear una necesidad para esa entidad
+
+POST http://localhost:8081/necesidades/entidad/{entidadId}/extraordinaria
+{
+"descripcion": "Necesitamos ropa de abrigo",
+"cantidadRequerida": 10,
+"subcategoria": {
+"nombre": "Ropa",
+"categoria": { "nombre": "Indumentaria", "usable": true },
+"esPerecedera": false
+}
+}
+Guardá el id → necesidadId 1
+
+---
+Paso 3 — Crear un donante con medio de contacto
+
+POST http://localhost:8081/donantes/humanos
+{
+"nombreRazonSocial": "Juan Perez",
+"documento": 12345678,
+"tipoDocumento": "DNI",
+"fechaNacimiento": "1990-05-10",
+"direccion": "Av. Corrientes 1234",
+"genero": "Masculino",
+"medioContactoPredeterminado": {
+"tipo": "EMAIL",
+"detalle": "tu-email@mailtrap.io"
+}
+}
+Guardá el id → donanteId 1
+
+---
+Paso 4 — Cargar una donación
+
+POST http://localhost:8081/donantes/{donanteId}/carga
+{
+"descripcion": "Donacion de ropa",
+"bienesPerecederos": [],
+"bienesUsables": [
+{
+"descripcion": "Campera",
+"cantidad": 5,
+"unidadMedida": { "nombre": "UNIDAD" },
+"subcategoria": {
+"nombre": "Ropa",
+"categoria": { "nombre": "Indumentaria", "usable": true },
+"esPerecedera": false
+},
+"usado": false
+}
+]
+}
+Guardá el id de la donación → donacionId
+
+---
+Paso 5 — Ejecutar matchmaking y confirmar asignación
+
+Primero el matchmaking:
+POST http://localhost:8081/donaciones/{donacionId}/ejecutar-matchmaking
+
+Después confirmar (esto dispara las notificaciones):
+POST http://localhost:8081/donaciones/{donacionId}/confirmar-asignacion/{necesidadId}

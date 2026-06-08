@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.donaciones;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.LocalDate;
 
 public class AsignacionDonacion {
@@ -13,6 +14,7 @@ public class AsignacionDonacion {
         this.fechaConfirmacion = fechaConfirmacion;
     }
 
+    @JsonIgnore
     public Donacion getDonacion() {
         return donacion;
     }

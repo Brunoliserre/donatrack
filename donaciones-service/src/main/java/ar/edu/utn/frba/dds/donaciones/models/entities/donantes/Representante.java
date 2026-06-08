@@ -7,6 +7,8 @@ public class Representante {
     private String nombre;
     private List<MedioContacto> mediosContacto = new ArrayList<>();
 
+    public Representante() {}
+
     public Representante(String nombre) {
         this.nombre = nombre;
     }
@@ -15,11 +17,9 @@ public class Representante {
         this.mediosContacto.add(medioContacto);
     }
 
-    public String getNombre() {
-        return nombre;
-    }
+    public String getNombre() { return nombre; }
+    public void setNombre(String nombre) { this.nombre = nombre; }
 
-    public List<MedioContacto> getMediosContacto() {
-        return mediosContacto;
-    }
+    public List<MedioContacto> getMediosContacto() { return mediosContacto; }
+    public void setMediosContacto(List<MedioContacto> mediosContacto) { this.mediosContacto = mediosContacto; }
 }

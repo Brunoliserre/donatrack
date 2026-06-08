@@ -63,4 +63,6 @@ public abstract class Donante {
     public void registrarActividad() { this.ultimaActividad = LocalDate.now(); }
     public void setDocumento(long documento) { this.documento = documento; }
     public void setTipoDocumento(TipoDocumento tipoDocumento) { this.tipoDocumento = tipoDocumento; }
+    public void setMediosContactos(List<MedioContacto> mediosContactos) { this.mediosContactos = mediosContactos; }
+    public void setMedioContactoPredeterminado(MedioContacto medioContactoPredeterminado) { this.medioContactoPredeterminado = medioContactoPredeterminado; }
 }

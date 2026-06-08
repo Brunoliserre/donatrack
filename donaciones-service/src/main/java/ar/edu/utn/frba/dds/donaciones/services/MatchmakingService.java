@@ -86,7 +86,7 @@ public class MatchmakingService {
 
         notificacionesClient.notificarAsignacionAEntidad(necesidad);
         if (donacion.getDonante() != null) {
-            notificacionesClient.notificarAsignacionADonante(donacion);
+            notificacionesClient.notificarAsignacionADonante(donacion.getDonante());
         }
 
         return donacion;

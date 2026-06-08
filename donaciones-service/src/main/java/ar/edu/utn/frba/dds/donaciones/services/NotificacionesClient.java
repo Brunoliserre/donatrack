@@ -2,12 +2,16 @@ package ar.edu.utn.frba.dds.donaciones.services;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.MedioContacto;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Representante;
+import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.EntidadBeneficiaria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.Necesidad;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -22,43 +26,58 @@ public class NotificacionesClient {
     }
 
     public void notificarEntregaConfirmada(Donacion donacion) {
+        if (donacion.getDonante() == null) return;
+        MedioContacto medio = donacion.getDonante().obtenerMedioPredeterminado();
+        if (medio == null) return;
+
         enviar(Map.of(
-                "tipo", "ENTREGA_CONFIRMADA",
-                "donacionId", donacion.getId().toString(),
-                "mensaje", "Tu donacion fue entregada exitosamente."
+                "tipo",         "ENTREGA_CONFIRMADA",
+                "destinatario", medio.getDetalle(),
+                "tipoMedio",    medio.getTipo().name(),
+                "mensaje",      "Tu donación fue entregada exitosamente."
         ));
     }
 
     public void notificarAsignacionAEntidad(Necesidad necesidad) {
-        String entidad = necesidad.getEntidadBeneficiaria() != null
-                ? necesidad.getEntidadBeneficiaria().getRazonSocial()
-                : "Entidad";
+        EntidadBeneficiaria entidad = necesidad.getEntidadBeneficiaria();
+        if (entidad == null) return;
+
+        List<Representante> representantes = entidad.getRepresentantes();
+        if (representantes.isEmpty()) return;
+
+        List<MedioContacto> medios = representantes.get(0).getMediosContacto();
+        if (medios.isEmpty()) return;
+
+        MedioContacto medio = medios.get(0);
         enviar(Map.of(
-                "tipo", "DONACION_ASIGNADA_ENTIDAD",
-                "destinatario", entidad,
-                "mensaje", "Se asignó una donación a tu necesidad: " + necesidad.getDescripcion()
+                "tipo",        "DONACION_ASIGNADA_ENTIDAD",
+                "destinatario", medio.getDetalle(),
+                "tipoMedio",   medio.getTipo().name(),
+                "mensaje",     "Se asignó una donación a tu necesidad: " + necesidad.getDescripcion()
         ));
     }
 
-    public void notificarAsignacionADonante(Donacion donacion) {
-        String contacto = donacion.getDonante().obtenerMedioPredeterminado() != null
-                ? donacion.getDonante().obtenerMedioPredeterminado().getDetalle()
-                : "sin-contacto";
+    public void notificarAsignacionADonante(Donante donante) {
+        MedioContacto medio = donante.obtenerMedioPredeterminado();
+        if (medio == null) return;
+
         enviar(Map.of(
-                "tipo", "DONACION_ASIGNADA_DONANTE",
-                "destinatario", contacto,
-                "mensaje", "Tu donacion fue asignada a una entidad beneficiaria."
+                "tipo",        "DONACION_ASIGNADA_DONANTE",
+                "destinatario", medio.getDetalle(),
+                "tipoMedio",   medio.getTipo().name(),
+                "mensaje",     "Tu donación fue asignada a una entidad beneficiaria."
         ));
     }
 
     public void notificarInactividad(Donante donante) {
-        String contacto = donante.obtenerMedioPredeterminado() != null
-                ? donante.obtenerMedioPredeterminado().getDetalle()
-                : "sin-contacto";
+        MedioContacto medio = donante.obtenerMedioPredeterminado();
+        if (medio == null) return;
+
         enviar(Map.of(
-                "tipo", "DONANTE_INACTIVO",
-                "destinatario", contacto,
-                "mensaje", "Hola " + donante.getNombreRazonSocial() + ", hace más de 20 días que no registrás actividad. ¡Te esperamos!"
+                "tipo",        "DONANTE_INACTIVO",
+                "destinatario", medio.getDetalle(),
+                "tipoMedio",   medio.getTipo().name(),
+                "mensaje",     "Hola " + donante.getNombreRazonSocial() + ", hace más de 20 días que no registrás actividad en DonaTrack. ¡Te esperamos!"
         ));
     }
 

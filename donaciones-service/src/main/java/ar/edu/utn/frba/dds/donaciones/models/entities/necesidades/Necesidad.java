@@ -3,6 +3,7 @@ package ar.edu.utn.frba.dds.donaciones.models.entities.necesidades;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.AsignacionDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,6 +63,7 @@ public abstract class Necesidad {
         return this.asignaciones;
     }
 
+    @JsonIgnore
     public EntidadBeneficiaria getEntidadBeneficiaria() {
         return entidadBeneficiaria;
     }

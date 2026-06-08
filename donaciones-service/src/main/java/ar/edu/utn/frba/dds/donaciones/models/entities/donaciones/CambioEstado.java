@@ -14,4 +14,9 @@ public class CambioEstado {
         this.estadoNuevo = estadoNuevo;
         this.justificacion = justificacion;
     }
+
+    public LocalDate getFecha()                 { return fecha; }
+    public EstadoDonacion getEstadoAnterior()   { return estadoAnterior; }
+    public EstadoDonacion getEstadoNuevo()      { return estadoNuevo; }
+    public String getJustificacion()            { return justificacion; }
 }
