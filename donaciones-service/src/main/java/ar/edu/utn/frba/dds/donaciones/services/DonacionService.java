@@ -39,10 +39,11 @@ public class DonacionService {
         return donacionRepository.listarTodas();
     }
 
-    public List<Donacion> listarFiltradas(EstadoDonacion estado, String subcategoria) {
+    public List<Donacion> listarFiltradas(EstadoDonacion estado, String subcategoria, Long donanteId) {
         return donacionRepository.listarTodas().stream()
                 .filter(d -> estado == null || d.getEstadoActual() == estado)
                 .filter(d -> subcategoria == null || d.getSubcategoria().getNombre().equalsIgnoreCase(subcategoria))
+                .filter(d -> donanteId == null || (d.getDonante() != null && donanteId.equals(d.getDonante().getId())))
                 .toList();
     }
 

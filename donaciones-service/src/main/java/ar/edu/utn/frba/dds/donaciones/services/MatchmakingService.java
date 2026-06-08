@@ -77,7 +77,8 @@ public class MatchmakingService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("La necesidad no figura en el ranking de esta donacion"));
 
-        AsignacionDonacion asignacion = new AsignacionDonacion(donacion, score, LocalDate.now());
+        AsignacionDonacion asignacion = new AsignacionDonacion(donacion, necesidad, score, LocalDate.now());
+        donacion.asignar(LocalDate.now());
         necesidad.registrarAsignacionParcial(asignacion);
         donacion.marcarAsignacionRealizada(asignacion);
         donacionRepository.guardar(donacion);

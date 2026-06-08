@@ -30,7 +30,7 @@ public abstract class Necesidad {
     public void asignarDonacion(Donacion donacion, LocalDate fechaDeAsingacion) {
         cumpleRequisitos(donacion);
         donacion.asignar(fechaDeAsingacion);
-        registrarAsignacionParcial(new AsignacionDonacion(donacion, null, fechaDeAsingacion));
+        registrarAsignacionParcial(new AsignacionDonacion(donacion, this, null, fechaDeAsingacion));
     }
 
     public void registrarAsignacionParcial(AsignacionDonacion asignacion) {

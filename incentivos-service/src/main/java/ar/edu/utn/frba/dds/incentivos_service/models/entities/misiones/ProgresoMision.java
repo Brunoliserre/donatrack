@@ -55,4 +55,6 @@ public class ProgresoMision {
     public boolean isCompletada() { return completada; }
     public boolean isDesbloqueada() { return desbloqueada; }
     public Mision getMision() { return mision; }
+    public int getProgresoActual() { return progresoActual; }
+    public LocalDate getFechaCumplimiento() { return fechaCumplimiento; }
 }

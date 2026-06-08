@@ -24,4 +24,8 @@ public class Insignia {
         publicador.publicar(textoDescriptivo, imagenGenerada, nombreUsuario);
         this.fechaPublicacion = LocalDate.now();
     }
+
+    // Getters
+    public String getNombre() { return nombre; }
+    public String getTextoDescriptivo() { return textoDescriptivo; }
 }

@@ -26,6 +26,7 @@ public abstract class Mision {
     public abstract int calcularProgreso(List<ResumenDonacion> resumenes);
 
     // Getters
+    public String getNombre() { return nombre; }
     public int getObjetivo() { return objetivo; }
     public CategoriaDonante getCategoriaDonante() { return categoriaDonante; }
     public Insignia getInsigniaAsociada() { return insigniaAsociada; }

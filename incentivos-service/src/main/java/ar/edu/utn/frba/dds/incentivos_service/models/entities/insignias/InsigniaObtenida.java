@@ -19,4 +19,9 @@ public class InsigniaObtenida {
     public void ocultar() {
         this.visibleEnPerfil = false;
     }
+
+    // Getters
+    public Insignia getInsignia() { return insignia; }
+    public LocalDate getFechaObtencion() { return fechaObtencion; }
+    public boolean isVisibleEnPerfil() { return visibleEnPerfil; }
 }

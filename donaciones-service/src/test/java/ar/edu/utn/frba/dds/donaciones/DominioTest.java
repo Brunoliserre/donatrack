@@ -133,10 +133,10 @@ public class DominioTest {
         Categoria cat = new Categoria("cat", false);
         Subcategoria sub = new Subcategoria("sub", cat, false);
 
-        AsignacionDonacion a1 = new AsignacionDonacion(donacionConSubcategoria(sub, 2), null, LocalDate.of(2026, 4, 1));
-        AsignacionDonacion a2 = new AsignacionDonacion(donacionConSubcategoria(sub, 1), null, LocalDate.of(2026, 4, 8));
-        AsignacionDonacion a3 = new AsignacionDonacion(donacionConSubcategoria(sub, 5), null, LocalDate.of(2026, 4, 9));
-        AsignacionDonacion a4 = new AsignacionDonacion(donacionConSubcategoria(sub, 10), null, LocalDate.of(2026, 3, 31));
+        AsignacionDonacion a1 = new AsignacionDonacion(donacionConSubcategoria(sub, 2), null, 1.0, LocalDate.of(2026, 4, 1));
+        AsignacionDonacion a2 = new AsignacionDonacion(donacionConSubcategoria(sub, 1), null, 1.0, LocalDate.of(2026, 4, 8));
+        AsignacionDonacion a3 = new AsignacionDonacion(donacionConSubcategoria(sub, 5), null, 1.0, LocalDate.of(2026, 4, 9));
+        AsignacionDonacion a4 = new AsignacionDonacion(donacionConSubcategoria(sub, 10), null, 1.0, LocalDate.of(2026, 3, 31));
 
         NecesidadRecurrente recurrente3 = new NecesidadRecurrente(sub, "recurrente", 3, 7, LocalDate.of(2026, 4, 1));
         setFieldInHierarchy(recurrente3, "asignaciones", new ArrayList<>(List.of(a1, a2, a3, a4)));

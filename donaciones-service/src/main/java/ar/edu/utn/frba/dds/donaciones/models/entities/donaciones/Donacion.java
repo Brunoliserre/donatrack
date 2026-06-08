@@ -2,6 +2,8 @@ package ar.edu.utn.frba.dds.donaciones.models.entities.donaciones;
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.*;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
+import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.EntidadBeneficiaria;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -119,4 +121,24 @@ public class Donacion {
     public List<CambioEstado> getHistorialEstados() { return historialEstados; }
     public Donante getDonante() { return donante; }
     public void setDonante(Donante donante) { this.donante = donante; }
-}  
+
+    @JsonIgnore
+    public AsignacionDonacion getAsignacion() {
+        return asignacion;
+    }
+
+    /**
+     * Nombre de la entidad beneficiaria a la que fue asignada esta donacion,
+     * o null si todavia no tiene asignacion. Se expone como dato plano (en vez
+     * del grafo de objetos completo) para que otros servicios -como Incentivos-
+     * puedan consumirlo via API sin acoplarse al modelo de dominio.
+     */
+    public String getEntidadBeneficiariaDestino() {
+        if (asignacion == null || asignacion.getNecesidad() == null) {
+            return null;
+        }
+        EntidadBeneficiaria entidad = asignacion.getNecesidad().getEntidadBeneficiaria();
+        return entidad != null ? entidad.getRazonSocial() : null;
+    }
+}
+

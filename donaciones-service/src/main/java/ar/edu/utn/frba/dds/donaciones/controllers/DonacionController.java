@@ -25,8 +25,9 @@ public class DonacionController {
 
     @GetMapping
     public List<Donacion> listar(@RequestParam(required = false) EstadoDonacion estado,
-                                 @RequestParam(required = false) String subcategoria) {
-        return donacionService.listarFiltradas(estado, subcategoria);
+                                 @RequestParam(required = false) String subcategoria,
+                                 @RequestParam(required = false) Long donanteId) {
+        return donacionService.listarFiltradas(estado, subcategoria, donanteId);
     }
 
     @GetMapping("/{id}")

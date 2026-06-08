@@ -102,4 +102,8 @@ public class PerfilIncentivosDonante {
     public CategoriaDonante getCategoriaActual() { return categoriaActual; }
 
     public List<ActividadMensual> getActividadesMensuales() { return actividadesMensuales; }
+
+    public List<ProgresoMision> getProgresos() { return progresos; }
+
+    public List<InsigniaObtenida> getInsigniasObtenidas() { return insigniasObtenidas; }
 }

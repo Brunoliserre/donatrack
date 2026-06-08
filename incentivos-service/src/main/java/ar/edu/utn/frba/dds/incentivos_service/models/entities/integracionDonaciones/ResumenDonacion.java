@@ -1,10 +1,5 @@
 package ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones;
 
-import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadoDonacion;
-import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
-import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.AsignacionDonacion;
-import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.Necesidad;
-
 import java.time.LocalDate;
 
 public class ResumenDonacion {
@@ -26,25 +21,14 @@ public class ResumenDonacion {
         return this.estadoDonacion == EstadoDonacion.ENTREGADA;
     }
 
-    public ResumenDonacion crearDesde(Donacion donacion){
+    public static ResumenDonacion crearDesde(DonacionExternaDTO donacion){
         return new ResumenDonacion(
                 donacion.getFechaDeAsignacion(),
-                donacion.getEstadoActual(),
+                donacion.getEstado(),
                 donacion.getCantidad(),
-                donacion.getSubcategoria().getNombre(),
-                obtenerEntidadDestino(donacion)
+                donacion.getSubcategoria(),
+                donacion.getEntidadBeneficiariaDestino()
         );
-    }
-
-    private String obtenerEntidadDestino(Donacion donacion){
-        AsignacionDonacion asignacion = donacion.getAsignacion();
-        if (asignacion == null) return null;
-
-        Necesidad necesidad = asignacion.getNecesidad();
-        if (necesidad == null) return null;
-
-        // si Necesidad tiene getEntidadBeneficiaria()
-        return necesidad.getEntidadBeneficiaria().getRazonSocial();
     }
 
     // Getters

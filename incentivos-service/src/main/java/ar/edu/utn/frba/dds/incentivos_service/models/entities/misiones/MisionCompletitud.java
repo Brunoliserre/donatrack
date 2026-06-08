@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.dds.incentivos_service.models.entities.misiones;
 
+import ar.edu.utn.frba.dds.incentivos_service.models.entities.insignias.Insignia;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.CategoriaDonante;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.ResumenDonacion;
 
