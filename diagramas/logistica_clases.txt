@@ -1,0 +1,99 @@
+@startuml
+
+class Camion{
+- patente : String
+- capacidadVolumen : Integer
+- altura : Integer
+- capacidadCarga: Integer
+- puntoPartida
+- chofer : Chofer
+- estado: EstadoCamion
+- listadoUbicaciones : List<Ubicacion>
++ transportar(bien) : void
++ cambiarDisponibilidad() : void
++ asignarRuta(ruta : Ruta) : void
++ getUltimaUbicacion() : Ubicacion
++ getUbicacion(fechaHora : LocalDateTime) : Ubicacion
+}
+
+class ComponenteExterno{
+- donaciones :List<Donacion>
+- camiones : List<Camion>
++ cargarDonaciones() : void
++ cargarCamiones() : void
++ conectarComponente() : List<Ruta>
++ actualizarCamiones(componentes List<Componente>) : void
+}
+
+class Chofer{
+- usuario
++ iniciarRuta(Ruta)
+}
+
+class Ruta{
+- camion : Camion
+- entregas: List<Entrega>
+- estadoRuta : EstadoRuta
++ cambiarEstado(ruta : Ruta) : void
+}
+
+class Entrega{
+- direccion : String
+- donacion : Donacion
+- estadoEntrega : EstadoEntrega
++ cambiarEstado() : void
+
+}
+
+class Ubicacion{
+- latitud : Decimal
+- longitud : Decimal
+- fechaHora : LocalDate
+}
+
+enum EstadoCamion{
+DISPONIBLE,
+EN_RUTA
+}
+
+enum EstadoRuta{
+PENDIENTE,
+COMPLETADO
+}
+
+enum EstadoEntrega{
+ENTREGADO,
+EN_TRASLADO,
+NO_RECIBIDA,
+DEVUELTO
+}
+
+Camion --> Chofer
+Chofer --> Ruta
+ComponenteExterno *--> Donacion
+ComponenteExterno *--> Camion
+ComponenteExterno --> Ruta
+Camion -> Ruta
+Ruta *--> Entrega
+Entrega --> Donacion
+Camion --> EstadoCamion
+Camion --> Ubicacion
+Ruta --> EstadoRuta
+Entrega --> EstadoEntrega
+
+class Donacion <<externo>>
+{
++ confirmarEntrega()
++ registrarEntregaFalliada()
+
++ registrarEnDeposito()
+}
+
+class EntidadBeneficiaria <<externo>>{
++ informarAdministrador()
++ cargarFotos(fotos List<Fotos>)
+}
+
+class UbicacionGPS <<externo>>
+
+@enduml
