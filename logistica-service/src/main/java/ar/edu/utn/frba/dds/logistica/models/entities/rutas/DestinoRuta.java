@@ -1,0 +1,33 @@
+package ar.edu.utn.frba.dds.logistica.models.entities.rutas;
+
+import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
+import ar.edu.utn.frba.dds.logistica.models.entities.entidades.EntidadBeneficiaria;
+import java.util.ArrayList;
+import java.util.List;
+
+public class DestinoRuta {
+
+    private int orden;
+    private List<Entrega> entregas = new ArrayList<>();
+
+    public boolean aceptaEntrega(Entrega entrega) {
+        return entrega != null;
+    }
+
+    public void agregarEntrega(Entrega entrega) {
+        if (aceptaEntrega(entrega)) {
+            entregas.add(entrega);
+        }
+    }
+
+    public String direccionDestino() {
+        return entregas.isEmpty() ? null : entregas.get(0).getDireccionDestino();
+    }
+
+    public EntidadBeneficiaria entidadBeneficiaria() {
+        return entregas.isEmpty() ? null : entregas.get(0).getEntidadBeneficiaria();
+    }
+    public List<Entrega> getEntregas(){
+        return this.entregas;
+    }
+}
