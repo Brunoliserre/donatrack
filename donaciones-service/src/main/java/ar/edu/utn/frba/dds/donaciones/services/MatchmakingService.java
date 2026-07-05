@@ -2,7 +2,7 @@ package ar.edu.utn.frba.dds.donaciones.services;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.AsignacionDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
-import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadoDonacion;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Estados;
 import ar.edu.utn.frba.dds.donaciones.models.entities.matchmaking.AlgoritmoCompatibilidadSemantica;
 import ar.edu.utn.frba.dds.donaciones.models.entities.matchmaking.AlgoritmoPrioridadSubAtendidos;
 import ar.edu.utn.frba.dds.donaciones.models.entities.matchmaking.Matchmaking;
@@ -25,7 +25,6 @@ public class MatchmakingService {
     private final NecesidadRepository necesidadRepository;
     private final NotificacionesClient notificacionesClient;
 
-    // Rankings generados, en espera de confirmacion del administrador
     private final Map<Long, RankingNecesidades> rankingsPendientes = new HashMap<>();
 
     public MatchmakingService(DonacionRepository donacionRepository,
@@ -40,7 +39,6 @@ public class MatchmakingService {
         ));
     }
 
-    // Genera y guarda el ranking para una donacion puntual (ejecucion a demanda)
     public RankingNecesidades ejecutarParaDonacion(Long donacionId) {
         Donacion donacion = donacionRepository.buscarPorId(donacionId)
                 .orElseThrow(() -> new IllegalArgumentException("Donacion no encontrada: " + donacionId));
@@ -50,7 +48,6 @@ public class MatchmakingService {
         return ranking;
     }
 
-    // Obtiene el ranking ya generado para que el admin lo consulte
     public RankingNecesidades obtenerRanking(Long donacionId) {
         if (!rankingsPendientes.containsKey(donacionId)) {
             return ejecutarParaDonacion(donacionId);
@@ -58,7 +55,6 @@ public class MatchmakingService {
         return rankingsPendientes.get(donacionId);
     }
 
-    // El administrador confirma la necesidad elegida del ranking
     public Donacion confirmarAsignacion(Long donacionId, Long necesidadId) {
         Donacion donacion = donacionRepository.buscarPorId(donacionId)
                 .orElseThrow(() -> new IllegalArgumentException("Donacion no encontrada: " + donacionId));
@@ -93,10 +89,9 @@ public class MatchmakingService {
         return donacion;
     }
 
-    // Corre el matchmaking para todas las donaciones en deposito (scheduler diario)
     public void ejecutarParaTodas() {
         donacionRepository.listarTodas().stream()
-                .filter(d -> d.getEstadoActual() == EstadoDonacion.EN_DEPOSITO)
+                .filter(d -> d.getEstado().getTipo() == Estados.EN_DEPOSITO)
                 .forEach(d -> {
                     RankingNecesidades ranking = generarRanking(d);
                     rankingsPendientes.put(d.getId(), ranking);

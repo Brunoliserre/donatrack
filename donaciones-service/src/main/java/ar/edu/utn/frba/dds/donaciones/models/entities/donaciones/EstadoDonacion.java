@@ -1,11 +1,15 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.donaciones;
 
-public enum EstadoDonacion {
-    EN_DEPOSITO,
-    ASIGNACION_REALIZADA,
-    LISTO_PARA_ENTREGAR,
-    EN_TRASLADO,
-    ENTREGADA,
-    ENTREGA_FALLIDA,
-    VENCIDA
+public abstract class EstadoDonacion {
+    protected Estados tipo;
+
+    public abstract void registrarEnDeposito(Donacion donacion);
+    public abstract void marcarAsignacionRealizada(Donacion donacion, AsignacionDonacion asignacion);
+    public abstract void marcarListaParaEntregar(Donacion donacion);
+    public abstract void marcarEnTraslado(Donacion donacion);
+    public abstract void confirmarEntrega(Donacion donacion);
+    public abstract void registrarEntregaFallida(Donacion donacion, String justificacion);
+    public abstract void marcarVencida(Donacion donacion, String justificacion);
+
+    public Estados getTipo() { return tipo; }
 }

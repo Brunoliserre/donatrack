@@ -21,7 +21,7 @@ public class Donacion {
 
     public Donacion(List<Bien> bienes){
         this.bienes = bienes;
-        this.estadoActual = EstadoDonacion.EN_DEPOSITO;
+        this.estadoActual = new EstadoEnDeposito();
         this.fechaDeAsignacion = null;
         this.esPerecedera = getPrimerBien().esPerecedero();
     }
@@ -34,7 +34,6 @@ public class Donacion {
         return this.fechaDeAsignacion != null;
     }
 
-    //PERECEDERO
     public boolean esPerecedera(){
         return this.esPerecedera;
     }
@@ -43,8 +42,6 @@ public class Donacion {
         return getPrimerBien().getFechaDeVencimiento();
     }
 
-
-    //USO
     public boolean requiereEstadoDeUso(){
         return getPrimerBien().esUsable();
     }
@@ -53,46 +50,50 @@ public class Donacion {
         return getPrimerBien().estaUsado();
     }
 
-    //CAMBIOS DE ESTADO
+    //CAMBIOS DE ESTADO - delegados al estado actual
     public void registrarEnDeposito() {
-        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.EN_DEPOSITO, null));
-        estadoActual = EstadoDonacion.EN_DEPOSITO;
+        estadoActual.registrarEnDeposito(this);
     }
 
     public void marcarAsignacionRealizada(AsignacionDonacion asignacion) {
-        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.ASIGNACION_REALIZADA, null));
-        this.asignacion = asignacion;
-        estadoActual = EstadoDonacion.ASIGNACION_REALIZADA;
+        estadoActual.marcarAsignacionRealizada(this, asignacion);
     }
 
     public void marcarListaParaEntregar() {
-        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.LISTO_PARA_ENTREGAR, null));
-        estadoActual = EstadoDonacion.LISTO_PARA_ENTREGAR;
+        estadoActual.marcarListaParaEntregar(this);
     }
 
     public void marcarEnTraslado() {
-        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.EN_TRASLADO, null));
-        estadoActual = EstadoDonacion.EN_TRASLADO;
+        estadoActual.marcarEnTraslado(this);
     }
 
     public void confirmarEntrega() {
-        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.ENTREGADA, null));
-        estadoActual = EstadoDonacion.ENTREGADA;
+        estadoActual.confirmarEntrega(this);
     }
 
     public void registrarEntregaFallida(String justificacion) {
-        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.ENTREGA_FALLIDA, justificacion));
-        estadoActual = EstadoDonacion.ENTREGA_FALLIDA;
-        registrarEnDeposito();
+        estadoActual.registrarEntregaFallida(this, justificacion);
     }
 
     public void marcarVencida(String justificacion) {
-        historialEstados.add(new CambioEstado(LocalDate.now(), estadoActual, EstadoDonacion.VENCIDA, justificacion));
-        estadoActual = EstadoDonacion.VENCIDA;
+        estadoActual.marcarVencida(this, justificacion);
+    }
+
+    //Metodos llamados por los estados para modificar el objeto
+    void setEstadoActual(EstadoDonacion estado) {
+        this.estadoActual = estado;
+    }
+
+    void agregarCambioEstado(CambioEstado cambio) {
+        this.historialEstados.add(cambio);
+    }
+
+    void setAsignacion(AsignacionDonacion asignacion) {
+        this.asignacion = asignacion;
     }
 
     //GETTERS
-    public EstadoDonacion getEstadoActual() {
+    public EstadoDonacion getEstado() {
         return estadoActual;
     }
 
@@ -127,12 +128,6 @@ public class Donacion {
         return asignacion;
     }
 
-    /**
-     * Nombre de la entidad beneficiaria a la que fue asignada esta donacion,
-     * o null si todavia no tiene asignacion. Se expone como dato plano (en vez
-     * del grafo de objetos completo) para que otros servicios -como Incentivos-
-     * puedan consumirlo via API sin acoplarse al modelo de dominio.
-     */
     public String getEntidadBeneficiariaDestino() {
         if (asignacion == null || asignacion.getNecesidad() == null) {
             return null;
@@ -141,4 +136,3 @@ public class Donacion {
         return entidad != null ? entidad.getRazonSocial() : null;
     }
 }
-
