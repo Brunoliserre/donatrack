@@ -41,4 +41,11 @@ public class CamionRepository {
                 .filter(c -> c.getPatente().equalsIgnoreCase(patente))
                 .findFirst();
     }
+
+    public Optional<Camion> buscarPorIdentificadorDispositivo(String identificadorDispositivo) {
+        return store.values().stream()
+                .filter(c -> c.getDispositivoGPS() != null
+                        && identificadorDispositivo.equals(c.getDispositivoGPS().getIdentificador()))
+                .findFirst();
+    }
 }

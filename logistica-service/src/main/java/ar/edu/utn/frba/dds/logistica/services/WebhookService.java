@@ -1,8 +1,8 @@
 package ar.edu.utn.frba.dds.logistica.services;
 
+import ar.edu.utn.frba.dds.logistica.config.CredencialesPlanificador;
 import ar.edu.utn.frba.dds.logistica.dto.webhook.WebhookPayload;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Mac;
@@ -13,10 +13,13 @@ import java.security.MessageDigest;
 @Service
 public class WebhookService {
 
-  @Value("${planificador.cliente-secret}")
-  private String clientSecret;
+  private final CredencialesPlanificador credenciales;
 
   private final ObjectMapper objectMapper = new ObjectMapper();
+
+  public WebhookService(CredencialesPlanificador credenciales) {
+    this.credenciales = credenciales;
+  }
 
   /* Verifica la firma HMAC SHA-256 del webhook.
      Usa comparación en tiempo constante para prevenir timing attacks.
@@ -30,7 +33,7 @@ public class WebhookService {
       Mac mac = Mac.getInstance("HmacSHA256");
 
       // Configurar la clave secreta
-      SecretKeySpec secretKey = new SecretKeySpec(clientSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+      SecretKeySpec secretKey = new SecretKeySpec(credenciales.getClientSecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
 
       // Inicializar el Mac con esa clave
       mac.init(secretKey);

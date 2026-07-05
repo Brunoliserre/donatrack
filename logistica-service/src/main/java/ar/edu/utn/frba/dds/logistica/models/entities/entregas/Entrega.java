@@ -11,6 +11,8 @@ import java.util.List;
 
 public class Entrega {
 
+    private Long id;
+    private String codigoEntrega;
     private Donacion donacion;
     private EntidadBeneficiaria entidadBeneficiaria;
     private String direccionDestino;
@@ -57,9 +59,58 @@ public class Entrega {
     public boolean tieneFotosCargadas() {
         return !fotos.isEmpty();
     }
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getCodigoEntrega() {
+        return codigoEntrega;
+    }
+
+    public void setCodigoEntrega(String codigoEntrega) {
+        this.codigoEntrega = codigoEntrega;
+    }
+
+    public EstadoEntrega getEstado() {
+        return estado;
+    }
+
+    public void setEstado(EstadoEntrega estado) {
+        this.estado = estado;
+    }
+
+    public Camion getCamionResponsable() {
+        return camionResponsable;
+    }
+
+    public LocalDate getFechaProgramada() {
+        return fechaProgramada;
+    }
+
+    public void setFechaProgramada(LocalDate fechaProgramada) {
+        this.fechaProgramada = fechaProgramada;
+    }
+
+    public LocalDateTime getFechaHoraEntrega() {
+        return fechaHoraEntrega;
+    }
+
+    public String getMotivoDeIncidencia() {
+        return motivoDeIncidencia;
+    }
+
     public String getDireccionDestino(){
         return this.direccionDestino;
     }
+
+    public void setDireccionDestino(String direccionDestino) {
+        this.direccionDestino = direccionDestino;
+    }
+
     public EntidadBeneficiaria getEntidadBeneficiaria(){
         return new EntidadBeneficiaria();
     }

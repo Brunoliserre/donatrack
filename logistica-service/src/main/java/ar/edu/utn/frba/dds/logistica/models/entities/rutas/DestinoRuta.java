@@ -30,4 +30,12 @@ public class DestinoRuta {
     public List<Entrega> getEntregas(){
         return this.entregas;
     }
+
+    public int getOrden() {
+        return orden;
+    }
+
+    public void setOrden(int orden) {
+        this.orden = orden;
+    }
 }
