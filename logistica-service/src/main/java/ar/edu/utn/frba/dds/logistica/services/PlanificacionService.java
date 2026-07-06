@@ -6,6 +6,7 @@ import ar.edu.utn.frba.dds.logistica.dto.webhook.WebhookError;
 import ar.edu.utn.frba.dds.logistica.dto.webhook.WebhookRoute;
 import ar.edu.utn.frba.dds.logistica.dto.webhook.WebhookStop;
 import ar.edu.utn.frba.dds.logistica.dto.webhook.WebhookUnassignedDelivery;
+import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient;
 import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.EstadoEntrega;
@@ -41,15 +42,18 @@ public class PlanificacionService {
   private final PlanificadorRutas planificador;
   private final RutaRepository rutaRepository;
   private final CamionRepository camionRepository;
+  private final DonacionesClient donacionesClient;
   private final String callbackUrl;
 
   public PlanificacionService(PlanificadorRutas planificador,
                               RutaRepository rutaRepository,
                               CamionRepository camionRepository,
+                              DonacionesClient donacionesClient,
                               @Value("${planificador.callback-url}") String callbackUrl) {
     this.planificador = planificador;
     this.rutaRepository = rutaRepository;
     this.camionRepository = camionRepository;
+    this.donacionesClient = donacionesClient;
     this.callbackUrl = callbackUrl;
   }
 
@@ -90,6 +94,12 @@ public class PlanificacionService {
     List<DonacionLogisticaDTO> sinAsignar = obtenerDonacionesSinAsignar(requestId, data);
 
     planificacion.registrarResultado(rutasGeneradas, sinAsignar.size());
+
+    rutasGeneradas.forEach(ruta ->
+        ruta.obtenerEntregas().forEach(entrega ->
+            donacionesClient.marcarListaParaEntregar(entrega.getCodigoEntrega())
+        )
+    );
 
     // Cerrado el lote, ya no necesitamos guardar sus donaciones originales
     donacionesPorRequest.remove(requestId);

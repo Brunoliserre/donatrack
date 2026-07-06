@@ -22,7 +22,7 @@
 		</dependency>
 
 	</dependencies>
+    <groupId>ar.edu.utn.frba.dds</groupId>
     <artifactId>logistica-service</artifactId>
-
 
 </project>
