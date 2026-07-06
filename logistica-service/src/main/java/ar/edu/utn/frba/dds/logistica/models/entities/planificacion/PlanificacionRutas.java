@@ -32,8 +32,7 @@ public class PlanificacionRutas {
         this.estado = EstadoPlanificacion.FALLIDA;
     }
 
-    public void registrarResultado(List<RutaReparto> rutas,
-                                   List<Donacion> donacionesSinAsignar) {
+    public void registrarResultado(List<RutaReparto> rutas, List<Donacion> donacionesSinAsignar) {
         this.rutasGeneradas = rutas;
         this.donacionesSinAsignar = donacionesSinAsignar;
 

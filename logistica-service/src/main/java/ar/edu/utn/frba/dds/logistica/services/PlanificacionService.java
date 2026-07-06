@@ -30,17 +30,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Orquesta el ciclo de vida de la planificación de rutas:
- * <ul>
- *   <li>Particiona las donaciones en lotes que respetan el límite del proveedor
- *       (100 entregas por solicitud) y delega el envío en {@link PlanificadorRutas}.</li>
- *   <li>Guarda cada planificación en curso y las donaciones originales por
- *       {@code requestId} para poder asociar el callback y replanificar.</li>
- *   <li>Procesa el callback: registra las rutas generadas y, si el proveedor
- *       devolvió donaciones sin asignar, las vuelve a planificar.</li>
- * </ul>
- */
 @Service
 public class PlanificacionService {
 
@@ -64,14 +53,7 @@ public class PlanificacionService {
     this.callbackUrl = callbackUrl;
   }
 
-  /**
-   * Punto de entrada de la planificación de una jornada: particiona las
-   * donaciones en lotes de a lo sumo {@link LotePlanificacion#LIMITE_ENTREGAS_PROVEEDOR}
-   * entregas y solicita una planificación por lote. Devuelve los {@code requestId}
-   * generados (uno por lote).
-   */
-  public List<String> planificarJornada(List<DonacionLogisticaDTO> donaciones,
-                                         List<Camion> camionesDisponibles) {
+  public List<String> planificarJornada(List<DonacionLogisticaDTO> donaciones, List<Camion> camionesDisponibles) {
     List<String> requestIds = new ArrayList<>();
     int limite = LotePlanificacion.LIMITE_ENTREGAS_PROVEEDOR;
 
@@ -99,7 +81,7 @@ public class PlanificacionService {
 
   /**
    * Procesa el callback exitoso del componente externo: convierte las rutas del
-   * webhook a dominio y las persiste, y replanifica las donaciones sin asignar.
+   * webhook a dominio y las persiste, y replanifica las donaciones sin asignar
    */
   public void procesarResultadoExitoso(String requestId, WebhookData data) {
     PlanificacionRutas planificacion = obtenerPlanificacion(requestId);
@@ -109,17 +91,17 @@ public class PlanificacionService {
 
     planificacion.registrarResultado(rutasGeneradas, sinAsignar.size());
 
-    // Cerrado el lote, ya no necesitamos guardar sus donaciones originales.
+    // Cerrado el lote, ya no necesitamos guardar sus donaciones originales
     donacionesPorRequest.remove(requestId);
 
-    // Es responsabilidad del sistema volver a planificar las donaciones sin asignar.
+    // Es responsabilidad del sistema volver a planificar las donaciones sin asignar
     if (!sinAsignar.isEmpty()) {
       planificarJornada(sinAsignar, camionRepository.listarTodos());
     }
   }
 
   /**
-   * Procesa el callback de fallo del componente externo.
+   * Procesa el callback de fallo del componente externo
    */
   public void procesarResultadoFallido(String requestId, WebhookError error) {
     PlanificacionRutas planificacion = obtenerPlanificacion(requestId);
@@ -157,7 +139,7 @@ public class PlanificacionService {
       ruta.setEstado(EstadoRuta.PLANIFICADA);
       ruta.setSeguimientoRuta(new SeguimientoRuta());
 
-      // El truckId enviado al componente externo es la patente del camión.
+      // El truckId enviado al componente externo es la patente del camión
       camionRepository.buscarPorPatente(rutaWebhook.getTruckId())
           .ifPresent(ruta::setCamion);
 
