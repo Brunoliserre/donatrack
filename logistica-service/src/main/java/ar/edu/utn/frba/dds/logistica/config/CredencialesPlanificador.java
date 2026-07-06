@@ -1,0 +1,22 @@
+package ar.edu.utn.frba.dds.logistica.config;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+@Component
+public class CredencialesPlanificador {
+
+    @Value("${planificador.api-key}")
+    private String apiKey;
+
+    @Value("${planificador.cliente-secret}")
+    private String clientSecret;
+
+    public String getApiKey() {
+        return apiKey;
+    }
+
+    public String getClientSecret() {
+        return clientSecret;
+    }
+}

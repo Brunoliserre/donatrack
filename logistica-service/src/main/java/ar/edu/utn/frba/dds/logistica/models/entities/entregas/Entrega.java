@@ -3,6 +3,7 @@ package ar.edu.utn.frba.dds.logistica.models.entities.entregas;
 import ar.edu.utn.frba.dds.logistica.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.logistica.models.entities.entidades.EntidadBeneficiaria;
 import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -87,6 +88,10 @@ public class Entrega {
         return camionResponsable;
     }
 
+    public void setCamionResponsable(Camion camionResponsable) {
+        this.camionResponsable = camionResponsable;
+    }
+
     public LocalDate getFechaProgramada() {
         return fechaProgramada;
     }
@@ -99,8 +104,24 @@ public class Entrega {
         return fechaHoraEntrega;
     }
 
+    public void setFechaHoraEntrega(LocalDateTime fechaHoraEntrega) {
+        this.fechaHoraEntrega = fechaHoraEntrega;
+    }
+
     public String getMotivoDeIncidencia() {
         return motivoDeIncidencia;
+    }
+
+    public void setMotivoDeIncidencia(String motivoDeIncidencia) {
+        this.motivoDeIncidencia = motivoDeIncidencia;
+    }
+
+    public List<String> getFotos() {
+        return fotos;
+    }
+
+    public void setFotos(List<String> fotos) {
+        this.fotos = fotos;
     }
 
     public String getDireccionDestino(){
@@ -111,7 +132,21 @@ public class Entrega {
         this.direccionDestino = direccionDestino;
     }
 
+    @JsonIgnore
     public EntidadBeneficiaria getEntidadBeneficiaria(){
-        return new EntidadBeneficiaria();
+        return this.entidadBeneficiaria;
+    }
+
+    public void setEntidadBeneficiaria(EntidadBeneficiaria entidadBeneficiaria) {
+        this.entidadBeneficiaria = entidadBeneficiaria;
+    }
+
+    public void setDonacion(Donacion donacion) {
+        this.donacion = donacion;
+    }
+
+    @JsonIgnore
+    public Donacion getDonacion() {
+        return donacion;
     }
 }

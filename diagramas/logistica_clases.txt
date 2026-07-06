@@ -1,99 +1,174 @@
 @startuml
 
-class Camion{
-- patente : String
-- capacidadVolumen : Integer
-- altura : Integer
-- capacidadCarga: Integer
-- puntoPartida
-- chofer : Chofer
-- estado: EstadoCamion
-- listadoUbicaciones : List<Ubicacion>
-+ transportar(bien) : void
-+ cambiarDisponibilidad() : void
-+ asignarRuta(ruta : Ruta) : void
-+ getUltimaUbicacion() : Ubicacion
-+ getUbicacion(fechaHora : LocalDateTime) : Ubicacion
+class Donacion <<externo>>
+class EntidadBeneficiaria <<externo>>
+class ProveedorPlanificacionRutas <<externo>>
+
+class Camion {
+  - patente : String
+  - capacidadVolumen : Double
+  - altura : Double
+  - capacidadCarga : Double
+  - dispositivoGPS : DispositivoGPS
+
+  + puedeTransportar(volumen : Double, peso : Double) : Boolean
+  + tieneGPSActivo() : Boolean
 }
 
-class ComponenteExterno{
-- donaciones :List<Donacion>
-- camiones : List<Camion>
-+ cargarDonaciones() : void
-+ cargarCamiones() : void
-+ conectarComponente() : List<Ruta>
-+ actualizarCamiones(componentes List<Componente>) : void
+class DispositivoGPS {
+  - identificador : String
+  - activo : Boolean
+  - frecuenciaReporteSegundos : int
+
+  + correspondeA(reporte : ReporteUbicacion) : Boolean
+  + estaActivo() : Boolean
 }
 
-class Chofer{
-- usuario
-+ iniciarRuta(Ruta)
+class ReporteUbicacion {
+  - latitud : Double
+  - longitud : Double
+  - velocidadKmH : Double
+  - fechaHora : LocalDateTime
+  - identificadorDispositivo : String
+
+  + tieneCoordenadasValidas() : Boolean
+  + esReciente() : Boolean
 }
 
-class Ruta{
-- camion : Camion
-- entregas: List<Entrega>
-- estadoRuta : EstadoRuta
-+ cambiarEstado(ruta : Ruta) : void
+class SeguimientoRuta {
+  - reportes : List<ReporteUbicacion>
+  - ultimaUbicacion : ReporteUbicacion
+
+  + registrarReporte(reporte : ReporteUbicacion) : void
+  + obtenerUbicacionActual() : ReporteUbicacion
+  + calcularAvance(ruta : RutaReparto) : Double
 }
 
-class Entrega{
-- direccion : String
-- donacion : Donacion
-- estadoEntrega : EstadoEntrega
-+ cambiarEstado() : void
+class RutaReparto {
+  - fechaOperativa : LocalDate
+  - camion : Camion
+  - identificadorChofer : String
+  - estado : EstadoRuta
+  - destinos : List<DestinoRuta>
+  - fechaHoraInicio : LocalDateTime
 
+  + iniciarPorChofer(identificadorChofer : String) : void
+  + obtenerEntregas() : List<Entrega>
 }
 
-class Ubicacion{
-- latitud : Decimal
-- longitud : Decimal
-- fechaHora : LocalDate
+class DestinoRuta {
+  - orden : int
+  - entregas : List<Entrega>
+
+  + aceptaEntrega(entrega : Entrega) : Boolean
+  + agregarEntrega(entrega : Entrega) : void
+  + direccionDestino() : String
+  + entidadBeneficiaria() : EntidadBeneficiaria
 }
 
-enum EstadoCamion{
-DISPONIBLE,
-EN_RUTA
+class Entrega {
+  - donacion : Donacion
+  - entidadBeneficiaria : EntidadBeneficiaria
+  - direccionDestino : String
+  - estado : EstadoEntrega
+  - camionResponsable : Camion
+  - fechaProgramada : LocalDate
+  - fechaHoraEntrega : LocalDateTime
+  - motivoDeIncidencia : String
+  - fotos : List<String>
+
+  + marcarEnTraslado(camion : Camion) : void
+  + confirmarRecepcion(camion : Camion) : void
+  + informarNoRecibida(motivo : String) : void
+  + registrarNoSatisfactoria(motivo : String) : void
+  + volverAPendiente() : void
+  + generarComprobante() : String
+  + agregarFoto(urlFoto : String) : void
+  + tieneFotosCargadas() : Boolean
 }
 
-enum EstadoRuta{
-PENDIENTE,
-COMPLETADO
+class GestorPlanificacionRutas {
+  + planificar(fechaOperativa : LocalDate) : void
+  + procesarCallback(requestId : String, rutas : List<RutaReparto>, donacionesSinAsignar : List<Donacion>) : void
 }
 
-enum EstadoEntrega{
-ENTREGADO,
-EN_TRASLADO,
-NO_RECIBIDA,
-DEVUELTO
+class PlanificacionRutas {
+  - fechaOperativa : LocalDate
+  - estado : EstadoPlanificacion
+  - donacionesAPlanificar : List<Donacion>
+  - camionesDisponibles : List<Camion>
+  - lotes : List<LotePlanificacion>
+  - rutasGeneradas : List<RutaReparto>
+  - donacionesSinAsignar : List<Donacion>
+
+  + generarLotes() : List<LotePlanificacion>
+  + registrarResultado(requestId : String, rutas : List<RutaReparto>, donacionesSinAsignar : List<Donacion>) : void
+  + requiereReplanificacion() : Boolean
 }
 
-Camion --> Chofer
-Chofer --> Ruta
-ComponenteExterno *--> Donacion
-ComponenteExterno *--> Camion
-ComponenteExterno --> Ruta
-Camion -> Ruta
-Ruta *--> Entrega
+class LotePlanificacion {
+  - requestId : String
+  - donaciones : List<Donacion>
+  - camionesDisponibles : List<Camion>
+
+  + respetaLimitesProveedor() : Boolean
+}
+
+interface PlanificadorRutas {
+  + solicitarPlanificacion(lote : LotePlanificacion, callbackUrl : String) : void
+}
+
+enum EstadoRuta {
+  PLANIFICADA
+  INICIADA
+}
+
+enum EstadoEntrega {
+  PENDIENTE
+  EN_TRASLADO
+  ENTREGADA
+  NO_RECIBIDA
+  NO_SATISFACTORIA
+}
+
+enum EstadoPlanificacion {
+  PENDIENTE
+  SOLICITADA
+  COMPLETADA
+  PARCIAL
+  FALLIDA
+}
+
+Camion *-- DispositivoGPS
+
+RutaReparto --> Camion
+RutaReparto *-- DestinoRuta
+RutaReparto --> EstadoRuta
+RutaReparto *-- SeguimientoRuta
+
+DestinoRuta ---> Entrega 
+
 Entrega --> Donacion
-Camion --> EstadoCamion
-Camion --> Ubicacion
-Ruta --> EstadoRuta
+Entrega --> EntidadBeneficiaria
+Entrega --> Camion
 Entrega --> EstadoEntrega
 
-class Donacion <<externo>>
-{
-+ confirmarEntrega()
-+ registrarEntregaFalliada()
+SeguimientoRuta ---> ReporteUbicacion
 
-+ registrarEnDeposito()
-}
+GestorPlanificacionRutas ..> PlanificacionRutas
+GestorPlanificacionRutas ..> Donacion
+GestorPlanificacionRutas ..> Camion
+GestorPlanificacionRutas ..> PlanificadorRutas
 
-class EntidadBeneficiaria <<externo>>{
-+ informarAdministrador()
-+ cargarFotos(fotos List<Fotos>)
-}
+PlanificacionRutas *-- LotePlanificacion
+PlanificacionRutas --> RutaReparto
+PlanificacionRutas --> Donacion
+PlanificacionRutas --> Camion
+PlanificacionRutas --> EstadoPlanificacion
 
-class UbicacionGPS <<externo>>
+LotePlanificacion --> Donacion
+LotePlanificacion --> Camion
+
+ProveedorPlanificacionRutas ..|> PlanificadorRutas
 
 @enduml
