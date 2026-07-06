@@ -81,20 +81,21 @@ class UnidadMedida {
 class Donacion {
 - bienes : List<Bien>
 - esPerecedera : Boolean
-- estadoActual : Estados
+- estadoActual : EstadoDonacion
 - historialEstados : List <CambioEstado>
 - asignacion : AsignacionDonacion
 - donante : Donante
-- fechaDeAsignacion : LocalDate
-+ subcategoria() : Subcategoria
++ subcategoria() : SubcategoriaC
 + tieneBienesUsados() : Boolean
 + registrarEnDeposito() : void
 + marcarAsignacionRealizada(asignacion : AsignacionDonacion) : void
 + marcarListaParaEntregar() : void
 + marcarEnTraslado() : void
 + confirmarEntrega() : void
-+ registrarEntregaFallida (justifiacion) : void
-+ marcarVencida (justificacion) : void
++ registrarEntregaFallida (justifiacion) : void 
++ marcarVencida (justificacion) : void 
++ setEstado(estado : EstadoDonacion) : void
++ getEstado() : EstadoDonacion
 }
 
 class EntidadBeneficiaria {
@@ -158,8 +159,8 @@ class AlgoritmoPrioridadSubAtendidos{
 
 class RankingNecesidades{
 - resultados : List<ResultadoMatch>
-+ agregarResultado : (resultado : ResultadoMatch) : void
-+ ordernarPorScore() : void
++ agregarResultado : (resultado : ResultadoMatch) : void 
++ ordernarPorScore() : void 
 + obtenerTop10() : List<ResultadoMatch>
 }
 
@@ -169,11 +170,12 @@ class ResultadoMatch{
 - posicion : Integer
 }
 
-class CambioEstado{
+class CambioEstado(sacar/ver){
   - fechaHora : LocalDate
   - estadoAnterior : Estados
   - estadoNuevo : Estados
   - justificacion : String
+  - administrador : Administrador
 }
 
 class AsignacionDonacion{
@@ -189,8 +191,46 @@ class Matchmaking{
 + filtrarCoincidencias(rankings : List<RankingNecesidades>) : List<ResultadoMatch>
 }
 
+abstract EstadoDonacion {
++ registrarEnDeposito(donacion : Donacion) : void
++ marcarAsignacionRealizada(donacion : Donacion) : void
++ marcarListaParaEntregar(donacion : Donacion) : void
++ marcarEnTraslado(donacion : Donacion) : void
++ confirmarEntrega(donacion : Donacion) : void
++ registrarEntregaFallida(donacion : Donacion, justificacion : String) : void
++ marcarVencida(donacion : Donacion, justificacion : String) : void
+}
+
+class EstadoEnDeposito{
++ marcarAsignacionRealizada(donacion : Donacion) : void
++ marcarVencida(donacion : Donacion, justificacion : String) : void
+}
+class EstadoAsignacionRealizada{
++ marcarListaParaEntregar(donacion : Donacion) : void
++ registrarEntregaFallida(donacion : Donacion, justificacion : String) : void
++ marcarVencida(donacion : Donacion, justificacion : String) : void
+}
+class EstadoListaParaEntregar{
++ marcarEnTraslado(donacion : Donacion) : void
++ registrarEntregaFallida(donacion : Donacion, justificacion : String) : void
++ marcarVencida(donacion : Donacion, justificacion : String) : void
+}
+class EstadoEnTraslado{
++ confirmarEntrega(donacion : Donacion) : void
++ registrarEntregaFallida(donacion : Donacion, justificacion : String) : void
+}
+class EstadoEntregado{
+}
+class EstadoFallido{
+}
+class EstadoVencida{
+}
+
 Donante -->"*" Representante
 Donante -->"*" MedioContacto
+Donante --> TipoDocumento
+Donante --> TipoJuridico
+Donante --> Donantes
 Subcategoria --* Categoria
 
 EntidadBeneficiaria --> Representante
@@ -200,7 +240,16 @@ CargaDonacion -->"*" Bien
 CargaDonacion ..>"*" Donacion
 
 Donacion -->"*" Bien
-Donacion *-- CambioEstado
+Donacion --> Donante
+Donacion --> EstadoDonacion
+
+EstadoDonacion <|-- EstadoEnDeposito
+EstadoDonacion <|-- EstadoAsignacionRealizada
+EstadoDonacion <|-- EstadoListaParaEntregar
+EstadoDonacion <|-- EstadoEnTraslado
+EstadoDonacion <|-- EstadoEntregado
+EstadoDonacion <|-- EstadoFallido
+EstadoDonacion <|-- EstadoVencida
 
 Bien --> Subcategoria
 Bien --> UnidadMedida
@@ -222,11 +271,9 @@ AsignacionDonacion  -->  Donacion
 AlgoritmoCompatibilidadSemantica ..|> AlgoritmoMatchmaking
 AlgoritmoPrioridadSubAtendidos ..|> AlgoritmoMatchmaking
 
-
 AlgoritmoMatchmaking --> RankingNecesidades
 AlgoritmoMatchmaking ..> Donacion
 AlgoritmoMatchmaking ..> Necesidad
-
 
 RankingNecesidades  *--  ResultadoMatch
 ResultadoMatch  -->  Necesidad
@@ -234,6 +281,8 @@ ResultadoMatch  -->  Necesidad
 Matchmaking --> AlgoritmoMatchmaking
 Matchmaking ..> Donacion
 Matchmaking ..> Necesidad
+
+MedioContacto --> TipoContacto
 
 enum TipoDocumento {
 DNI
@@ -259,7 +308,7 @@ AsignacionRealizada
 ListoParaEntregar
 EnTraslado
 Entregado
-Fallido
+Fallido 
 Vencida
 }
 @enduml

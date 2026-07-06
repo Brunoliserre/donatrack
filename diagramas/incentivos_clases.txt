@@ -15,11 +15,11 @@ class ResumenDonacion {
 
 class PerfilIncentivosDonante {
   - nombreUsuario: String
-  - historial: List<ResumenDonacion>
-  - categoriaActual: CategoriaDonante
-  - progresos: List<ProgresoMision>
-  - metricas MetricasDonante
-  - actividadesMensuales: List<ActividadMensual>
+  - historial : List<ResumenDonacion>
+  - categoriaActual : CategoriaDonante
+  - progresos : List<ProgresoMision>
+  - metricas : MetricasDonante
+  - actividadesMensuales : List<ActividadMensual>
   - insigniasObtenidas : List<InsigniaObtenida>
 
   + actualizarConDonacion(resumen : ResumenDonacion) : void
@@ -46,6 +46,9 @@ class ActividadMensual {
 
   + registrarDonacion() : void
   + registrarMisionCumplida() : void
+  + getPeriodo() : LocalDate
+  + getCantidadDonaciones() : int
+  + getMisionesCumplidas() : int
 }
 
 enum CategoriaDonante {
@@ -64,6 +67,7 @@ abstract Mision {
   - siguiente : Mision
 
   + calcularProgreso(resumenes : List<ResumenDonacion>) : int
+  + obtenerSiguienteMision() : void
 }
 
 class MisionRacha {
@@ -147,12 +151,13 @@ Mision <|-- MisionRacha
 Mision <|-- MisionCompletitud
 Mision <|-- MisionHabilDonador
 Mision <|-- MisionDonacionesExitosas
-
+Mision --> Mision
 
 PerfilIncentivosDonante  *--  MetricasDonante
 PerfilIncentivosDonante  *--  ProgresoMision
 PerfilIncentivosDonante  *--  InsigniaObtenida
 PerfilIncentivosDonante  *--  ActividadMensual
+PerfilIncentivosDonante  --> CategoriaDonante
 
 ProgresoMision --> Mision
 

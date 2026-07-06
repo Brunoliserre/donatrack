@@ -1,5 +1,9 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.donantes;
 
+import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.Bien;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CargaDonacion;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
+
 import java.time.LocalDate;
 import java.time.MonthDay;
 import java.util.ArrayList;
@@ -64,6 +68,14 @@ public class Donante {
 
     public void agregarRepresentante(Representante representante) {
         this.representantes.add(representante);
+    }
+
+    public List<Donacion> donar(List<Bien> bienes) {
+        CargaDonacion carga = new CargaDonacion(null, bienes);
+        carga.setDonante(this);
+        List<Donacion> donaciones = carga.segmentarDonaciones();
+        donaciones.forEach(d -> d.setDonante(this));
+        return donaciones;
     }
 
     public boolean esHumano() {
