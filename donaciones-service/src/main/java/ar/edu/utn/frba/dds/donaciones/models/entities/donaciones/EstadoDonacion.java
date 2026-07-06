@@ -1,7 +1,7 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.donaciones;
 
 public abstract class EstadoDonacion {
-    protected Estados tipo;
+    protected EstadosDonacion tipo;
 
     public abstract void registrarEnDeposito(Donacion donacion);
     public abstract void marcarAsignacionRealizada(Donacion donacion, AsignacionDonacion asignacion);
@@ -11,5 +11,5 @@ public abstract class EstadoDonacion {
     public abstract void registrarEntregaFallida(Donacion donacion, String justificacion);
     public abstract void marcarVencida(Donacion donacion, String justificacion);
 
-    public Estados getTipo() { return tipo; }
+    public EstadosDonacion getTipo() { return tipo; }
 }

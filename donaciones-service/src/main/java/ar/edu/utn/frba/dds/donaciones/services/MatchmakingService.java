@@ -2,7 +2,7 @@ package ar.edu.utn.frba.dds.donaciones.services;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.AsignacionDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
-import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Estados;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadosDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.matchmaking.AlgoritmoCompatibilidadSemantica;
 import ar.edu.utn.frba.dds.donaciones.models.entities.matchmaking.AlgoritmoPrioridadSubAtendidos;
 import ar.edu.utn.frba.dds.donaciones.models.entities.matchmaking.Matchmaking;
@@ -91,7 +91,7 @@ public class MatchmakingService {
 
     public void ejecutarParaTodas() {
         donacionRepository.listarTodas().stream()
-                .filter(d -> d.getEstado().getTipo() == Estados.EN_DEPOSITO)
+                .filter(d -> d.getEstado().getTipo() == EstadosDonacion.EN_DEPOSITO)
                 .forEach(d -> {
                     RankingNecesidades ranking = generarRanking(d);
                     rankingsPendientes.put(d.getId(), ranking);

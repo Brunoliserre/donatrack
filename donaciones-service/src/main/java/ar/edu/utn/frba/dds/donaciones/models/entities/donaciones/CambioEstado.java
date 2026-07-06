@@ -4,16 +4,16 @@ import java.time.LocalDate;
 
 public class CambioEstado {
     private LocalDate fecha;
-    private Estados estadoAnterior;
-    private Estados estadoNuevo;
+    private EstadosDonacion estadoAnterior;
+    private EstadosDonacion estadoNuevo;
     private String justificacion;
     private Administrador administrador;
 
-    public CambioEstado(LocalDate fecha, Estados estadoAnterior, Estados estadoNuevo, String justificacion) {
+    public CambioEstado(LocalDate fecha, EstadosDonacion estadoAnterior, EstadosDonacion estadoNuevo, String justificacion) {
         this(fecha, estadoAnterior, estadoNuevo, justificacion, null);
     }
 
-    public CambioEstado(LocalDate fecha, Estados estadoAnterior, Estados estadoNuevo, String justificacion, Administrador administrador) {
+    public CambioEstado(LocalDate fecha, EstadosDonacion estadoAnterior, EstadosDonacion estadoNuevo, String justificacion, Administrador administrador) {
         this.fecha = fecha;
         this.estadoAnterior = estadoAnterior;
         this.estadoNuevo = estadoNuevo;
@@ -22,8 +22,8 @@ public class CambioEstado {
     }
 
     public LocalDate getFecha()                 { return fecha; }
-    public Estados getEstadoAnterior()          { return estadoAnterior; }
-    public Estados getEstadoNuevo()             { return estadoNuevo; }
+    public EstadosDonacion getEstadoAnterior()   { return estadoAnterior; }
+    public EstadosDonacion getEstadoNuevo()      { return estadoNuevo; }
     public String getJustificacion()            { return justificacion; }
     public Administrador getAdministrador()     { return administrador; }
 }

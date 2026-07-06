@@ -2,7 +2,7 @@ package ar.edu.utn.frba.dds.donaciones.controllers;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CambioEstado;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
-import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Estados;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadosDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.matchmaking.RankingNecesidades;
 import ar.edu.utn.frba.dds.donaciones.services.DonacionService;
 import ar.edu.utn.frba.dds.donaciones.services.MatchmakingService;
@@ -24,7 +24,7 @@ public class DonacionController {
     }
 
     @GetMapping
-    public List<Donacion> listar(@RequestParam(required = false) Estados estado,
+    public List<Donacion> listar(@RequestParam(required = false) EstadosDonacion estado,
                                  @RequestParam(required = false) String subcategoria,
                                  @RequestParam(required = false) Long donanteId) {
         return donacionService.listarFiltradas(estado, subcategoria, donanteId);

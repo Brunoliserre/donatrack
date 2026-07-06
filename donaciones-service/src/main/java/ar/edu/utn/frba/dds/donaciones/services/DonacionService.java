@@ -3,7 +3,7 @@ package ar.edu.utn.frba.dds.donaciones.services;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CambioEstado;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CargaDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
-import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Estados;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadosDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonanteRepository;
@@ -39,7 +39,7 @@ public class DonacionService {
         return donacionRepository.listarTodas();
     }
 
-    public List<Donacion> listarFiltradas(Estados estado, String subcategoria, Long donanteId) {
+    public List<Donacion> listarFiltradas(EstadosDonacion estado, String subcategoria, Long donanteId) {
         return donacionRepository.listarTodas().stream()
                 .filter(d -> estado == null || d.getEstado().getTipo() == estado)
                 .filter(d -> subcategoria == null || d.getSubcategoria().getNombre().equalsIgnoreCase(subcategoria))
