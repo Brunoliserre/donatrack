@@ -24,11 +24,17 @@ public class NotificacionesClient {
     }
 
     public void notificarInicioRuta(String destinatario, String tipoMedio) {
+        notificarInicioRuta(destinatario, tipoMedio, "/mapa/seguimiento");
+    }
+
+    public void notificarInicioRuta(String destinatario, String tipoMedio, String mapaUrl) {
+        String urlSeguimiento = mapaUrl != null ? mapaUrl : "/mapa/seguimiento";
         enviar(Map.of(
                 "tipo", "INICIO_RUTA",
                 "destinatario", destinatario,
                 "tipoMedio", tipoMedio,
-                "mensaje", "Tu donación está en camino. Podés seguir la ubicación del camión en el mapa de la plataforma."
+                "mensaje", "Tu donación está en camino. Podés seguir la ubicación del camión en el mapa: " + urlSeguimiento,
+                "mapaUrl", urlSeguimiento
         ));
     }
 

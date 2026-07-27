@@ -32,6 +32,13 @@ public class EntregaRepository {
         return new ArrayList<>(store.values());
     }
 
+    public List<Entrega> listarParaRevisionAdmin() {
+        return store.values().stream()
+                .filter(e -> e.getEstado() == ar.edu.utn.frba.dds.logistica.models.entities.entregas.EstadoEntrega.NO_RECIBIDA
+                        || e.getEstado() == ar.edu.utn.frba.dds.logistica.models.entities.entregas.EstadoEntrega.NO_SATISFACTORIA)
+                .toList();
+    }
+
     public void eliminar(Long id) {
         store.remove(id);
     }

@@ -72,4 +72,17 @@ public class EntregaController {
     public EntregaResponseDTO volverAPendiente(@PathVariable Long id) {
         return EntregaResponseDTO.desde(entregaService.volverAPendiente(id));
     }
+
+    @GetMapping("/pendientes-revision")
+    public List<EntregaResponseDTO> listarPendientesRevision() {
+        return entregaService.listarParaRevisionAdmin().stream()
+                .map(EntregaResponseDTO::desde)
+                .collect(Collectors.toList());
+    }
+
+    @PostMapping("/{id}/revisar-y-replanificar")
+    public EntregaResponseDTO revisarYReplanificar(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
+        String dictamen = (body != null && body.containsKey("dictamen")) ? body.get("dictamen") : "Aprobada para replanificación por administración";
+        return EntregaResponseDTO.desde(entregaService.revisarYReplanificar(id, dictamen));
+    }
 }
