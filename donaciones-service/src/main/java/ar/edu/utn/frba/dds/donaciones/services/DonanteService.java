@@ -50,9 +50,12 @@ public class DonanteService {
     }
 
     public void notificarDonantesInactivos() {
-        LocalDate limite = LocalDate.now().minusDays(20);
         donanteRepository.listarTodos().stream()
-                .filter(d -> d.getUltimaActividad().isBefore(limite))
-                .forEach(notificacionesClient::notificarInactividad);
+                .filter(Donante::necesitaNotificacionInactividad)
+                .forEach(donante -> {
+                    notificacionesClient.notificarInactividad(donante);
+                    donante.setFechaUltimaNotificacionInactividad(LocalDate.now());
+                    donanteRepository.guardar(donante);
+                });
     }
 }

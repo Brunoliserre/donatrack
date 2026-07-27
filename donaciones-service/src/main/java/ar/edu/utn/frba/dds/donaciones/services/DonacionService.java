@@ -29,6 +29,8 @@ public class DonacionService {
         Donante donante = donanteRepository.buscarPorId(donanteId)
                 .orElseThrow(() -> new IllegalArgumentException("Donante no encontrado: " + donanteId));
         carga.setDonante(donante);
+        donante.registrarActividad();
+        donanteRepository.guardar(donante);
         List<Donacion> donaciones = carga.segmentarDonaciones();
         donaciones.forEach(d -> d.setDonante(donante));
         donaciones.forEach(donacionRepository::guardar);

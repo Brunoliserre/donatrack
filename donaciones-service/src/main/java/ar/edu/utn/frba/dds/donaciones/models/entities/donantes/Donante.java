@@ -17,6 +17,7 @@ public class Donante {
     private List<MedioContacto> mediosContactos = new ArrayList<>();
     private MedioContacto medioContactoPredeterminado;
     private LocalDate ultimaActividad = LocalDate.now();
+    private LocalDate fechaUltimaNotificacionInactividad;
 
     private TipoDonante tipoDonante;
 
@@ -108,7 +109,22 @@ public class Donante {
     public void setMediosContactos(List<MedioContacto> mediosContactos) { this.mediosContactos = mediosContactos; }
     public void setMedioContactoPredeterminado(MedioContacto medioContactoPredeterminado) { this.medioContactoPredeterminado = medioContactoPredeterminado; }
     public LocalDate getUltimaActividad() { return ultimaActividad; }
+    public void setUltimaActividad(LocalDate ultimaActividad) { this.ultimaActividad = ultimaActividad; }
     public void registrarActividad() { this.ultimaActividad = LocalDate.now(); }
+
+    public LocalDate getFechaUltimaNotificacionInactividad() { return fechaUltimaNotificacionInactividad; }
+    public void setFechaUltimaNotificacionInactividad(LocalDate fechaUltimaNotificacionInactividad) { this.fechaUltimaNotificacionInactividad = fechaUltimaNotificacionInactividad; }
+
+    public boolean tieneMasDe20DiasInactivo() {
+        if (this.ultimaActividad == null) return false;
+        return this.ultimaActividad.isBefore(LocalDate.now().minusDays(20));
+    }
+
+    public boolean necesitaNotificacionInactividad() {
+        if (!tieneMasDe20DiasInactivo()) return false;
+        if (this.fechaUltimaNotificacionInactividad == null) return true;
+        return this.fechaUltimaNotificacionInactividad.isBefore(this.ultimaActividad);
+    }
 
     public TipoDonante getTipoDonante() { return tipoDonante; }
     public void setTipoDonante(TipoDonante tipoDonante) { this.tipoDonante = tipoDonante; }

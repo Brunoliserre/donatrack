@@ -52,4 +52,10 @@ public class DonanteController {
         donanteService.eliminar(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/verificar-inactivos")
+    public ResponseEntity<String> verificarInactivos() {
+        donanteService.notificarDonantesInactivos();
+        return ResponseEntity.ok("Proceso de notificacion de donantes inactivos ejecutado correctamente.");
+    }
 }
