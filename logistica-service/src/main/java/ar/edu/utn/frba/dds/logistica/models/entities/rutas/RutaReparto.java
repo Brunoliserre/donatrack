@@ -1,18 +1,21 @@
 package ar.edu.utn.frba.dds.logistica.models.entities.rutas;
 
-import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+@Document(collection = "rutas")
 public class RutaReparto {
 
-    private Long id;
+    @Id
+    private String id;
     private LocalDate fechaOperativa;
-    private Camion camion;
+    private String camionId;
     private String identificadorChofer;
     private EstadoRuta estado;
     private List<DestinoRuta> destinos = new ArrayList<>();
@@ -35,17 +38,17 @@ public class RutaReparto {
         return resultado;
     }
 
-    public Optional<Entrega> buscarEntrega(Long entregaId) {
+    public Optional<Entrega> buscarEntrega(String entregaId) {
         return obtenerEntregas().stream()
-                .filter(entrega -> entrega.getId() != null && entrega.getId().equals(entregaId))
-                .findFirst();
+            .filter(entrega -> entrega.getId() != null && entrega.getId().equals(entregaId))
+            .findFirst();
     }
 
-    public Long getId() {
+    public String getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(String id) {
         this.id = id;
     }
 
@@ -57,12 +60,12 @@ public class RutaReparto {
         this.fechaOperativa = fechaOperativa;
     }
 
-    public Camion getCamion() {
-        return camion;
+    public String getCamionId() {
+        return camionId;
     }
 
-    public void setCamion(Camion camion) {
-        this.camion = camion;
+    public void setCamionId(String camionId) {
+        this.camionId = camionId;
     }
 
     public String getIdentificadorChofer() {

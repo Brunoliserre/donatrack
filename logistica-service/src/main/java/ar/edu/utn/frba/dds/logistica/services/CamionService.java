@@ -16,35 +16,35 @@ public class CamionService {
     }
 
     public List<Camion> listarTodos() {
-        return camionRepository.listarTodos();
+        return camionRepository.findAll();
     }
 
-    public Camion buscarPorId(Long id) {
-        return camionRepository.buscarPorId(id)
+    public Camion buscarPorId(String id) {
+        return camionRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Camion no encontrado: " + id));
     }
 
     public Camion crear(Camion camion) {
-        camionRepository.buscarPorPatente(camion.getPatente())
+        camionRepository.findByPatente(camion.getPatente())
                 .ifPresent(c -> {
                     throw new IllegalArgumentException(
                             "Ya existe un camion con patente: " + camion.getPatente());
                 });
-        return camionRepository.guardar(camion);
+        return camionRepository.save(camion);
     }
 
-    public Camion actualizar(Long id, Camion datos) {
+    public Camion actualizar(String id, Camion datos) {
         Camion existente = buscarPorId(id);
         existente.setPatente(datos.getPatente());
         existente.setCapacidadVolumen(datos.getCapacidadVolumen());
         existente.setAltura(datos.getAltura());
         existente.setCapacidadCarga(datos.getCapacidadCarga());
         existente.setDispositivoGPS(datos.getDispositivoGPS());
-        return camionRepository.guardar(existente);
+        return camionRepository.save(existente);
     }
 
-    public void eliminar(Long id) {
+    public void eliminar(String id) {
         buscarPorId(id);
-        camionRepository.eliminar(id);
+        camionRepository.deleteById(id);
     }
 }

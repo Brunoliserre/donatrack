@@ -10,7 +10,7 @@ public class PlanificacionRequestDTO {
 
     private LocalDate fechaOperativa;
     private List<DonacionLogisticaDTO> donaciones = new ArrayList<>();
-    private List<Long> camionesIds = new ArrayList<>();
+    private List<String> camionesIds = new ArrayList<>();
 
     public LocalDate getFechaOperativa() {
         return fechaOperativa;
@@ -28,11 +28,11 @@ public class PlanificacionRequestDTO {
         this.donaciones = donaciones;
     }
 
-    public List<Long> getCamionesIds() {
+    public List<String> getCamionesIds() {
         return camionesIds;
     }
 
-    public void setCamionesIds(List<Long> camionesIds) {
+    public void setCamionesIds(List<String> camionesIds) {
         this.camionesIds = camionesIds;
     }
 }

@@ -33,7 +33,7 @@ class SchedulerLogisticaServiceTest {
     SchedulerLogisticaService scheduler;
 
     private DonacionLogisticaDTO donacionDeTest(String id) {
-        return new DonacionLogisticaDTO(id, "Calle Falsa 123", -34.6, -58.3, 0.0, 0.0, "Entidad Test");
+        return new DonacionLogisticaDTO(id, "Calle Falsa 123", -34.6, -58.3, 0.0, 0.0, "Entidad Test", "eb-1");
     }
 
     @Test
@@ -50,7 +50,7 @@ class SchedulerLogisticaServiceTest {
     @DisplayName("planificarJornadaAutomatica - no planifica si no hay camiones registrados en el sistema")
     void planificarJornadaAutomatica_noLlamaPlanificarSiNoHayCamiones() {
         when(donacionesClient.obtenerDonacionesAsignadas()).thenReturn(List.of(donacionDeTest("don-1")));
-        when(camionRepository.listarTodos()).thenReturn(List.of());
+        when(camionRepository.findAll()).thenReturn(List.of());
 
         scheduler.planificarJornadaAutomatica();
 
@@ -64,7 +64,7 @@ class SchedulerLogisticaServiceTest {
         List<Camion> camiones = List.of(new Camion(), new Camion());
 
         when(donacionesClient.obtenerDonacionesAsignadas()).thenReturn(donaciones);
-        when(camionRepository.listarTodos()).thenReturn(camiones);
+        when(camionRepository.findAll()).thenReturn(camiones);
 
         scheduler.planificarJornadaAutomatica();
 
@@ -78,7 +78,7 @@ class SchedulerLogisticaServiceTest {
         Camion camion = new Camion();
 
         when(donacionesClient.obtenerDonacionesAsignadas()).thenReturn(List.of(donacion));
-        when(camionRepository.listarTodos()).thenReturn(List.of(camion));
+        when(camionRepository.findAll()).thenReturn(List.of(camion));
 
         scheduler.planificarJornadaAutomatica();
 

@@ -3,7 +3,7 @@ package ar.edu.utn.frba.dds.logistica.dto;
 import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
 
 public record CamionResponseDTO(
-        Long id,
+        String id,
         String patente,
         Double capacidadVolumen,
         Double altura,

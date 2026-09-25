@@ -19,6 +19,7 @@ import ar.edu.utn.frba.dds.logistica.models.entities.rutas.EstadoRuta;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.SeguimientoRuta;
 import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
+import ar.edu.utn.frba.dds.logistica.repositories.PlanificacionRepository;
 import ar.edu.utn.frba.dds.logistica.repositories.RutaRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -34,25 +35,26 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class PlanificacionService {
 
-  // Planificaciones en curso indexadas por requestId
-  private final Map<String, PlanificacionRutas> planificacionesEnCurso = new ConcurrentHashMap<>();
   // Donaciones originales de cada lote, para poder replanificar las sin asignar
   private final Map<String, List<DonacionLogisticaDTO>> donacionesPorRequest = new ConcurrentHashMap<>();
 
   private final PlanificadorRutas planificador;
   private final RutaRepository rutaRepository;
   private final CamionRepository camionRepository;
+  private final PlanificacionRepository planificacionRepository;
   private final DonacionesClient donacionesClient;
   private final String callbackUrl;
 
   public PlanificacionService(PlanificadorRutas planificador,
                               RutaRepository rutaRepository,
                               CamionRepository camionRepository,
+                              PlanificacionRepository planificacionRepository,
                               DonacionesClient donacionesClient,
                               @Value("${planificador.callback-url}") String callbackUrl) {
     this.planificador = planificador;
     this.rutaRepository = rutaRepository;
     this.camionRepository = camionRepository;
+    this.planificacionRepository = planificacionRepository;
     this.donacionesClient = donacionesClient;
     this.callbackUrl = callbackUrl;
   }
@@ -70,7 +72,7 @@ public class PlanificacionService {
 
       PlanificacionRutas planificacion = new PlanificacionRutas();
       planificacion.marcarSolicitada();
-      registrarPlanificacion(requestId, planificacion);
+      planificacionRepository.save(planificacion);
       donacionesPorRequest.put(requestId, donacionesLote);
 
       LotePlanificacion lote =
@@ -83,17 +85,21 @@ public class PlanificacionService {
     return requestIds;
   }
 
-  /**
-   * Procesa el callback exitoso del componente externo: convierte las rutas del
-   * webhook a dominio y las persiste, y replanifica las donaciones sin asignar
-   */
   public void procesarResultadoExitoso(String requestId, WebhookData data) {
     PlanificacionRutas planificacion = obtenerPlanificacion(requestId);
 
     List<RutaReparto> rutasGeneradas = convertirRutas(data);
     List<DonacionLogisticaDTO> sinAsignar = obtenerDonacionesSinAsignar(requestId, data);
 
-    planificacion.registrarResultado(rutasGeneradas, sinAsignar.size());
+    List<String> rutaIds = rutasGeneradas.stream()
+        .map(RutaReparto::getId)
+        .toList();
+    List<String> sinAsignarIds = sinAsignar.stream()
+        .map(DonacionLogisticaDTO::getDonacionId)
+        .toList();
+
+    planificacion.registrarResultado(rutaIds, sinAsignarIds);
+    planificacionRepository.save(planificacion);
 
     rutasGeneradas.forEach(ruta ->
         ruta.obtenerEntregas().forEach(entrega ->
@@ -101,28 +107,20 @@ public class PlanificacionService {
         )
     );
 
-    // Cerrado el lote, ya no necesitamos guardar sus donaciones originales
     donacionesPorRequest.remove(requestId);
 
-    // Es responsabilidad del sistema volver a planificar las donaciones sin asignar
     if (!sinAsignar.isEmpty()) {
-      planificarJornada(sinAsignar, camionRepository.listarTodos());
+      planificarJornada(sinAsignar, camionRepository.findAll());
     }
   }
 
-  /**
-   * Procesa el callback de fallo del componente externo
-   */
   public void procesarResultadoFallido(String requestId, WebhookError error) {
     PlanificacionRutas planificacion = obtenerPlanificacion(requestId);
     planificacion.marcarFallida();
+    planificacionRepository.save(planificacion);
     donacionesPorRequest.remove(requestId);
     System.err.println("Planificación fallida [" + requestId + "]: "
         + error.getCode() + " - " + error.getMessage());
-  }
-
-  public void registrarPlanificacion(String requestId, PlanificacionRutas planificacion) {
-    planificacionesEnCurso.put(requestId, planificacion);
   }
 
   public EstadoPlanificacion estadoDe(String requestId) {
@@ -130,11 +128,9 @@ public class PlanificacionService {
   }
 
   private PlanificacionRutas obtenerPlanificacion(String requestId) {
-    PlanificacionRutas planificacion = planificacionesEnCurso.get(requestId);
-    if (planificacion == null) {
-      throw new IllegalArgumentException("No se encontró planificación para requestId: " + requestId);
-    }
-    return planificacion;
+    return planificacionRepository.findById(requestId)
+        .orElseThrow(() -> new IllegalArgumentException(
+            "No se encontró planificación para requestId: " + requestId));
   }
 
   private List<RutaReparto> convertirRutas(WebhookData data) {
@@ -149,9 +145,8 @@ public class PlanificacionService {
       ruta.setEstado(EstadoRuta.PLANIFICADA);
       ruta.setSeguimientoRuta(new SeguimientoRuta());
 
-      // El truckId enviado al componente externo es la patente del camión
-      camionRepository.buscarPorPatente(rutaWebhook.getTruckId())
-          .ifPresent(ruta::setCamion);
+      camionRepository.findByPatente(rutaWebhook.getTruckId())
+          .ifPresent(camion -> ruta.setCamionId(camion.getId()));
 
       if (rutaWebhook.getStops() != null) {
         for (WebhookStop stop : rutaWebhook.getStops()) {
@@ -164,7 +159,7 @@ public class PlanificacionService {
         }
       }
 
-      rutas.add(rutaRepository.guardar(ruta));
+      rutas.add(rutaRepository.save(ruta));
     }
 
     return rutas;
@@ -177,11 +172,6 @@ public class PlanificacionService {
     return entrega;
   }
 
-  /**
-   * Reconstruye las donaciones que el proveedor no pudo asignar, buscando por
-   * su {@code deliveryCode} (== donacionId) entre las donaciones originales del
-   * lote guardadas para este {@code requestId}.
-   */
   private List<DonacionLogisticaDTO> obtenerDonacionesSinAsignar(String requestId, WebhookData data) {
     List<DonacionLogisticaDTO> sinAsignar = new ArrayList<>();
     if (data == null || data.getUnassignedDeliveries() == null) {

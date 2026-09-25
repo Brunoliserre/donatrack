@@ -21,7 +21,8 @@ public class DonacionLogisticaDTO {
       @JsonProperty("longitudDestino") Double longitudDestino,
       @JsonProperty("pesoTotalKg") Double pesoTotalKg,
       @JsonProperty("volumenTotalM3") Double volumenTotalM3,
-      @JsonProperty("nombreBeneficiaria") String nombreBeneficiaria) {
+      @JsonProperty("nombreBeneficiaria") String nombreBeneficiaria,
+      @JsonProperty("entidadBeneficiariaId") String entidadBeneficiariaId) {
     this.donacionId = donacionId;
     this.direccionDestino = direccionDestino;
     this.latitudDestino = latitudDestino;
@@ -29,6 +30,7 @@ public class DonacionLogisticaDTO {
     this.pesoTotalKg = pesoTotalKg;
     this.volumenTotalM3 = volumenTotalM3;
     this.nombreBeneficiaria = nombreBeneficiaria;
+    this.entidadBeneficiariaId = entidadBeneficiariaId;
   }
 
   public String getDonacionId() { return donacionId; }
@@ -37,5 +39,6 @@ public class DonacionLogisticaDTO {
   public Double getLongitudDestino() { return longitudDestino; }
   public Double getPesoTotalKg() { return pesoTotalKg; }
   public Double getVolumenTotalM3() { return volumenTotalM3; }
-  public String getNombreBeneficiaria() { return nombreBeneficiaria; }
+  private String entidadBeneficiariaId;
+  public String getEntidadBeneficiariaId() { return entidadBeneficiariaId; }
 }

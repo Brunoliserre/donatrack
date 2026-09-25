@@ -2,11 +2,13 @@ package ar.edu.utn.frba.dds.logistica.services;
 
 import ar.edu.utn.frba.dds.logistica.dto.ReporteGpsRequestDTO;
 import ar.edu.utn.frba.dds.logistica.dto.SeguimientoRutaResponseDTO;
+import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
 import ar.edu.utn.frba.dds.logistica.models.entities.dispositivos.DispositivoGPS;
 import ar.edu.utn.frba.dds.logistica.models.entities.dispositivos.ReporteUbicacion;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.EstadoRuta;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.SeguimientoRuta;
+import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.dds.logistica.repositories.RutaRepository;
 import org.springframework.stereotype.Service;
 
@@ -14,9 +16,11 @@ import org.springframework.stereotype.Service;
 public class GpsService {
 
     private final RutaRepository rutaRepository;
+    private final CamionRepository camionRepository;
 
-    public GpsService(RutaRepository rutaRepository) {
+    public GpsService(RutaRepository rutaRepository, CamionRepository camionRepository) {
         this.rutaRepository = rutaRepository;
+        this.camionRepository = camionRepository;
     }
 
     public SeguimientoRutaResponseDTO registrarReporte(ReporteGpsRequestDTO request) {
@@ -24,8 +28,8 @@ public class GpsService {
         validarReporte(reporte);
 
         RutaReparto ruta = request.getRutaId() != null
-                ? buscarRuta(request.getRutaId())
-                : buscarRutaActivaPorDispositivo(reporte.getIdentificadorDispositivo());
+            ? buscarRuta(request.getRutaId())
+            : buscarRutaActivaPorDispositivo(reporte.getIdentificadorDispositivo());
 
         validarDispositivo(ruta, reporte);
 
@@ -34,29 +38,40 @@ public class GpsService {
         }
 
         ruta.getSeguimientoRuta().registrarReporte(reporte);
-        rutaRepository.guardar(ruta);
+        rutaRepository.save(ruta);
 
-        return SeguimientoRutaResponseDTO.desde(ruta);
+        Camion camion = ruta.getCamionId() != null ? buscarCamion(ruta.getCamionId()) : null;
+        return SeguimientoRutaResponseDTO.desde(ruta, camion);
     }
 
-    public SeguimientoRutaResponseDTO obtenerSeguimiento(Long rutaId) {
-        return SeguimientoRutaResponseDTO.desde(buscarRuta(rutaId));
+    public SeguimientoRutaResponseDTO obtenerSeguimiento(String rutaId) {
+        RutaReparto ruta = buscarRuta(rutaId);
+        Camion camion = ruta.getCamionId() != null ? buscarCamion(ruta.getCamionId()) : null;
+        return SeguimientoRutaResponseDTO.desde(ruta, camion);
     }
 
-    private RutaReparto buscarRuta(Long rutaId) {
-        return rutaRepository.buscarPorId(rutaId)
-                .orElseThrow(() -> new IllegalArgumentException("Ruta no encontrada: " + rutaId));
+    private RutaReparto buscarRuta(String rutaId) {
+        return rutaRepository.findById(rutaId)
+            .orElseThrow(() -> new IllegalArgumentException("Ruta no encontrada: " + rutaId));
+    }
+
+    private Camion buscarCamion(String camionId) {
+        return camionRepository.findById(camionId)
+            .orElseThrow(() -> new IllegalArgumentException("Camion no encontrado: " + camionId));
     }
 
     private RutaReparto buscarRutaActivaPorDispositivo(String identificadorDispositivo) {
-        return rutaRepository.listarTodos().stream()
-                .filter(ruta -> ruta.getEstado() == EstadoRuta.INICIADA)
-                .filter(ruta -> ruta.getCamion() != null)
-                .filter(ruta -> ruta.getCamion().getDispositivoGPS() != null)
-                .filter(ruta -> identificadorDispositivo.equals(ruta.getCamion().getDispositivoGPS().getIdentificador()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "No se encontro una ruta iniciada para el dispositivo GPS: " + identificadorDispositivo));
+        return rutaRepository.findAll().stream()
+            .filter(ruta -> ruta.getEstado() == EstadoRuta.INICIADA)
+            .filter(ruta -> ruta.getCamionId() != null)
+            .filter(ruta -> {
+                Camion camion = buscarCamion(ruta.getCamionId());
+                return camion.getDispositivoGPS() != null
+                    && identificadorDispositivo.equals(camion.getDispositivoGPS().getIdentificador());
+            })
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException(
+                "No se encontro una ruta iniciada para el dispositivo GPS: " + identificadorDispositivo));
     }
 
     private void validarReporte(ReporteUbicacion reporte) {
@@ -74,11 +89,12 @@ public class GpsService {
     }
 
     private void validarDispositivo(RutaReparto ruta, ReporteUbicacion reporte) {
-        if (ruta.getCamion() == null || ruta.getCamion().getDispositivoGPS() == null) {
-            return;
-        }
+        if (ruta.getCamionId() == null) return;
 
-        DispositivoGPS dispositivo = ruta.getCamion().getDispositivoGPS();
+        Camion camion = buscarCamion(ruta.getCamionId());
+        if (camion.getDispositivoGPS() == null) return;
+
+        DispositivoGPS dispositivo = camion.getDispositivoGPS();
 
         if (!dispositivo.estaActivo()) {
             throw new IllegalArgumentException("El dispositivo GPS del camion no esta activo");

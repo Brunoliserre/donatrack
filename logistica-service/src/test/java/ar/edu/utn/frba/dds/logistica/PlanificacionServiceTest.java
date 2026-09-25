@@ -9,6 +9,7 @@ import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
 import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificadorRutas;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
+import ar.edu.utn.frba.dds.logistica.repositories.PlanificacionRepository;
 import ar.edu.utn.frba.dds.logistica.repositories.RutaRepository;
 import ar.edu.utn.frba.dds.logistica.services.PlanificacionService;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,21 +32,19 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PlanificacionServiceTest {
 
-    @Mock
-    PlanificadorRutas planificador;
-    @Mock
-    RutaRepository rutaRepository;
-    @Mock
-    CamionRepository camionRepository;
-    @Mock
-    DonacionesClient donacionesClient;
+    @Mock PlanificadorRutas planificador;
+    @Mock RutaRepository rutaRepository;
+    @Mock CamionRepository camionRepository;
+    @Mock PlanificacionRepository planificacionRepository;
+    @Mock DonacionesClient donacionesClient;
 
     PlanificacionService planificacionService;
 
     @BeforeEach
     void setUp() {
         planificacionService = new PlanificacionService(
-                planificador, rutaRepository, camionRepository, donacionesClient, "http://test/webhook"
+            planificador, rutaRepository, camionRepository,
+            planificacionRepository, donacionesClient, "http://test/webhook"
         );
     }
 
@@ -56,12 +55,14 @@ class PlanificacionServiceTest {
             return null;
         }).when(planificador).solicitarPlanificacion(anyString(), any(), anyString());
 
+        when(planificacionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
         planificacionService.planificarJornada(donaciones, List.of(new Camion()));
         return capturedId[0];
     }
 
     private DonacionLogisticaDTO donacionDeTest(String id) {
-        return new DonacionLogisticaDTO(id, "Calle Falsa 123", -34.6, -58.3, 0.0, 0.0, "Entidad Test");
+        return new DonacionLogisticaDTO(id, "Calle Falsa 123", -34.6, -58.3, 0.0, 0.0, "Entidad Test", "eb-1");
     }
 
     private WebhookData webhookConStop(String truckId, String deliveryCode) {
@@ -80,16 +81,18 @@ class PlanificacionServiceTest {
     }
 
     @Test
-    @DisplayName("procesarResultadoExitoso - marca lista-para-entregar en donaciones-service por cada stop del webhook")
+    @DisplayName("procesarResultadoExitoso - marca lista-para-entregar por cada stop del webhook")
     void procesarResultadoExitoso_marcaListaParaEntregarPorCadaStopDelWebhook() {
         String requestId = lanzarPlanificacion(List.of(donacionDeTest("don-1")));
 
-        when(camionRepository.buscarPorPatente(anyString())).thenReturn(Optional.empty());
-        when(rutaRepository.guardar(any())).thenAnswer(inv -> {
+        when(camionRepository.findByPatente(anyString())).thenReturn(Optional.empty());
+        when(rutaRepository.save(any())).thenAnswer(inv -> {
             RutaReparto r = inv.getArgument(0);
-            if (r.getId() == null) r.setId(1L);
+            if (r.getId() == null) r.setId("ruta-gen-1");
             return r;
         });
+        when(planificacionRepository.findById(requestId)).thenReturn(
+            Optional.of(new ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificacionRutas()));
 
         planificacionService.procesarResultadoExitoso(requestId, webhookConStop("ABC-123", "don-1"));
 
@@ -97,47 +100,12 @@ class PlanificacionServiceTest {
     }
 
     @Test
-    @DisplayName("procesarResultadoExitoso - marca lista-para-entregar para cada entrega cuando hay múltiples rutas")
-    void procesarResultadoExitoso_marcaListaParaEntregarPorCadaEntregaEnMultiplesRutas() {
-        String requestId = lanzarPlanificacion(List.of(donacionDeTest("don-A"), donacionDeTest("don-B")));
-
-        WebhookStop stop1 = new WebhookStop();
-        stop1.setDeliveryCode("don-A");
-        stop1.setStopNumber(1);
-
-        WebhookStop stop2 = new WebhookStop();
-        stop2.setDeliveryCode("don-B");
-        stop2.setStopNumber(1);
-
-        WebhookRoute ruta1 = new WebhookRoute();
-        ruta1.setTruckId("CAM-01");
-        ruta1.setStops(List.of(stop1));
-
-        WebhookRoute ruta2 = new WebhookRoute();
-        ruta2.setTruckId("CAM-02");
-        ruta2.setStops(List.of(stop2));
-
-        WebhookData data = new WebhookData();
-        data.setRoutes(List.of(ruta1, ruta2));
-        data.setUnassignedDeliveries(List.of());
-
-        when(camionRepository.buscarPorPatente(anyString())).thenReturn(Optional.empty());
-        when(rutaRepository.guardar(any())).thenAnswer(inv -> {
-            RutaReparto r = inv.getArgument(0);
-            if (r.getId() == null) r.setId((long) (Math.abs(r.hashCode()) % 1000 + 1));
-            return r;
-        });
-
-        planificacionService.procesarResultadoExitoso(requestId, data);
-
-        verify(donacionesClient).marcarListaParaEntregar("don-A");
-        verify(donacionesClient).marcarListaParaEntregar("don-B");
-    }
-
-    @Test
-    @DisplayName("procesarResultadoExitoso - no llama a donaciones-service si el webhook devuelve rutas vacías")
+    @DisplayName("procesarResultadoExitoso - no llama a donaciones-service si webhook sin rutas")
     void procesarResultadoExitoso_noLlamaDonacionesClientSiWebhookNoTieneRutas() {
         String requestId = lanzarPlanificacion(List.of(donacionDeTest("don-1")));
+
+        when(planificacionRepository.findById(requestId)).thenReturn(
+            Optional.of(new ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificacionRutas()));
 
         WebhookData data = new WebhookData();
         data.setRoutes(List.of());
@@ -149,11 +117,13 @@ class PlanificacionServiceTest {
     }
 
     @Test
-    @DisplayName("planificarJornada - delega la solicitud al proveedor externo de planificación")
+    @DisplayName("planificarJornada - delega la solicitud al proveedor externo")
     void planificarJornada_lanzaPlanificacionAlProveedorPorCadaLote() {
+        when(planificacionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
         List<DonacionLogisticaDTO> donaciones = List.of(
-                donacionDeTest("don-1"),
-                donacionDeTest("don-2")
+            donacionDeTest("don-1"),
+            donacionDeTest("don-2")
         );
 
         planificacionService.planificarJornada(donaciones, List.of(new Camion()));

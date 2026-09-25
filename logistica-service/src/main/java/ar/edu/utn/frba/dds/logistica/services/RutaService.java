@@ -6,6 +6,7 @@ import ar.edu.utn.frba.dds.logistica.integraciones.NotificacionesClient;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.repositories.RutaRepository;
+import ar.edu.utn.frba.dds.logistica.models.entities.entregas.EstadoEntrega;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -26,34 +27,34 @@ public class RutaService {
     }
 
     public RutaReparto crear(RutaReparto ruta) {
-        return rutaRepository.guardar(ruta);
+        return rutaRepository.save(ruta);
     }
 
     public List<RutaReparto> listarTodas() {
-        return rutaRepository.listarTodos();
+        return rutaRepository.findAll();
     }
 
-    public RutaReparto buscarPorId(Long id) {
-        return rutaRepository.buscarPorId(id)
+    public RutaReparto buscarPorId(String id) {
+        return rutaRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Ruta no encontrada: " + id));
     }
 
-    public RutaReparto actualizar(Long id, RutaReparto datos) {
+    public RutaReparto actualizar(String id, RutaReparto datos) {
         buscarPorId(id);
         datos.setId(id);
-        return rutaRepository.guardar(datos);
+        return rutaRepository.save(datos);
     }
 
-    public void eliminar(Long id) {
+    public void eliminar(String id) {
         buscarPorId(id);
-        rutaRepository.eliminar(id);
+        rutaRepository.deleteById(id);
     }
 
-    public RutaReparto iniciarRuta(Long id, String identificadorChofer) {
+    public RutaReparto iniciarRuta(String id, String identificadorChofer) {
         RutaReparto ruta = buscarPorId(id);
         ruta.iniciarPorChofer(identificadorChofer);
-        ruta.obtenerEntregas().forEach(entrega -> entrega.marcarEnTraslado(ruta.getCamion()));
-        RutaReparto guardada = rutaRepository.guardar(ruta);
+        ruta.obtenerEntregas().forEach(entrega -> entrega.marcarEnTraslado(ruta.getCamionId()));
+        RutaReparto guardada = rutaRepository.save(ruta);
 
         guardada.obtenerEntregas().forEach(entrega -> {
             donacionesClient.marcarEnTraslado(entrega.getCodigoEntrega());
@@ -63,11 +64,11 @@ public class RutaService {
         return guardada;
     }
 
-    public Entrega confirmarRecepcion(Long entregaId) {
+    public Entrega confirmarRecepcion(String entregaId) {
         RutaReparto ruta = buscarRutaPorEntrega(entregaId);
-        Entrega entrega = buscarEntrega(entregaId);
-        entrega.confirmarRecepcion(ruta.getCamion());
-        rutaRepository.guardar(ruta);
+        Entrega entrega = buscarEntregaEnRuta(ruta, entregaId);
+        entrega.confirmarRecepcion(ruta.getCamionId());
+        rutaRepository.save(ruta);
 
         donacionesClient.confirmarEntrega(entrega.getCodigoEntrega());
 
@@ -77,11 +78,11 @@ public class RutaService {
         return entrega;
     }
 
-    public Entrega informarNoRecibida(Long entregaId, String motivo) {
+    public Entrega informarNoRecibida(String entregaId, String motivo) {
         RutaReparto ruta = buscarRutaPorEntrega(entregaId);
-        Entrega entrega = buscarEntrega(entregaId);
+        Entrega entrega = buscarEntregaEnRuta(ruta, entregaId);
         entrega.informarNoRecibida(motivo);
-        rutaRepository.guardar(ruta);
+        rutaRepository.save(ruta);
 
         donacionesClient.reportarEntregaFallida(entrega.getCodigoEntrega(), motivo);
         notificarEntregaFallidaParaEntrega(entrega, motivo);
@@ -89,11 +90,11 @@ public class RutaService {
         return entrega;
     }
 
-    public Entrega registrarNoSatisfactoria(Long entregaId, String motivo) {
+    public Entrega registrarNoSatisfactoria(String entregaId, String motivo) {
         RutaReparto ruta = buscarRutaPorEntrega(entregaId);
-        Entrega entrega = buscarEntrega(entregaId);
+        Entrega entrega = buscarEntregaEnRuta(ruta, entregaId);
         entrega.registrarNoSatisfactoria(motivo);
-        rutaRepository.guardar(ruta);
+        rutaRepository.save(ruta);
 
         donacionesClient.reportarEntregaFallida(entrega.getCodigoEntrega(), motivo);
         notificarEntregaFallidaParaEntrega(entrega, motivo);
@@ -101,11 +102,11 @@ public class RutaService {
         return entrega;
     }
 
-    public Entrega volverAPendiente(Long entregaId) {
+    public Entrega volverAPendiente(String entregaId) {
         RutaReparto ruta = buscarRutaPorEntrega(entregaId);
-        Entrega entrega = buscarEntrega(entregaId);
+        Entrega entrega = buscarEntregaEnRuta(ruta, entregaId);
         entrega.volverAPendiente();
-        rutaRepository.guardar(ruta);
+        rutaRepository.save(ruta);
         return entrega;
     }
 
@@ -127,13 +128,39 @@ public class RutaService {
         notificacionesClient.notificarEntregaFallida(info.primerDetalle(), info.primerTipo(), motivo);
     }
 
-    private RutaReparto buscarRutaPorEntrega(Long entregaId) {
-        return rutaRepository.buscarRutaPorEntregaId(entregaId)
-                .orElseThrow(() -> new IllegalArgumentException("No se encontro ruta para la entrega: " + entregaId));
+    private RutaReparto buscarRutaPorEntrega(String entregaId) {
+        return rutaRepository.findAll().stream()
+            .filter(r -> r.buscarEntrega(entregaId).isPresent())
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("No se encontro ruta para la entrega: " + entregaId));
     }
 
-    private Entrega buscarEntrega(Long entregaId) {
-        return rutaRepository.buscarEntregaPorId(entregaId)
-                .orElseThrow(() -> new IllegalArgumentException("Entrega no encontrada: " + entregaId));
+    private Entrega buscarEntregaEnRuta(RutaReparto ruta, String entregaId) {
+        return ruta.buscarEntrega(entregaId)
+            .orElseThrow(() -> new IllegalArgumentException("Entrega no encontrada: " + entregaId));
+    }
+
+    public List<Entrega> listarEntregasParaRevisionAdmin() {
+        return rutaRepository.findAll().stream()
+            .flatMap(ruta -> ruta.obtenerEntregas().stream())
+            .filter(e -> e.getEstado() == EstadoEntrega.NO_RECIBIDA
+                || e.getEstado() == EstadoEntrega.NO_SATISFACTORIA)
+            .toList();
+    }
+
+    public Entrega revisarYReplanificar(String entregaId, String dictamenAdmin) {
+        RutaReparto ruta = buscarRutaPorEntrega(entregaId);
+        Entrega entrega = buscarEntregaEnRuta(ruta, entregaId);
+
+        if (entrega.getEstado() != EstadoEntrega.NO_RECIBIDA
+            && entrega.getEstado() != EstadoEntrega.NO_SATISFACTORIA) {
+            throw new IllegalStateException("La entrega " + entregaId + " no se encuentra en estado de revisión.");
+        }
+
+        String motivoPrevio = entrega.getMotivoDeIncidencia() != null ? entrega.getMotivoDeIncidencia() : "";
+        entrega.setMotivoDeIncidencia(motivoPrevio + " [Revisión Admin: " + dictamenAdmin + "]");
+        entrega.volverAPendiente();
+        rutaRepository.save(ruta);
+        return entrega;
     }
 }

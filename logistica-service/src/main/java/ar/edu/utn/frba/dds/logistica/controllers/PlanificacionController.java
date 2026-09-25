@@ -54,34 +54,14 @@ public class PlanificacionController {
         return new PlanificacionEstadoResponseDTO(requestId, planificacionService.estadoDe(requestId));
     }
 
-    @PostMapping("/callback")
-    public ResponseEntity<Void> recibirCallback(
-            @RequestBody String rawBody,
-            @RequestHeader("X-Signature") String signature) {
-
-        if (!webhookService.verificarFirma(rawBody, signature)) {
-            return ResponseEntity.status(401).build();
-        }
-
-        WebhookPayload payload = webhookService.parsearPayload(rawBody);
-
-        if ("routing.completed".equals(payload.getEventType())) {
-            planificacionService.procesarResultadoExitoso(payload.getRequestId(), payload.getData());
-        } else if ("routing.failed".equals(payload.getEventType())) {
-            planificacionService.procesarResultadoFallido(payload.getRequestId(), payload.getError());
-        }
-
-        return ResponseEntity.ok().build();
-    }
-
     private List<Camion> obtenerCamiones(PlanificacionRequestDTO request) {
         if (request.getCamionesIds() == null || request.getCamionesIds().isEmpty()) {
-            return camionRepository.listarTodos();
+            return camionRepository.findAll();
         }
 
         return request.getCamionesIds().stream()
-                .map(id -> camionRepository.buscarPorId(id)
-                        .orElseThrow(() -> new IllegalArgumentException("Camion no encontrado: " + id)))
-                .collect(Collectors.toList());
+            .map(id -> camionRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Camion no encontrado: " + id)))
+            .collect(Collectors.toList());
     }
 }
