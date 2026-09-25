@@ -3,12 +3,32 @@ package ar.edu.utn.frba.dds.donaciones.models.entities.bienes;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import java.time.LocalDate;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "Bienes")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "tipo_bien")
 public abstract class Bien {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "bien_id")
+    private Long id;
 
     private String descripcion;
     private String foto;
+
+    // cascade PERSIST/MERGE por el mismo motivo que en Subcategoria: la API recibe
+    // subcategoria/unidadMedida embebidas en el JSON, no por id. Pendiente de revisar.
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinColumn(name = "subcategoria_id")
     private Subcategoria subcategoria;
+
     private int cantidad;
+
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinColumn(name = "unidad_medida_id")
     private UnidadMedida unidadMedida;
 
     protected Bien() {}
@@ -62,5 +82,7 @@ public abstract class Bien {
     public Boolean estaUsado() {
         return null;
     }
+
+    public Long getId() { return id; }
 
 }

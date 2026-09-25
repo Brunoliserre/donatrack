@@ -1,6 +1,10 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.necesidades;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
 
+@Entity
+@DiscriminatorValue("EXTRAORDINARIA")
 public class NecesidadExtraordinaria extends Necesidad {
 
     public NecesidadExtraordinaria() {}

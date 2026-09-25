@@ -4,26 +4,79 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
 import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.EntidadBeneficiaria;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.time.LocalDate;
 import java.util.*;
 
+@Entity
+@Table(name = "Donaciones")
 public class Donacion {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "donacion_id")
     private Long id;
+
+    @ManyToOne
+    @JoinColumn(name = "donante_id")
     private Donante donante;
+
+    // Unidireccional: Bien no tiene un campo Java de vuelta a Donacion, pero la
+    // tabla Bienes tiene la FK donacion_id (se completa cuando CargaDonacion.segmentarDonaciones()
+    // reparte los bienes entre las donaciones resultantes).
+    @OneToMany(cascade = CascadeType.ALL)
+    @JoinColumn(name = "donacion_id")
     private List<Bien> bienes = new ArrayList<>();
+
+    @Column(name = "fecha_asignacion")
     private LocalDate fechaDeAsignacion;
+
+    // El objeto EstadoDonacion (patron State) es puro comportamiento y nunca se persiste.
+    // Lo unico que va a la base es el enum estadoActualTipo; al leer la fila, @PostLoad
+    // reconstruye el objeto correcto a partir de ese enum.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado_actual")
+    private EstadosDonacion estadoActualTipo;
+
+    @Transient
     private EstadoDonacion estadoActual;
+
+    @OneToMany(mappedBy = "donacion", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CambioEstado> historialEstados = new ArrayList<>();
+
+    @OneToOne(mappedBy = "donacion", cascade = CascadeType.ALL)
     private AsignacionDonacion asignacion;
+
+    @Column(name = "es_perecedera")
     private boolean esPerecedera;
 
-    public Donacion() {}
+    protected Donacion() {}
 
     public Donacion(List<Bien> bienes){
         this.bienes = bienes;
         this.estadoActual = new EstadoEnDeposito();
+        this.estadoActualTipo = this.estadoActual.getTipo();
         this.fechaDeAsignacion = null;
         this.esPerecedera = getPrimerBien().esPerecedero();
+    }
+
+    @PostLoad
+    private void reconstruirEstado() {
+        this.estadoActual = EstadoDonacionFactory.crear(this.estadoActualTipo);
     }
 
     public void asignar(LocalDate fechaDeAsignacion){
@@ -82,9 +135,11 @@ public class Donacion {
     //Metodos llamados por los estados para modificar el objeto
     void setEstadoActual(EstadoDonacion estado) {
         this.estadoActual = estado;
+        this.estadoActualTipo = estado.getTipo();
     }
 
     void agregarCambioEstado(CambioEstado cambio) {
+        cambio.setDonacion(this);
         this.historialEstados.add(cambio);
     }
 

@@ -5,9 +5,11 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CargaDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadosDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
+import ar.edu.utn.frba.dds.donaciones.repositories.CargaDonacionRepository;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonanteRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -16,21 +18,27 @@ public class DonacionService {
 
     private final DonacionRepository donacionRepository;
     private final DonanteRepository donanteRepository;
+    private final CargaDonacionRepository cargaDonacionRepository;
     private final NotificacionesClient notificacionesClient;
 
     public DonacionService(DonacionRepository donacionRepository, DonanteRepository donanteRepository,
+                           CargaDonacionRepository cargaDonacionRepository,
                            NotificacionesClient notificacionesClient) {
         this.donacionRepository = donacionRepository;
         this.donanteRepository = donanteRepository;
+        this.cargaDonacionRepository = cargaDonacionRepository;
         this.notificacionesClient = notificacionesClient;
     }
 
+    @Transactional
     public List<Donacion> procesarCarga(Long donanteId, CargaDonacion carga) {
         Donante donante = donanteRepository.buscarPorId(donanteId)
                 .orElseThrow(() -> new IllegalArgumentException("Donante no encontrado: " + donanteId));
         carga.setDonante(donante);
         donante.registrarActividad();
         donanteRepository.guardar(donante);
+        // Se persiste la carga primero para que cada Bien quede con su carga_donacion_id.
+        cargaDonacionRepository.guardar(carga);
         List<Donacion> donaciones = carga.segmentarDonaciones();
         donaciones.forEach(d -> d.setDonante(donante));
         donaciones.forEach(donacionRepository::guardar);

@@ -5,6 +5,8 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.MedioContacto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoContacto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDocumento;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoJuridico;
+import ar.edu.utn.frba.dds.donaciones.repositories.DonanteRepository;
+import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
 import java.io.FileReader;
@@ -12,19 +14,17 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+@Component
 public class ImportadorDonantesCSV {
 
-    private List<Donante> donantes;
+    private final DonanteRepository donanteRepository;
 
-    public ImportadorDonantesCSV(List<Donante> donantesExistentes) {
-        this.donantes = donantesExistentes;
+    public ImportadorDonantesCSV(DonanteRepository donanteRepository) {
+        this.donanteRepository = donanteRepository;
     }
 
-    public ImportadorDonantesCSV() {
-        this.donantes = new ArrayList<>();
-    }
-
-    public void importar(String rutaArchivo) {
+    public List<Donante> importar(String rutaArchivo) {
+        List<Donante> procesados = new ArrayList<>();
         try (BufferedReader reader = new BufferedReader(new FileReader(rutaArchivo))) {
             String linea;
             boolean primeraLinea = true;
@@ -33,16 +33,18 @@ public class ImportadorDonantesCSV {
                     primeraLinea = false;
                     continue;
                 }
-                procesarLinea(linea);
+                Donante procesado = procesarLinea(linea);
+                if (procesado != null) procesados.add(procesado);
             }
         } catch (IOException e) {
             throw new RuntimeException("Error al leer el archivo CSV: " + rutaArchivo, e);
         }
+        return procesados;
     }
 
-    private void procesarLinea(String linea) {
+    private Donante procesarLinea(String linea) {
         String[] campos = linea.split(",");
-        if (campos.length < 5) return;
+        if (campos.length < 5) return null;
 
         String tipoPersona = campos[0].trim();
         String tipoDoc = campos[1].trim();
@@ -51,23 +53,18 @@ public class ImportadorDonantesCSV {
         String email = campos[4].trim();
         String telefono = campos.length > 5 ? campos[5].trim() : "";
 
-        Donante existente = buscarPorEmail(email);
+        // Busqueda real contra la base (no en memoria), necesario para archivos de 10.000+ filas.
+        Donante existente = donanteRepository.buscarPorEmail(email).orElse(null);
 
         if (existente != null) {
             actualizar(existente, nombre, telefono);
+            return donanteRepository.guardar(existente);
         } else {
             Donante nuevo = crear(tipoPersona, tipoDoc, documento, nombre, email, telefono);
-            donantes.add(nuevo);
+            Donante guardado = donanteRepository.guardar(nuevo);
             simularEnvioCredenciales(email);
+            return guardado;
         }
-    }
-
-    private Donante buscarPorEmail(String email) {
-        return donantes.stream()
-            .filter(d -> d.getMediosContactos().stream()
-                .anyMatch(m -> m.getTipo() == TipoContacto.EMAIL && m.getDetalle().equals(email)))
-            .findFirst()
-            .orElse(null);
     }
 
     private void actualizar(Donante donante, String nombre, String telefono) {
@@ -93,7 +90,6 @@ public class ImportadorDonantesCSV {
         }
 
         MedioContacto medioEmail = new MedioContacto(TipoContacto.EMAIL, email);
-        donante.agregarMedioContacto(medioEmail);
         donante.agregarMedioContactoPredeterminado(medioEmail);
 
         if (!telefono.isEmpty()) {
@@ -113,9 +109,5 @@ public class ImportadorDonantesCSV {
 
     private void simularEnvioCredenciales(String email) {
         System.out.println("[CREDENCIALES] Enviando credenciales a: " + email);
-    }
-
-    public List<Donante> getDonantes() {
-        return donantes;
     }
 }

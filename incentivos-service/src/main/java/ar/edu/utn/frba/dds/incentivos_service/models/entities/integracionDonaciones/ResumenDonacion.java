@@ -1,13 +1,41 @@
 package ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
 import java.time.LocalDate;
 
+@Entity
+@Table(name = "Resumenes_Donacion")
 public class ResumenDonacion {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "resumen_donacion_id")
+    private Long id;
+
     private LocalDate fecha;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado_donacion")
     private EstadoDonacion estadoDonacion;
+
+    @Column(name = "cantidad_bienes")
     private int cantidadBienes;
+
+    @Column(name = "categoria_donada")
     private String categoriaDonada;
+
+    @Column(name = "nombre_entidad_beneficiaria_destinataria")
     private String nombreEntidadBeneficiariaDestinataria;
+
+    protected ResumenDonacion() {}
 
     public ResumenDonacion(LocalDate fecha, EstadoDonacion estadoDonacion, int cantidadBienes, String categoriaDonada, String nombreEntidadBeneficiariaDestinataria){
         this.fecha = fecha;
@@ -36,4 +64,5 @@ public class ResumenDonacion {
     public int getCantidadBienes() { return cantidadBienes; }
     public LocalDate getFecha() { return fecha; }
     public String getNombreEntidadBeneficiariaDestinataria() { return nombreEntidadBeneficiariaDestinataria; }
+    public Long getId() { return id; }
 }

@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.dds.donaciones;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Administrador;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CargaDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadosDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.BienUsable;
@@ -10,41 +11,85 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDocumento;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDonante;
-import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.EntidadBeneficiaria;
-import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.NecesidadExtraordinaria;
 import ar.edu.utn.frba.dds.donaciones.repositories.*;
 import ar.edu.utn.frba.dds.donaciones.services.AdministradorService;
 import ar.edu.utn.frba.dds.donaciones.services.DonacionService;
+import ar.edu.utn.frba.dds.donaciones.services.ImportadorDonantesCSV;
 import ar.edu.utn.frba.dds.donaciones.services.NotificacionesClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+/**
+ * Los repositorios ahora son interfaces de Spring Data JPA (no clases instanciables
+ * con "new"), asi que se mockean con fakes respaldados por un Map en memoria -
+ * misma logica que tenian las clases en memoria que reemplazaron.
+ */
 public class AdministradorServiceTest {
 
     private AdministradorService service;
     private AdministradorRepository administradorRepo;
     private DonanteRepository donanteRepo;
     private DonacionRepository donacionRepo;
-    private EntidadBeneficiariaRepository entidadRepo;
-    private NecesidadRepository necesidadRepo;
     private Subcategoria subcategoriaRopa;
 
     @BeforeEach
     void setUp() {
-        administradorRepo = new AdministradorRepository();
-        donanteRepo = new DonanteRepository();
-        donacionRepo = new DonacionRepository();
-        entidadRepo = new EntidadBeneficiariaRepository();
-        necesidadRepo = new NecesidadRepository();
-        NotificacionesClient notificacionesClient = new NotificacionesClient("http://localhost:8082");
+        Map<Long, Administrador> administradores = new HashMap<>();
+        AtomicLong administradorCounter = new AtomicLong();
+        administradorRepo = mock(AdministradorRepository.class);
+        when(administradorRepo.guardar(any())).thenAnswer(inv -> {
+            Administrador a = inv.getArgument(0);
+            if (a.getId() == null) a.setId(administradorCounter.incrementAndGet());
+            administradores.put(a.getId(), a);
+            return a;
+        });
+        when(administradorRepo.buscarPorId(anyLong())).thenAnswer(inv -> java.util.Optional.ofNullable(administradores.get((Long) inv.getArgument(0))));
+        when(administradorRepo.listarTodos()).thenAnswer(inv -> List.copyOf(administradores.values()));
+        org.mockito.Mockito.doAnswer(inv -> administradores.remove((Long) inv.getArgument(0))).when(administradorRepo).eliminar(anyLong());
 
-        DonacionService donacionService = new DonacionService(donacionRepo, donanteRepo, notificacionesClient);
-        service = new AdministradorService(administradorRepo, donanteRepo, donacionService);
+        Map<Long, Donante> donantes = new HashMap<>();
+        AtomicLong donanteCounter = new AtomicLong();
+        donanteRepo = mock(DonanteRepository.class);
+        when(donanteRepo.guardar(any())).thenAnswer(inv -> {
+            Donante d = inv.getArgument(0);
+            if (d.getId() == null) d.setId(donanteCounter.incrementAndGet());
+            donantes.put(d.getId(), d);
+            return d;
+        });
+        when(donanteRepo.buscarPorId(anyLong())).thenAnswer(inv -> java.util.Optional.ofNullable(donantes.get((Long) inv.getArgument(0))));
+        when(donanteRepo.listarTodos()).thenAnswer(inv -> List.copyOf(donantes.values()));
+
+        Map<Long, Donacion> donaciones = new HashMap<>();
+        AtomicLong donacionCounter = new AtomicLong();
+        donacionRepo = mock(DonacionRepository.class);
+        when(donacionRepo.guardar(any())).thenAnswer(inv -> {
+            Donacion d = inv.getArgument(0);
+            if (d.getId() == null) d.setId(donacionCounter.incrementAndGet());
+            donaciones.put(d.getId(), d);
+            return d;
+        });
+        when(donacionRepo.buscarPorId(anyLong())).thenAnswer(inv -> java.util.Optional.ofNullable(donaciones.get((Long) inv.getArgument(0))));
+        when(donacionRepo.listarTodas()).thenAnswer(inv -> List.copyOf(donaciones.values()));
+
+        CargaDonacionRepository cargaDonacionRepo = mock(CargaDonacionRepository.class);
+        when(cargaDonacionRepo.guardar(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        NotificacionesClient notificacionesClient = new NotificacionesClient("http://localhost:8082");
+        ImportadorDonantesCSV importadorDonantesCSV = mock(ImportadorDonantesCSV.class);
+
+        DonacionService donacionService = new DonacionService(donacionRepo, donanteRepo, cargaDonacionRepo, notificacionesClient);
+        service = new AdministradorService(administradorRepo, donanteRepo, donacionService, importadorDonantesCSV);
 
         Categoria vestimenta = new Categoria("Vestimenta", true);
         subcategoriaRopa = new Subcategoria("Ropa", vestimenta, false);
@@ -124,11 +169,10 @@ public class AdministradorServiceTest {
         Donante donante = new Donante("Juan", 12345678L, TipoDocumento.DNI, TipoDonante.HUMANO);
         donanteRepo.guardar(donante);
 
-        ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CargaDonacion carga =
-            new ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CargaDonacion(
-                "test",
-                List.of(new BienUsable("Campera", "foto", subcategoriaRopa, 3, new UnidadMedida("unidad"), false))
-            );
+        CargaDonacion carga = new CargaDonacion(
+            "test",
+            List.of(new BienUsable("Campera", "foto", subcategoriaRopa, 3, new UnidadMedida("unidad"), false))
+        );
 
         List<Donacion> resultado = service.registrarCargaDonacion(donante.getId(), carga);
         assertFalse(resultado.isEmpty());

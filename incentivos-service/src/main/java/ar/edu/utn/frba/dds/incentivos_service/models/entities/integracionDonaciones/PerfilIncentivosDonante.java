@@ -5,22 +5,67 @@ import ar.edu.utn.frba.dds.incentivos_service.models.entities.insignias.Insignia
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.ResumenDonacion;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.misiones.Mision;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.misiones.ProgresoMision;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.*;
 
+@Entity
+@Table(name = "Perfiles_Incentivos_Donante")
 public class PerfilIncentivosDonante {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "perfil_incentivos_donante_id")
+    private Long id;
+
+    // Referencia logica al Donante del donaciones-service (otro esquema/base). No hay
+    // FK real entre servicios, se guarda el id nada mas para poder buscar el perfil.
+    @Column(name = "donante_id", unique = true)
+    private Long donanteId;
+
+    @Column(name = "nombre_usuario")
     private String nombreUsuario;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "categoria_actual")
     private CategoriaDonante categoriaActual;
+
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "perfil_incentivos_donante_id")
     private List<ProgresoMision> progresos;
+
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "perfil_incentivos_donante_id")
     private List<ResumenDonacion> historial;
+
+    @Embedded
     private MetricasDonante metricas;
+
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "perfil_incentivos_donante_id")
     private List<ActividadMensual> actividadesMensuales;
+
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "perfil_incentivos_donante_id")
     private List<InsigniaObtenida> insigniasObtenidas;
 
-    public PerfilIncentivosDonante(String nombreUsuario, List<ProgresoMision> progresos) {
+    protected PerfilIncentivosDonante() {}
+
+    public PerfilIncentivosDonante(Long donanteId, String nombreUsuario, List<ProgresoMision> progresos) {
+        this.donanteId = donanteId;
         this.nombreUsuario = nombreUsuario;
         this.categoriaActual = CategoriaDonante.COLABORADOR;
         this.progresos = progresos;
@@ -106,4 +151,8 @@ public class PerfilIncentivosDonante {
     public List<ProgresoMision> getProgresos() { return progresos; }
 
     public List<InsigniaObtenida> getInsigniasObtenidas() { return insigniasObtenidas; }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public Long getDonanteId() { return donanteId; }
 }
