@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Necesidades materiales — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <a href="necesidades.html" class="logo">Dona<span>Track</span></a>
+  <div class="app-user">
+    <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">🔔<span class="notif-dot">2</span></button>
+    <div class="avatar">CE</div>
+    <div class="user-meta"><div class="name">Comedor Escobar Sonrisas</div></div>
+    <a href="../index.html" class="btn btn-outline btn-sm">Cerrar sesión</a>
+  </div>
+</header>
+
+<div class="notif-panel" id="notifPanel">
+  <h3>Notificaciones</h3>
+  <div class="notif-item"><span class="dot"></span><div><p>Se te asignó una donación de 20 sillas escolares de Arcos Plateados S.A.</p><span class="time">14/04/2026 10:30</span></div></div>
+  <div class="notif-item"><span class="dot"></span><div><p>El camión CAM-042 está en camino con tu donación de fideos.</p><span class="time">16/04/2026 08:00</span></div></div>
+  <div class="notif-item"><span class="dot done">✅</span><div><p>Recepción confirmada: 30kg de arroz de Juan López.</p><span class="time">10/04/2026 15:20</span></div></div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="necesidades.html" class="sidebar-link active">Necesidades</a>
+    <a href="donaciones.html" class="sidebar-link">Donaciones asignadas</a>
+    <a href="seguimiento.html" class="sidebar-link">Seguimiento entrega</a>
+  </aside>
+
+  <main class="main">
+    <h1>Necesidades materiales</h1>
+
+    <div class="panel panel-pad" style="margin-bottom:32px;">
+      <h3 style="margin-bottom:20px;">Registrar nueva necesidad</h3>
+
+      <div class="role-tabs" style="max-width:320px;">
+        <button type="button" class="tab-btn active" data-group="tipo-nec">Extraordinaria</button>
+        <button type="button" class="tab-btn" data-group="tipo-nec">Recurrente</button>
+      </div>
+
+      <form onsubmit="event.preventDefault();" novalidate>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="subcat">Subcategoría</label>
+            <select id="subcat"><option>Seleccionar</option><option>Sillas</option><option>Fideos secos</option><option>Camperas</option></select>
+          </div>
+          <div class="form-field">
+            <label for="cant">Cantidad objetivo</label>
+            <input id="cant" type="number" placeholder="30">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="desc">Descripción</label>
+          <input id="desc" type="text" placeholder="Breve descripción de la necesidad">
+        </div>
+        <button type="submit" class="btn btn-primary">Registrar necesidad</button>
+      </form>
+    </div>
+
+    <h3 style="margin-bottom:16px;">Necesidades registradas</h3>
+    <div class="card-grid-2">
+      <div class="need-card">
+        <span class="badge badge-amber">Extraordinaria</span>
+        <h3>Sillas</h3>
+        <p>Reponer sillas tras inundación</p>
+        <div class="progress-track"><div class="progress-fill" style="width:40%;"></div></div>
+        <p style="font-size:0.82rem; color:var(--ink-500);">12 / 30 recibidos</p>
+        <span class="badge badge-amber" style="margin-top:10px; display:inline-block;">Parcial</span>
+      </div>
+      <div class="need-card">
+        <span class="badge badge-lilac">Recurrente</span>
+        <h3>Fideos secos</h3>
+        <p>Consumo semanal del comedor</p>
+        <span class="badge badge-lilac" style="margin-bottom:8px; display:inline-block;">Semanal</span>
+        <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
+        <p style="font-size:0.82rem; color:var(--ink-500);">100 / 100 recibidos</p>
+        <span class="badge badge-green" style="margin-top:10px; display:inline-block;">Satisfecha</span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/notif.js"></script>
+<script>
+  document.querySelectorAll('.role-tabs').forEach(group => {
+    const buttons = group.querySelectorAll('.tab-btn');
+    buttons.forEach(btn => btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }));
+  });
+</script>
+</body>
+</html>

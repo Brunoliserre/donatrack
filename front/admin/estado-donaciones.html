@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estado de donaciones — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <a href="estado-donaciones.html" class="logo">Dona<span>Track</span></a>
+  <div class="app-user">
+    <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">🔔<span class="notif-dot">1</span></button>
+    <div class="avatar amber">AD</div>
+    <div class="user-meta"><div class="name">Admin</div><div class="role">Administrador/a</div></div>
+    <a href="../index.html" class="btn btn-outline btn-sm">Cerrar sesión</a>
+  </div>
+</header>
+
+<div class="notif-panel" id="notifPanel">
+  <h3>Notificaciones</h3>
+  <div class="notif-item"><span class="dot"></span><div><p>Hay 2 donaciones pendientes de asignación hace más de 48hs.</p><span class="time">17/04/2026 09:00</span></div></div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="registrar-donante.html" class="sidebar-link">Registrar donante y donación</a>
+    <a href="estado-donaciones.html" class="sidebar-link active">Estado donaciones</a>
+    <a href="asignar-beneficiaria.html" class="sidebar-link">Asignar beneficiaria</a>
+    <a href="camiones.html" class="sidebar-link">Camiones</a>
+    <a href="ranking.html" class="sidebar-link">Ranking donantes</a>
+    <a href="importar-csv.html" class="sidebar-link">Importar CSV</a>
+  </aside>
+
+  <main class="main">
+    <h1>Estado de donaciones</h1>
+
+    <div class="panel">
+      <table>
+        <thead>
+          <tr><th>Descripción</th><th>Subcategoría</th><th>Donante</th><th>Estado</th><th>Fecha</th><th>Acción</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>50 tetra-packs de tomate</td><td>Conservas</td><td>Ana Pérez</td>
+            <td><span class="badge badge-amber">Pendiente</span></td><td>16/04/2026</td>
+            <td><button class="btn btn-danger btn-sm">Marcar vencida</button></td>
+          </tr>
+          <tr>
+            <td>30 pantalones</td><td>Pantalones</td><td>Juan López</td>
+            <td><span class="badge badge-amber">Pendiente</span></td><td>17/04/2026</td>
+            <td><button class="btn btn-danger btn-sm">Marcar vencida</button></td>
+          </tr>
+          <tr>
+            <td>10 camperas usadas</td><td>Camperas</td><td>Arcos Plateados S.A.</td>
+            <td><span class="badge badge-red">Vencida</span></td><td>01/03/2026</td>
+            <td class="muted">—</td>
+          </tr>
+          <tr>
+            <td>6 sillas de oficina</td><td>Sillas</td><td>Ana Pérez</td>
+            <td><span class="badge badge-lilac">Asignada</span></td><td>10/04/2026</td>
+            <td class="muted">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script src="../js/notif.js"></script>
+</body>
+</html>

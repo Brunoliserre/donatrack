@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administrar camiones — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <a href="estado-donaciones.html" class="logo">Dona<span>Track</span></a>
+  <div class="app-user">
+    <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">🔔<span class="notif-dot">1</span></button>
+    <div class="avatar amber">AD</div>
+    <div class="user-meta"><div class="name">Admin</div><div class="role">Administrador/a</div></div>
+    <a href="../index.html" class="btn btn-outline btn-sm">Cerrar sesión</a>
+  </div>
+</header>
+
+<div class="notif-panel" id="notifPanel">
+  <h3>Notificaciones</h3>
+  <div class="notif-item"><span class="dot"></span><div><p>Hay 2 donaciones pendientes de asignación hace más de 48hs.</p><span class="time">17/04/2026 09:00</span></div></div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="registrar-donante.html" class="sidebar-link">Registrar donante y donación</a>
+    <a href="estado-donaciones.html" class="sidebar-link">Estado donaciones</a>
+    <a href="asignar-beneficiaria.html" class="sidebar-link">Asignar beneficiaria</a>
+    <a href="camiones.html" class="sidebar-link active">Camiones</a>
+    <a href="ranking.html" class="sidebar-link">Ranking donantes</a>
+    <a href="importar-csv.html" class="sidebar-link">Importar CSV</a>
+  </aside>
+
+  <main class="main">
+    <h1>Administrar camiones</h1>
+
+    <div class="panel" style="margin-bottom:20px;">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Patente</th><th>Capacidad</th><th>Estado</th><th>Acción</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>CAM-042</td><td>AB 123 CD</td><td>2000 kg</td>
+            <td><span class="badge badge-green">Disponible</span></td>
+            <td><select class="filter-select"><option>Disponible</option><option>En entrega</option><option>Mantenimiento</option></select></td>
+          </tr>
+          <tr>
+            <td>CAM-015</td><td>EF 456 GH</td><td>3500 kg</td>
+            <td><span class="badge badge-lilac">En entrega</span></td>
+            <td><select class="filter-select"><option selected>En entrega</option><option>Disponible</option><option>Mantenimiento</option></select></td>
+          </tr>
+          <tr>
+            <td>CAM-078</td><td>IJ 789 KL</td><td>1500 kg</td>
+            <td><span class="badge badge-amber">Mantenimiento</span></td>
+            <td><select class="filter-select"><option selected>Mantenimiento</option><option>Disponible</option><option>En entrega</option></select></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <button class="btn btn-primary">+ Agregar camión</button>
+  </main>
+</div>
+
+<script src="../js/notif.js"></script>
+</body>
+</html>

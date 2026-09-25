@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ranking mensual de donantes — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <a href="estado-donaciones.html" class="logo">Dona<span>Track</span></a>
+  <div class="app-user">
+    <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">🔔<span class="notif-dot">1</span></button>
+    <div class="avatar amber">AD</div>
+    <div class="user-meta"><div class="name">Admin</div><div class="role">Administrador/a</div></div>
+    <a href="../index.html" class="btn btn-outline btn-sm">Cerrar sesión</a>
+  </div>
+</header>
+
+<div class="notif-panel" id="notifPanel">
+  <h3>Notificaciones</h3>
+  <div class="notif-item"><span class="dot"></span><div><p>Hay 2 donaciones pendientes de asignación hace más de 48hs.</p><span class="time">17/04/2026 09:00</span></div></div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="registrar-donante.html" class="sidebar-link">Registrar donante y donación</a>
+    <a href="estado-donaciones.html" class="sidebar-link">Estado donaciones</a>
+    <a href="asignar-beneficiaria.html" class="sidebar-link">Asignar beneficiaria</a>
+    <a href="camiones.html" class="sidebar-link">Camiones</a>
+    <a href="ranking.html" class="sidebar-link active">Ranking donantes</a>
+    <a href="importar-csv.html" class="sidebar-link">Importar CSV</a>
+  </aside>
+
+  <main class="main">
+    <h1>Ranking mensual de donantes</h1>
+
+    <div class="filter-row">
+      <select class="filter-select"><option>Abril 2026</option><option>Marzo 2026</option><option>Febrero 2026</option></select>
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead>
+          <tr><th>Pos</th><th>Donante</th><th>Tipo</th><th>Donaciones</th><th>Total bienes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="rank-medal">🥇</span></td><td>Ana Pérez</td><td>Humana</td><td>25</td><td>342</td></tr>
+          <tr><td><span class="rank-medal">🥈</span></td><td>Arcos Plateados S.A.</td><td>Jurídica</td><td>18</td><td>520</td></tr>
+          <tr><td><span class="rank-medal">🥉</span></td><td>Juan López</td><td>Humana</td><td>14</td><td>95</td></tr>
+          <tr><td><span class="rank-num">4</span></td><td>Fundación Dar</td><td>Jurídica</td><td>12</td><td>280</td></tr>
+          <tr><td><span class="rank-num">5</span></td><td>María García</td><td>Humana</td><td>10</td><td>67</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script src="../js/notif.js"></script>
+</body>
+</html>
