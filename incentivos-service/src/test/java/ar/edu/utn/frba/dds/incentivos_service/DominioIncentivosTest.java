@@ -5,6 +5,7 @@ import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonacio
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.misiones.*;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.rankings.*;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Constructor;
@@ -24,6 +25,7 @@ class DominioIncentivosTest {
 	// ============================================================
 
 	@Test
+	@DisplayName("la mision Racha cuenta el mes actual y el anterior si son consecutivos")
 	void rachaCuentaMesesConsecutivos() {
 		Mision racha = new MisionRacha("racha", 3, 1, CategoriaDonante.COLABORADOR, null, null);
 
@@ -36,6 +38,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("la mision Racha se reinicia a 0 si hay un mes sin donar en el medio")
 	void rachaSePierdeConHueco() {
 		Mision racha = new MisionRacha("racha", 3, 1, CategoriaDonante.COLABORADOR, null, null);
 
@@ -48,6 +51,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("la mision Completitud cuenta la cantidad de categorias distintas donadas")
 	void completitudCuentaCategoriasDistintas() {
 		Mision completitud = new MisionCompletitud("completitud", 3, 1, CategoriaDonante.COLABORADOR, null, null);
 
@@ -61,6 +65,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("la mision Habil Donador toma la cantidad de bienes de la donacion mas grande")
 	void habilDonadorTomaMaximoDeBienes() {
 		Mision habil = new MisionHabilDonador("habil", 50, 1, CategoriaDonante.COLABORADOR, null, null);
 
@@ -74,6 +79,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("la mision Donaciones Exitosas cuenta solo las donaciones que llegaron a ENTREGADA")
 	void exitosasCuentaSoloEntregadas() {
 		Mision exitosas = new MisionDonacionesExitosas("exitosas", 5, 1, CategoriaDonante.COLABORADOR, null, null);
 
@@ -91,6 +97,7 @@ class DominioIncentivosTest {
 	// ============================================================
 
 	@Test
+	@DisplayName("actualizar el progreso guarda el avance y marca la mision completada al alcanzar el objetivo")
 	void actualizarGuardaProgresoYMarcaCompletada() {
 		Mision mision = new MisionDonacionesExitosas("m", 2, 1, CategoriaDonante.COLABORADOR, null, null);
 		ProgresoMision progreso = new ProgresoMision(mision, 0, true, false, null);
@@ -109,6 +116,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("desbloquear un progreso lo pasa de bloqueado a desbloqueado")
 	void desbloquearCambiaEstado() {
 		Mision mision = new MisionDonacionesExitosas("m", 2, 1, CategoriaDonante.COLABORADOR, null, null);
 		ProgresoMision progreso = new ProgresoMision(mision, 0, false, false, null);
@@ -119,6 +127,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("un progreso bloqueado no actualiza su avance aunque haya actividad nueva")
 	void bloqueadaNoActualiza() {
 		Mision mision = new MisionDonacionesExitosas("m", 2, 1, CategoriaDonante.COLABORADOR, null, null);
 		ProgresoMision progreso = new ProgresoMision(mision, 0, false, false, null);
@@ -131,6 +140,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("distanciaRestante es la resta entre el objetivo y el progreso actual")
 	void distanciaRestanteEsObjetivoMenosProgreso() {
 		Mision mision = new MisionDonacionesExitosas("m", 5, 1, CategoriaDonante.COLABORADOR, null, null);
 		ProgresoMision progreso = new ProgresoMision(mision, 2, true, false, null);
@@ -139,6 +149,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("reiniciar vuelve el progreso a 0 solo si la mision no esta completada")
 	void reiniciarRespetaCompletada() {
 		Mision m1 = new MisionDonacionesExitosas("m1", 5, 1, CategoriaDonante.COLABORADOR, null, null);
 		ProgresoMision p1 = new ProgresoMision(m1, 3, true, false, null);
@@ -153,6 +164,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("una mision ya completada no vuelve a actualizar su progreso")
 	void completadaNoSeActualiza() {
 		Mision mision = new MisionDonacionesExitosas("m", 1, 1, CategoriaDonante.COLABORADOR, null, null);
 		ProgresoMision progreso = new ProgresoMision(mision, 1, true, true, LocalDate.now());
@@ -169,6 +181,7 @@ class DominioIncentivosTest {
 	// ============================================================
 
 	@Test
+	@DisplayName("MetricasDonante suma el total de donaciones y no duplica organizaciones ayudadas repetidas")
 	void metricasSumanYNoDuplicanOrganizaciones() {
 		MetricasDonante metricas = new MetricasDonante();
 
@@ -188,6 +201,7 @@ class DominioIncentivosTest {
 	// ============================================================
 
 	@Test
+	@DisplayName("CategoriaDonante avanza de Colaborador a Sostenedor a Transformador y no pasa de ahi")
 	void categoriaAvanzaYSeDetiene() {
 		assertEquals(CategoriaDonante.SOSTENEDOR,    CategoriaDonante.COLABORADOR.siguiente());
 		assertEquals(CategoriaDonante.TRANSFORMADOR, CategoriaDonante.SOSTENEDOR.siguiente());
@@ -200,6 +214,7 @@ class DominioIncentivosTest {
 	// ============================================================
 
 	@Test
+	@DisplayName("completar una mision otorga la insignia asociada y dispara su publicacion")
 	void completarOtorgaYPublicaInsignia() {
 		PublicadorEspia espia = new PublicadorEspia();
 		Insignia insignia = new Insignia("Medalla", "Felicitaciones", "base.png", new GeneradorImagenFake(), espia);
@@ -219,6 +234,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("completar una mision desbloquea la siguiente mision de la cadena")
 	void completarDesbloqueaSiguiente() {
 		Insignia insignia = new Insignia("m", "t", "b", new GeneradorImagenFake(), new PublicadorEspia());
 
@@ -238,6 +254,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("completar todas las misiones de una categoria hace subir de categoria al donante")
 	void subeDeCategoria() {
 		Insignia insignia = new Insignia("m", "t", "b", new GeneradorImagenFake(), new PublicadorEspia());
 		Mision mision = new MisionDonacionesExitosas("unica de colaborador", 1, 1, CategoriaDonante.COLABORADOR, insignia, null);
@@ -253,6 +270,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("obtenerMisionActual elige la mision desbloqueada de menor orden secuencial")
 	void obtenerMisionActualPorOrden() {
 		Mision m1 = new MisionDonacionesExitosas("m1", 5, 1, CategoriaDonante.COLABORADOR, null, null);
 		Mision m2 = new MisionDonacionesExitosas("m2", 5, 2, CategoriaDonante.COLABORADOR, null, null);
@@ -271,6 +289,7 @@ class DominioIncentivosTest {
 	// ============================================================
 
 	@Test
+	@DisplayName("publicar una insignia usa el generador de imagen y el publicador configurados")
 	void publicarUsaColaboradores() {
 		PublicadorEspia espia = new PublicadorEspia();
 		Insignia insignia = new Insignia("Medalla", "Felicitaciones", "base.png", new GeneradorImagenFake(), espia);
@@ -285,6 +304,7 @@ class DominioIncentivosTest {
 	}
 
 	@Test
+	@DisplayName("una insignia obtenida arranca oculta y se puede mostrar u ocultar")
 	void insigniaObtenidaVisibilidad() {
 		Insignia insignia = new Insignia("m", "t", "b", new GeneradorImagenFake(), new PublicadorEspia());
 		InsigniaObtenida obtenida = new InsigniaObtenida(insignia);
@@ -303,6 +323,7 @@ class DominioIncentivosTest {
 	// ============================================================
 
 	@Test
+	@DisplayName("el ranking mensual ordena por misiones cumplidas, arma el top 3 y actualiza la posicion de cada donante")
 	void rankingOrdenaYArmaTop3() {
 		PerfilIncentivosDonante ana  = perfilConMisionesCumplidas("ana", 3);
 		PerfilIncentivosDonante beto = perfilConMisionesCumplidas("beto", 5);
@@ -330,6 +351,7 @@ class DominioIncentivosTest {
 	// ============================================================
 
 	@Test
+	@DisplayName("MetricasGlobales agrega el total de donaciones y las donaciones por periodo de todos los perfiles")
 	void globalesAgreganSistema() {
 		PerfilIncentivosDonante ana  = new PerfilIncentivosDonante(1L, "ana",  new ArrayList<>());
 		PerfilIncentivosDonante beto = new PerfilIncentivosDonante(2L, "beto", new ArrayList<>());

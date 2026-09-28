@@ -35,9 +35,6 @@ public class Donacion {
     @JoinColumn(name = "donante_id")
     private Donante donante;
 
-    // Unidireccional: Bien no tiene un campo Java de vuelta a Donacion, pero la
-    // tabla Bienes tiene la FK donacion_id (se completa cuando CargaDonacion.segmentarDonaciones()
-    // reparte los bienes entre las donaciones resultantes).
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "donacion_id")
     private List<Bien> bienes = new ArrayList<>();
@@ -45,9 +42,6 @@ public class Donacion {
     @Column(name = "fecha_asignacion")
     private LocalDate fechaDeAsignacion;
 
-    // El objeto EstadoDonacion (patron State) es puro comportamiento y nunca se persiste.
-    // Lo unico que va a la base es el enum estadoActualTipo; al leer la fila, @PostLoad
-    // reconstruye el objeto correcto a partir de ese enum.
     @Enumerated(EnumType.STRING)
     @Column(name = "estado_actual")
     private EstadosDonacion estadoActualTipo;

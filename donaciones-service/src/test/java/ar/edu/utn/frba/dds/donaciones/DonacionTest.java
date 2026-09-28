@@ -10,6 +10,7 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDocumento;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDonante;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -34,6 +35,7 @@ public class DonacionTest {
     // --- Constructor y estado inicial ---
 
     @Test
+    @DisplayName("una donacion nueva arranca en EN_DEPOSITO, sin fecha de asignacion y sin asignar")
     void donacionNuevaComienzaEnDeposito() {
         Donacion d = new Donacion(List.of(
             new BienUsable("Campera", "foto", subcategoriaRopa, 2, new UnidadMedida("unidad"), false)
@@ -44,6 +46,7 @@ public class DonacionTest {
     }
 
     @Test
+    @DisplayName("una donacion con bienes perecederos se marca como perecedera")
     void donacionConBienesPerecederosEsPerecedera() {
         Donacion d = new Donacion(List.of(
             new BienPerecedero("Arroz", "foto", subcategoriaAlimentos, 5, new UnidadMedida("kg"), LocalDate.now().plusDays(30))
@@ -52,6 +55,7 @@ public class DonacionTest {
     }
 
     @Test
+    @DisplayName("una donacion con bienes no perecederos no se marca como perecedera")
     void donacionConBienesNoPerecederosNoEsPerecedera() {
         Donacion d = new Donacion(List.of(
             new BienUsable("Campera", "foto", subcategoriaRopa, 2, new UnidadMedida("unidad"), false)
@@ -62,6 +66,7 @@ public class DonacionTest {
     // --- Asignacion ---
 
     @Test
+    @DisplayName("asignar una donacion le fija la fecha de asignacion y la marca como asignada")
     void asignarDonacionCambiaFechaYEstado() {
         Donacion d = new Donacion(List.of(
             new BienUsable("Campera", "foto", subcategoriaRopa, 2, new UnidadMedida("unidad"), false)
@@ -76,6 +81,7 @@ public class DonacionTest {
     // --- Metadatos del primer bien ---
 
     @Test
+    @DisplayName("la subcategoria de la donacion es la del primer bien del grupo")
     void subcategoriaEsDelPrimerBien() {
         Donacion d = new Donacion(List.of(
             new BienUsable("Campera", "foto", subcategoriaRopa, 2, new UnidadMedida("unidad"), false),
@@ -85,6 +91,7 @@ public class DonacionTest {
     }
 
     @Test
+    @DisplayName("la cantidad total es la suma de las cantidades de todos los bienes")
     void cantidadEsSumaDeTodosLosBienes() {
         Donacion d = new Donacion(List.of(
             new BienUsable("Campera", "foto", subcategoriaRopa, 2, new UnidadMedida("unidad"), false),
@@ -94,6 +101,7 @@ public class DonacionTest {
     }
 
     @Test
+    @DisplayName("tieneBienesUsados refleja el estado de uso del primer bien")
     void tieneBienesUsadosReflejaPrimerBien() {
         Donacion d = new Donacion(List.of(
             new BienUsable("Pantalon usado", "foto", subcategoriaRopa, 1, new UnidadMedida("unidad"), true),
@@ -108,6 +116,7 @@ public class DonacionTest {
     }
 
     @Test
+    @DisplayName("una donacion de una categoria usable requiere estado de uso")
     void requiereEstadoDeUsoParaCategoriaUsable() {
         Donacion d = new Donacion(List.of(
             new BienUsable("Campera", "foto", subcategoriaRopa, 2, new UnidadMedida("unidad"), false)
@@ -118,6 +127,7 @@ public class DonacionTest {
     // --- Donante ---
 
     @Test
+    @DisplayName("una donacion puede asociarse a un donante")
     void donacionPuedeTenerDonante() {
         Donacion d = new Donacion(List.of(
             new BienUsable("Campera", "foto", subcategoriaRopa, 2, new UnidadMedida("unidad"), false)
@@ -130,6 +140,7 @@ public class DonacionTest {
     // --- CargaDonacion segmenta correctamente ---
 
     @Test
+    @DisplayName("una carga con bienes de distintas subcategorias se segmenta en una donacion por subcategoria")
     void cargaDonacionSegmentaPorSubcategoria() {
         Categoria cat = new Categoria("Vestimenta", true);
         Subcategoria ropa = new Subcategoria("Ropa", cat, false);
@@ -145,6 +156,7 @@ public class DonacionTest {
     }
 
     @Test
+    @DisplayName("una carga con perecederos de distinta fecha de vencimiento se segmenta en una donacion por fecha")
     void cargaDonacionSegmentaPerecederosPorVencimiento() {
         Categoria cat = new Categoria("Comida", false);
         Subcategoria alimento = new Subcategoria("Alimentos", cat, true);
@@ -159,6 +171,7 @@ public class DonacionTest {
     }
 
     @Test
+    @DisplayName("una carga con bienes usables se segmenta separando usados de nuevos")
     void cargaDonacionSegmentaUsablesPorEstadoDeUso() {
         Categoria cat = new Categoria("Vestimenta", true);
         Subcategoria ropa = new Subcategoria("Ropa", cat, false);
@@ -175,6 +188,7 @@ public class DonacionTest {
     // --- Donante.donar() ---
 
     @Test
+    @DisplayName("Donante.donar() crea las donaciones y les asigna el donante correspondiente")
     void donanteDonarCreaDonaciones() {
         Donante donante = new Donante("Juan", 12345678L, TipoDocumento.DNI, TipoDonante.HUMANO);
         List<Donacion> donaciones = donante.donar(List.of(

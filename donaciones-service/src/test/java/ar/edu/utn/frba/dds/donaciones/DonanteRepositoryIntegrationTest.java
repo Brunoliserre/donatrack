@@ -5,6 +5,7 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.MedioContacto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoContacto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDocumento;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonanteRepository;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,12 +25,14 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SpringBootTest
 @Transactional
+@DisplayName("Persistencia de Donante contra MySQL real")
 class DonanteRepositoryIntegrationTest {
 
     @Autowired
     private DonanteRepository donanteRepository;
 
     @Test
+    @DisplayName("se guarda un donante con su medio de contacto en cascada y se recupera completo por id")
     void guardaYRecuperaUnDonanteConSuMedioDeContacto() {
         Donante donante = Donante.humano("Ana Perez", 12345678L, TipoDocumento.DNI,
                 LocalDate.of(1990, 1, 1), "Calle Falsa 123", "F");
@@ -46,6 +49,7 @@ class DonanteRepositoryIntegrationTest {
     }
 
     @Test
+    @DisplayName("buscarPorEmail encuentra al donante por su email y no encuentra uno inexistente")
     void buscaPorEmailUsandoLaQueryReal() {
         Donante donante = Donante.humano("Pepe Lopez", 87654321L, TipoDocumento.DNI,
                 LocalDate.of(1985, 5, 5), "Otra Calle 456", "M");

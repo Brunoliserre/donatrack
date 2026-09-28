@@ -19,8 +19,8 @@ public abstract class Bien {
     private String descripcion;
     private String foto;
 
-    // cascade PERSIST/MERGE por el mismo motivo que en Subcategoria: la API recibe
-    // subcategoria/unidadMedida embebidas en el JSON, no por id. Pendiente de revisar.
+    // TODO: El cascada siempre va a persistir la subcategoria que llegue, pq llega como objeto nuevo
+    // Debe llegar como id_subcategoria si es que existe (asi se mergea), y si no el objeto nuevo a si se persiste.
     @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @JoinColumn(name = "subcategoria_id")
     private Subcategoria subcategoria;

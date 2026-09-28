@@ -19,8 +19,9 @@ public class MisionHabilDonador extends Mision {
     }
     @Override
     public int calcularProgreso(List<ResumenDonacion> resumenes) {
-        boolean lograda = resumenes.stream()
-                .anyMatch(r -> r.getCantidadBienes() > this.getObjetivo());
-        return lograda ? 1 : 0;
+        return resumenes.stream()
+                .mapToInt(ResumenDonacion::getCantidadBienes)
+                .max()
+                .orElse(0);
     }
 }

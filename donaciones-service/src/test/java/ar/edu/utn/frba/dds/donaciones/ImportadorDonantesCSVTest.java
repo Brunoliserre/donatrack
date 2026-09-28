@@ -7,6 +7,7 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDocumento;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonanteRepository;
 import ar.edu.utn.frba.dds.donaciones.services.ImportadorDonantesCSV;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -55,11 +56,13 @@ public class ImportadorDonantesCSVTest {
     }
 
     @Test
+    @DisplayName("el CSV de prueba importa tres donantes sin duplicados")
     void importaTresDonantesSinRepetidos() {
         assertEquals(3, donantesImportados.size());
     }
 
     @Test
+    @DisplayName("si el email ya existe, se actualiza el donante en vez de crear uno nuevo")
     void actualizaDonanteExistente() {
         Donante anaExistente = Donante.humano("Ana Perez", 12345678, TipoDocumento.DNI, null, "Calle Falsa 123", "F");
         anaExistente.setId(1L);
@@ -75,6 +78,7 @@ public class ImportadorDonantesCSVTest {
     }
 
     @Test
+    @DisplayName("una fila con tipo JURIDICA crea un donante juridico")
     void creaDonanteJuridico() {
         Donante juridico = donantesImportados.stream()
             .filter(d -> d.getNombreRazonSocial().equals("Arcos Plateados S.A."))

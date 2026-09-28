@@ -31,10 +31,6 @@ public class Insignia {
     @Column(name = "fecha_publicacion")
     private LocalDate fechaPublicacion;
 
-    // GeneradorImagen/Publicador son estrategias sin estado propio (Strategy pattern):
-    // no se persisten, se reconstruyen siempre con la implementacion por defecto al
-    // leer la fila. Si en el futuro hay mas de una implementacion, esto necesita un
-    // discriminador (igual que el patron State en Donacion).
     @Transient
     private GeneradorImagen generadorImagen;
 

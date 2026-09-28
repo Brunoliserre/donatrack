@@ -17,6 +17,7 @@ import ar.edu.utn.frba.dds.donaciones.services.DonacionService;
 import ar.edu.utn.frba.dds.donaciones.services.ImportadorDonantesCSV;
 import ar.edu.utn.frba.dds.donaciones.services.NotificacionesClient;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -98,6 +99,7 @@ public class AdministradorServiceTest {
     // --- CRUD Administrador ---
 
     @Test
+    @DisplayName("registrar un administrador le asigna un id")
     void registraAdministradorConId() {
         Administrador admin = new Administrador("admin1");
         Administrador guardado = service.registrar(admin);
@@ -106,6 +108,7 @@ public class AdministradorServiceTest {
     }
 
     @Test
+    @DisplayName("se puede buscar un administrador por id")
     void buscaAdministradorPorId() {
         Administrador admin = service.registrar(new Administrador("admin1"));
         Administrador encontrado = service.buscarPorId(admin.getId());
@@ -113,6 +116,7 @@ public class AdministradorServiceTest {
     }
 
     @Test
+    @DisplayName("listarTodos devuelve todos los administradores registrados")
     void listaTodosLosAdministradores() {
         service.registrar(new Administrador("admin1"));
         service.registrar(new Administrador("admin2"));
@@ -120,6 +124,7 @@ public class AdministradorServiceTest {
     }
 
     @Test
+    @DisplayName("actualizar un administrador cambia su nombre de usuario")
     void actualizaAdministrador() {
         Administrador admin = service.registrar(new Administrador("admin1"));
         Administrador datos = new Administrador("admin_actualizado");
@@ -128,6 +133,7 @@ public class AdministradorServiceTest {
     }
 
     @Test
+    @DisplayName("eliminar un administrador hace que ya no se lo pueda encontrar")
     void eliminaAdministrador() {
         Administrador admin = service.registrar(new Administrador("admin1"));
         service.eliminar(admin.getId());
@@ -135,6 +141,7 @@ public class AdministradorServiceTest {
     }
 
     @Test
+    @DisplayName("buscar un administrador inexistente lanza una excepcion")
     void buscarAdministradorInexistenteLanzaExcepcion() {
         assertThrows(IllegalArgumentException.class, () -> service.buscarPorId(999L));
     }
@@ -142,6 +149,7 @@ public class AdministradorServiceTest {
     // --- Operaciones de administrador ---
 
     @Test
+    @DisplayName("registrar un donante desde el administrador lo persiste en el repositorio")
     void registrarDonanteLoAgregaAlRepo() {
         Donante donante = new Donante("Juan", 12345678L, TipoDocumento.DNI, TipoDonante.HUMANO);
         service.registrarDonante(donante);
@@ -150,6 +158,7 @@ public class AdministradorServiceTest {
     }
 
     @Test
+    @DisplayName("el administrador puede marcar una donacion como vencida")
     void marcarDonacionVencidaCambiaEstado() {
         Donante donante = new Donante("Juan", 12345678L, TipoDocumento.DNI, TipoDonante.HUMANO);
         donanteRepo.guardar(donante);
@@ -165,6 +174,7 @@ public class AdministradorServiceTest {
     }
 
     @Test
+    @DisplayName("el administrador puede registrar una carga de donacion para un donante")
     void cargaDonacionViaAdministrador() {
         Donante donante = new Donante("Juan", 12345678L, TipoDocumento.DNI, TipoDonante.HUMANO);
         donanteRepo.guardar(donante);
