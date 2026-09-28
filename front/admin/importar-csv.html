@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Importar donantes (CSV) — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <a href="estado-donaciones.html" class="logo">Dona<span>Track</span></a>
+  <div class="app-user">
+    <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">🔔<span class="notif-dot">1</span></button>
+    <div class="avatar amber">AD</div>
+    <div class="user-meta"><div class="name">Admin</div><div class="role">Administrador/a</div></div>
+    <a href="../index.html" class="btn btn-outline btn-sm">Cerrar sesión</a>
+  </div>
+</header>
+
+<div class="notif-panel" id="notifPanel">
+  <h3>Notificaciones</h3>
+  <div class="notif-item"><span class="dot"></span><div><p>Hay 2 donaciones pendientes de asignación hace más de 48hs.</p><span class="time">17/04/2026 09:00</span></div></div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="registrar-donante.html" class="sidebar-link">Registrar donante y donación</a>
+    <a href="estado-donaciones.html" class="sidebar-link">Estado donaciones</a>
+    <a href="asignar-beneficiaria.html" class="sidebar-link">Asignar beneficiaria</a>
+    <a href="camiones.html" class="sidebar-link">Camiones</a>
+    <a href="ranking.html" class="sidebar-link">Ranking donantes</a>
+    <a href="importar-csv.html" class="sidebar-link active">Importar CSV</a>
+  </aside>
+
+  <main class="main">
+    <h1>Importar donantes (CSV)</h1>
+
+    <div class="panel panel-pad">
+      <h3 style="margin-bottom:12px;">Subir archivo</h3>
+      <p style="margin-bottom:22px;">El archivo debe tener el formato: TipoPersona, TipoDoc, Documento, Nombre/RazónSocial, Email, Teléfono. Si el email ya existe, se actualizan los datos. Caso contrario, se crea el usuario y se le envían credenciales.</p>
+
+      <label class="upload-box" for="csvfile" style="display:block; cursor:pointer;">
+        <div class="icon">📄</div>
+        <div>Arrastrá tu archivo CSV acá o hacé clic para seleccionar</div>
+        <div class="small">Soporta archivos de más de 10.000 filas</div>
+      </label>
+      <input id="csvfile" type="file" accept=".csv" style="display:none;">
+
+      <button type="button" class="btn btn-primary btn-block" style="margin-top:22px;">Importar archivo</button>
+    </div>
+  </main>
+</div>
+
+<script src="../js/notif.js"></script>
+</body>
+</html>

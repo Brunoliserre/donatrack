@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asignar entidad beneficiaria — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <a href="estado-donaciones.html" class="logo">Dona<span>Track</span></a>
+  <div class="app-user">
+    <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">🔔<span class="notif-dot">1</span></button>
+    <div class="avatar amber">AD</div>
+    <div class="user-meta"><div class="name">Admin</div><div class="role">Administrador/a</div></div>
+    <a href="../index.html" class="btn btn-outline btn-sm">Cerrar sesión</a>
+  </div>
+</header>
+
+<div class="notif-panel" id="notifPanel">
+  <h3>Notificaciones</h3>
+  <div class="notif-item"><span class="dot"></span><div><p>Hay 2 donaciones pendientes de asignación hace más de 48hs.</p><span class="time">17/04/2026 09:00</span></div></div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="registrar-donante.html" class="sidebar-link">Registrar donante y donación</a>
+    <a href="estado-donaciones.html" class="sidebar-link">Estado donaciones</a>
+    <a href="asignar-beneficiaria.html" class="sidebar-link active">Asignar beneficiaria</a>
+    <a href="camiones.html" class="sidebar-link">Camiones</a>
+    <a href="ranking.html" class="sidebar-link">Ranking donantes</a>
+    <a href="importar-csv.html" class="sidebar-link">Importar CSV</a>
+  </aside>
+
+  <main class="main">
+    <h1>Asignar entidad beneficiaria</h1>
+
+    <div class="panel panel-pad">
+      <h3 style="margin-bottom:16px;">Seleccionar donación pendiente</h3>
+      <div class="form-field" style="max-width:480px;">
+        <label for="donsel">Donación</label>
+        <select id="donsel">
+          <option>Seleccionar donación</option>
+          <option>50 tetra-packs de tomate — Ana Pérez</option>
+          <option>30 pantalones — Juan López</option>
+        </select>
+      </div>
+
+      <h3 style="margin:26px 0 6px;">Resultado del algoritmo de selección</h3>
+      <p style="margin-bottom:18px;">Entidades con necesidades compatibles, ordenadas por prioridad:</p>
+
+      <div class="entity-card" style="background:var(--green-100); border-color:var(--green-100); display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; padding:18px 22px;">
+        <div><h3 style="font-size:1rem;">1. Comedor Escobar Sonrisas</h3><p style="font-size:0.85rem;">Necesita: Fideos secos, Arroz, Conservas</p></div>
+        <button class="btn btn-primary btn-sm">Asignar</button>
+      </div>
+      <div class="entity-card" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; padding:18px 22px;">
+        <div><h3 style="font-size:1rem;">2. Escuela Rural N°10</h3><p style="font-size:0.85rem;">Necesita: Sillas, Mesas</p></div>
+        <button class="btn btn-primary btn-sm">Asignar</button>
+      </div>
+      <div class="entity-card" style="display:flex; align-items:center; justify-content:space-between; padding:18px 22px;">
+        <div><h3 style="font-size:1rem;">3. Hogar de Niños San Martín</h3><p style="font-size:0.85rem;">Necesita: Camperas, Pantalones, Remeras</p></div>
+        <button class="btn btn-primary btn-sm">Asignar</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/notif.js"></script>
+</body>
+</html>

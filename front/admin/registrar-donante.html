@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registrar donante y donación — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <a href="estado-donaciones.html" class="logo">Dona<span>Track</span></a>
+  <div class="app-user">
+    <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">🔔<span class="notif-dot">1</span></button>
+    <div class="avatar amber">AD</div>
+    <div class="user-meta"><div class="name">Admin</div><div class="role">Administrador/a</div></div>
+    <a href="../index.html" class="btn btn-outline btn-sm">Cerrar sesión</a>
+  </div>
+</header>
+
+<div class="notif-panel" id="notifPanel">
+  <h3>Notificaciones</h3>
+  <div class="notif-item"><span class="dot"></span><div><p>Hay 2 donaciones pendientes de asignación hace más de 48hs.</p><span class="time">17/04/2026 09:00</span></div></div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="registrar-donante.html" class="sidebar-link active">Registrar donante y donación</a>
+    <a href="estado-donaciones.html" class="sidebar-link">Estado donaciones</a>
+    <a href="asignar-beneficiaria.html" class="sidebar-link">Asignar beneficiaria</a>
+    <a href="camiones.html" class="sidebar-link">Camiones</a>
+    <a href="ranking.html" class="sidebar-link">Ranking donantes</a>
+    <a href="importar-csv.html" class="sidebar-link">Importar CSV</a>
+  </aside>
+
+  <main class="main">
+    <h1>Registrar donante y donación</h1>
+
+    <div class="panel panel-pad" style="margin-bottom:24px;">
+      <h3 style="margin-bottom:18px;">Datos del donante</h3>
+      <div class="role-tabs" style="max-width:340px;">
+        <button type="button" class="tab-btn active" data-group="tipo-persona">Persona humana</button>
+        <button type="button" class="tab-btn" data-group="tipo-persona">Persona jurídica</button>
+      </div>
+
+      <form onsubmit="event.preventDefault();" novalidate>
+        <div class="form-row" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="form-field">
+            <label for="nom">Nombre</label>
+            <input id="nom" type="text" placeholder="Ana">
+          </div>
+          <div class="form-field">
+            <label for="ape">Apellido</label>
+            <input id="ape" type="text" placeholder="Pérez">
+          </div>
+          <div class="form-field">
+            <label for="dni">DNI</label>
+            <input id="dni" type="text" placeholder="12345678">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="mail">Email</label>
+            <input id="mail" type="email" placeholder="ana@mail.com">
+          </div>
+          <div class="form-field">
+            <label for="tel">Teléfono</label>
+            <input id="tel" type="text" placeholder="+54 11 5555-5555">
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel panel-pad">
+      <h3 style="margin-bottom:18px;">Datos de la donación</h3>
+      <form onsubmit="event.preventDefault();" novalidate>
+        <div class="form-field">
+          <label for="descgen">Descripción general</label>
+          <input id="descgen" type="text" placeholder="Muebles de oficina usados por mudanza">
+        </div>
+
+        <p class="section-label">Bienes</p>
+        <div style="background:var(--bg); border:1px solid var(--border-soft); border-radius:var(--radius-s); padding:20px; margin-bottom:16px;">
+          <div class="form-row">
+            <div class="form-field">
+              <label for="bdesc">Descripción</label>
+              <input id="bdesc" type="text" placeholder="Sillas de oficina">
+            </div>
+            <div class="form-field">
+              <label for="bsub">Subcategoría</label>
+              <input id="bsub" type="text" placeholder="Sillas">
+            </div>
+          </div>
+          <div class="form-row" style="grid-template-columns: 1fr 1fr 1.4fr;">
+            <div class="form-field">
+              <label for="bcant">Cantidad</label>
+              <input id="bcant" type="number" placeholder="6">
+            </div>
+            <div class="form-field">
+              <label for="bestado">Estado</label>
+              <input id="bestado" type="text" placeholder="Usado">
+            </div>
+            <div class="form-field">
+              <label for="bfoto">Foto (opcional)</label>
+              <input id="bfoto" type="file">
+            </div>
+          </div>
+        </div>
+        <button type="button" class="dashed-btn">+ Agregar otro bien</button>
+
+        <button type="submit" class="btn btn-primary">Registrar donación</button>
+      </form>
+    </div>
+  </main>
+</div>
+
+<script src="../js/notif.js"></script>
+<script>
+  document.querySelectorAll('.role-tabs').forEach(group => {
+    const buttons = group.querySelectorAll('.tab-btn');
+    buttons.forEach(btn => btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }));
+  });
+</script>
+</body>
+</html>

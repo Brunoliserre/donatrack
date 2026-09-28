@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DonaTrack — Gestioná y trazá tus donaciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="logo">Dona<span>Track</span></a>
+  <nav class="topbar-nav">
+    <a class="nav-link" href="#donaciones-recientes">Donaciones entregadas</a>
+    <a class="nav-link" href="#mapa">Galería de fotos</a>
+    <a class="nav-link" href="#como-funciona">Sobre nosotros</a>
+  </nav>
+  <div class="topbar-actions">
+    <a href="auth/login.html" class="btn btn-outline">Iniciar sesión</a>
+    <a href="auth/registro.html" class="btn btn-primary">Registrarse</a>
+  </div>
+</header>
+
+<section class="hero">
+  <span class="eyebrow">🎓 Una iniciativa de UTN Solidaria</span>
+  <h1>Gestioná y trazá tus <em>donaciones</em></h1>
+  <p class="hero-sub">Conectamos personas donantes con entidades beneficiarias. Transparencia total desde la recepción hasta la entrega de cada bien.</p>
+  <div class="hero-actions">
+    <a href="auth/registro.html" class="btn btn-primary">Quiero donar</a>
+    <a href="auth/registro.html" class="btn btn-outline">Soy entidad beneficiaria</a>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card"><div class="num">1.240</div><div class="label">DONACIONES ENTREGADAS</div></div>
+    <div class="stat-card"><div class="num">87</div><div class="label">ENTIDADES BENEFICIADAS</div></div>
+    <div class="stat-card"><div class="num">2.350</div><div class="label">DONANTES ACTIVOS</div></div>
+    <div class="stat-card"><div class="num">15.800</div><div class="label">BIENES DISTRIBUIDOS</div></div>
+  </div>
+</section>
+
+<section class="section" id="donaciones-recientes">
+  <div class="section-head">
+    <h2>Donaciones del último mes</h2>
+    <p>Estas son algunas de las donaciones que ya llegaron a destino</p>
+  </div>
+  <div class="grid-4">
+    <div class="simple-card donation-card">
+      <div class="icon-wrap">🧴</div>
+      <span class="tag">ALIMENTOS</span>
+      <h3>100 paquetes de fideos</h3>
+      <p class="meta">Para: Comedor Escobar Sonrisas</p>
+      <p class="date">15/04/2026</p>
+    </div>
+    <div class="simple-card donation-card">
+      <div class="icon-wrap">🪑</div>
+      <span class="tag">MOBILIARIO</span>
+      <h3>30 sillas escolares</h3>
+      <p class="meta">Para: Escuela Rural N°10</p>
+      <p class="date">12/04/2026</p>
+    </div>
+    <div class="simple-card donation-card">
+      <div class="icon-wrap">🧥</div>
+      <span class="tag">VESTIMENTA</span>
+      <h3>50 camperas de abrigo</h3>
+      <p class="meta">Para: Hogar de Niños San Martín</p>
+      <p class="date">10/04/2026</p>
+    </div>
+    <div class="simple-card donation-card">
+      <div class="icon-wrap">🍚</div>
+      <span class="tag">ALIMENTOS</span>
+      <h3>30kg de arroz</h3>
+      <p class="meta">Para: Comedor Escobar Sonrisas</p>
+      <p class="date">10/04/2026</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="mapa">
+  <div class="section-head">
+    <h2>Mapa de donaciones entregadas</h2>
+    <p>Explorá las entregas realizadas en todo el país</p>
+  </div>
+  <div class="map-panel">
+    <span class="map-pin" style="top:36%; left:44%;"></span>
+    <span class="map-pin" style="top:28%; left:53%;"></span>
+    <span class="map-pin" style="top:44%; left:58%;"></span>
+    <span class="map-pin" style="top:58%; left:39%;"></span>
+    <span class="map-pin" style="top:64%; left:56%;"></span>
+    <div class="map-note">🗺️ Mapa interactivo — hacé clic en un marcador para ver detalles</div>
+  </div>
+</section>
+
+<section class="section" id="como-funciona">
+  <div class="section-head">
+    <h2>¿Cómo funciona?</h2>
+    <p>Tres pasos simples para hacer llegar tu donación</p>
+  </div>
+  <div class="grid-3">
+    <div class="simple-card step-card">
+      <div class="icon-wrap">📦</div>
+      <h3>Registrá tu donación</h3>
+      <p>Acercate al depósito con tus bienes. Un administrador los registrará en el sistema.</p>
+    </div>
+    <div class="simple-card step-card">
+      <div class="icon-wrap">🔍</div>
+      <h3>Seguimiento en tiempo real</h3>
+      <p>Seguí el estado de tu donación desde el depósito hasta la entidad beneficiaria.</p>
+    </div>
+    <div class="simple-card step-card">
+      <div class="icon-wrap">🤝</div>
+      <h3>Impacto transparente</h3>
+      <p>Recibí notificaciones cuando tu donación llegue a destino con fotos de confirmación.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="cta-banner">
+    <h2>Sumate a DonaTrack</h2>
+    <p>Registrate como donante o como entidad beneficiaria y empezá a generar impacto</p>
+    <div class="hero-actions">
+      <a href="auth/registro.html" class="btn btn-primary">Registrarme como donante</a>
+      <a href="auth/registro.html" class="btn btn-outline-invert">Registrarme como beneficiaria</a>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <a href="index.html" class="logo">Dona<span>Track</span></a>
+  <div class="footer-links">
+    <a href="#mapa">Galería de fotos</a>
+    <a href="#">Información legal</a>
+    <a href="#">Política de privacidad</a>
+    <a href="#">Contacto</a>
+  </div>
+  <span class="footer-note">© 2026 DonaTrack — UTN Solidaria</span>
+</footer>
+
+</body>
+</html>
