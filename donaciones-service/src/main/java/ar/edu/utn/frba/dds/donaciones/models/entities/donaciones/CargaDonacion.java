@@ -3,16 +3,44 @@ package ar.edu.utn.frba.dds.donaciones.models.entities.donaciones;
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.*;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.*;
 
+@Entity
+@Table(name = "Cargas_Donaciones")
 public class CargaDonacion {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "carga_donacion_id")
+    private Long id;
+
+    @Column(name = "descripcion_general")
     private String descripcion;
+
+    // Unidireccional: Bien no tiene un campo Java de vuelta a CargaDonacion,
+    // pero la tabla Bienes si tiene la FK carga_donacion_id (asi lo define el DER).
+    @OneToMany(cascade = CascadeType.ALL)
+    @JoinColumn(name = "carga_donacion_id")
     private List<Bien> bienes = new ArrayList<>();
+
+    @ManyToOne
+    @JoinColumn(name = "donante_id")
     private Donante donante;
+
+    protected CargaDonacion() {}
 
     public CargaDonacion(String descripcion, List<Bien> bienes){
         this.descripcion = descripcion;
@@ -77,4 +105,5 @@ public class CargaDonacion {
     public List<Bien> getBienes() { return bienes; }
     public Donante getDonante() { return donante; }
     public void setDonante(Donante donante) { this.donante = donante; }
+    public Long getId() { return id; }
 }

@@ -1,38 +1,12 @@
 package ar.edu.utn.frba.dds.donaciones.repositories;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
-import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.Query;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicLong;
 
-@Repository
-public class DonanteRepository {
+public interface DonanteRepository extends RepositorioBase<Donante, Long> {
 
-    private final Map<Long, Donante> store = new HashMap<>();
-    private final AtomicLong counter = new AtomicLong(1);
-
-    public Donante guardar(Donante donante) {
-        if (donante.getId() == null) {
-            donante.setId(counter.getAndIncrement());
-        }
-        store.put(donante.getId(), donante);
-        return donante;
-    }
-
-    public Optional<Donante> buscarPorId(Long id) {
-        return Optional.ofNullable(store.get(id));
-    }
-
-    public List<Donante> listarTodos() {
-        return new ArrayList<>(store.values());
-    }
-
-    public void eliminar(Long id) {
-        store.remove(id);
-    }
+    @Query("SELECT d FROM Donante d JOIN d.mediosContactos m WHERE m.tipo = 'EMAIL' AND m.detalle = :email")
+    Optional<Donante> buscarPorEmail(String email);
 }

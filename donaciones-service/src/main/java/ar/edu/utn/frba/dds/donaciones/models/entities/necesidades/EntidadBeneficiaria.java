@@ -1,17 +1,38 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.necesidades;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Representante;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 
+@Entity
+@Table(name = "Entidades_Beneficiarias")
 public class EntidadBeneficiaria {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "entidad_beneficiaria_id")
     private Long id;
+
+    @Column(name = "razon_social")
     private String razonSocial;
+
     private String direccion;
+
+    @OneToMany(mappedBy = "entidadBeneficiaria", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Representante> representantes = new ArrayList<>();
+
+    @OneToMany(mappedBy = "entidadBeneficiaria", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Necesidad> necesidades = new ArrayList<>();
 
     public EntidadBeneficiaria() {}
@@ -32,10 +53,12 @@ public class EntidadBeneficiaria {
     }
 
     public void agregarRepresentante(Representante representante) {
+        representante.setEntidadBeneficiaria(this);
         this.representantes.add(representante);
     }
 
     public void registrarNecesidad(Necesidad necesidad) {
+        necesidad.setEntidadBeneficiaria(this);
         this.necesidades.add(necesidad);
     }
 

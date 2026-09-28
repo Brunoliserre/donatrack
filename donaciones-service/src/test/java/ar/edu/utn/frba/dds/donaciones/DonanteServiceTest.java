@@ -69,7 +69,7 @@ class DonanteServiceTest {
     }
 
     @Test
-    @DisplayName("necesitaNotificacionInactividad - evalua correctamente el umbral de 20 dias")
+    @DisplayName("necesitaNotificacionInactividad distingue correctamente el umbral de 20 dias")
     void evaluaUmbralDe20DiasCorrectamente() {
         Donante d = new Donante("Test", 111, TipoDocumento.DNI, TipoDonante.HUMANO);
 
