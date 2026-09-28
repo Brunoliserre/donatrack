@@ -1,15 +1,9 @@
 package ar.edu.utn.frba.dds.logistica.controllers;
 
+import ar.edu.utn.frba.dds.logistica.dto.EntregaResponseDTO;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.services.RutaService;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
@@ -30,7 +24,7 @@ public class RutaController {
     }
 
     @GetMapping("/{id}")
-    public RutaReparto obtener(@PathVariable Long id) {
+    public RutaReparto obtener(@PathVariable String id) {
         return rutaService.buscarPorId(id);
     }
 
@@ -40,17 +34,27 @@ public class RutaController {
     }
 
     @PutMapping("/{id}")
-    public RutaReparto actualizar(@PathVariable Long id, @RequestBody RutaReparto ruta) {
+    public RutaReparto actualizar(@PathVariable String id, @RequestBody RutaReparto ruta) {
         return rutaService.actualizar(id, ruta);
     }
 
     @PostMapping("/{id}/iniciar")
-    public RutaReparto iniciar(@PathVariable Long id, @RequestBody Map<String, String> body) {
+    public RutaReparto iniciar(@PathVariable String id, @RequestBody Map<String, String> body) {
         return rutaService.iniciarRuta(id, body.get("identificadorChofer"));
     }
 
+    @PostMapping("/{rutaId}/entregas/{entregaId}/confirmar-recepcion")
+    public EntregaResponseDTO confirmarRecepcion(@PathVariable String rutaId, @PathVariable String entregaId) {
+        return EntregaResponseDTO.desde(rutaService.confirmarRecepcion(entregaId));
+    }
+
+    @PostMapping("/{rutaId}/entregas/{entregaId}/no-recibida")
+    public EntregaResponseDTO informarNoRecibida(@PathVariable String rutaId, @PathVariable String entregaId, @RequestBody Map<String, String> body) {
+        return EntregaResponseDTO.desde(rutaService.informarNoRecibida(entregaId, body.get("motivo")));
+    }
+
     @DeleteMapping("/{id}")
-    public void eliminar(@PathVariable Long id) {
+    public void eliminar(@PathVariable String id) {
         rutaService.eliminar(id);
     }
 }

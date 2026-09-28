@@ -1,10 +1,5 @@
 package ar.edu.utn.frba.dds.logistica.models.entities.entregas;
 
-import ar.edu.utn.frba.dds.logistica.models.entities.donaciones.Donacion;
-import ar.edu.utn.frba.dds.logistica.models.entities.entidades.EntidadBeneficiaria;
-import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -12,45 +7,46 @@ import java.util.List;
 
 public class Entrega {
 
-    private Long id;
+    private String id;
     private String codigoEntrega;
-    private Donacion donacion;
-    private EntidadBeneficiaria entidadBeneficiaria;
+    private String donacionId;
+    private String entidadBeneficiariaId;
+    private String entidadBeneficiariaNombre;
     private String direccionDestino;
     private EstadoEntrega estado;
-    private Camion camionResponsable;
+    private String camionResponsableId;
     private LocalDate fechaProgramada;
     private LocalDateTime fechaHoraEntrega;
     private String motivoDeIncidencia;
     private List<String> fotos = new ArrayList<>();
 
-    public void marcarEnTraslado(Camion camion) {
-        this.camionResponsable = camion;
+    public void marcarEnTraslado(String camionId) {
+        this.camionResponsableId = camionId;
         this.estado = EstadoEntrega.EN_TRASLADO;
     }
 
-    public void confirmarRecepcion(Camion camion) {
-        this.camionResponsable = camion;
+    public void confirmarRecepcion(String camionId) {
+        this.camionResponsableId = camionId;
         this.estado = EstadoEntrega.ENTREGADA;
         this.fechaHoraEntrega = LocalDateTime.now();
     }
 
     public void informarNoRecibida(String motivo) {
-        estado = EstadoEntrega.NO_RECIBIDA;
-        motivoDeIncidencia = motivo;
+        this.estado = EstadoEntrega.NO_RECIBIDA;
+        this.motivoDeIncidencia = motivo;
     }
 
     public void registrarNoSatisfactoria(String motivo) {
-        estado = EstadoEntrega.NO_SATISFACTORIA;
-        motivoDeIncidencia = motivo;
+        this.estado = EstadoEntrega.NO_SATISFACTORIA;
+        this.motivoDeIncidencia = motivo;
     }
 
     public void volverAPendiente() {
-        estado = EstadoEntrega.PENDIENTE;
+        this.estado = EstadoEntrega.PENDIENTE;
     }
 
     public String generarComprobante() {
-        return "ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega realizada el " + fechaHoraEntrega;
+        return "Entrega realizada el " + fechaHoraEntrega;
     }
 
     public void agregarFoto(String urlFoto) {
@@ -60,93 +56,40 @@ public class Entrega {
     public boolean tieneFotosCargadas() {
         return !fotos.isEmpty();
     }
-    public Long getId() {
-        return id;
-    }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
 
-    public String getCodigoEntrega() {
-        return codigoEntrega;
-    }
+    public String getCodigoEntrega() { return codigoEntrega; }
+    public void setCodigoEntrega(String codigoEntrega) { this.codigoEntrega = codigoEntrega; }
 
-    public void setCodigoEntrega(String codigoEntrega) {
-        this.codigoEntrega = codigoEntrega;
-    }
+    public EstadoEntrega getEstado() { return estado; }
+    public void setEstado(EstadoEntrega estado) { this.estado = estado; }
 
-    public EstadoEntrega getEstado() {
-        return estado;
-    }
+    public String getCamionResponsableId() { return camionResponsableId; }
+    public void setCamionResponsableId(String camionResponsableId) { this.camionResponsableId = camionResponsableId; }
 
-    public void setEstado(EstadoEntrega estado) {
-        this.estado = estado;
-    }
+    public LocalDate getFechaProgramada() { return fechaProgramada; }
+    public void setFechaProgramada(LocalDate fechaProgramada) { this.fechaProgramada = fechaProgramada; }
 
-    public Camion getCamionResponsable() {
-        return camionResponsable;
-    }
+    public LocalDateTime getFechaHoraEntrega() { return fechaHoraEntrega; }
+    public void setFechaHoraEntrega(LocalDateTime fechaHoraEntrega) { this.fechaHoraEntrega = fechaHoraEntrega; }
 
-    public void setCamionResponsable(Camion camionResponsable) {
-        this.camionResponsable = camionResponsable;
-    }
+    public String getMotivoDeIncidencia() { return motivoDeIncidencia; }
+    public void setMotivoDeIncidencia(String motivoDeIncidencia) { this.motivoDeIncidencia = motivoDeIncidencia; }
 
-    public LocalDate getFechaProgramada() {
-        return fechaProgramada;
-    }
+    public List<String> getFotos() { return fotos; }
+    public void setFotos(List<String> fotos) { this.fotos = fotos; }
 
-    public void setFechaProgramada(LocalDate fechaProgramada) {
-        this.fechaProgramada = fechaProgramada;
-    }
+    public String getDireccionDestino() { return direccionDestino; }
+    public void setDireccionDestino(String direccionDestino) { this.direccionDestino = direccionDestino; }
 
-    public LocalDateTime getFechaHoraEntrega() {
-        return fechaHoraEntrega;
-    }
+    public String getEntidadBeneficiariaId() { return entidadBeneficiariaId; }
+    public void setEntidadBeneficiariaId(String entidadBeneficiariaId) { this.entidadBeneficiariaId = entidadBeneficiariaId; }
 
-    public void setFechaHoraEntrega(LocalDateTime fechaHoraEntrega) {
-        this.fechaHoraEntrega = fechaHoraEntrega;
-    }
+    public String getEntidadBeneficiariaNombre() { return entidadBeneficiariaNombre; }
+    public void setEntidadBeneficiariaNombre(String entidadBeneficiariaNombre) { this.entidadBeneficiariaNombre = entidadBeneficiariaNombre; }
 
-    public String getMotivoDeIncidencia() {
-        return motivoDeIncidencia;
-    }
-
-    public void setMotivoDeIncidencia(String motivoDeIncidencia) {
-        this.motivoDeIncidencia = motivoDeIncidencia;
-    }
-
-    public List<String> getFotos() {
-        return fotos;
-    }
-
-    public void setFotos(List<String> fotos) {
-        this.fotos = fotos;
-    }
-
-    public String getDireccionDestino(){
-        return this.direccionDestino;
-    }
-
-    public void setDireccionDestino(String direccionDestino) {
-        this.direccionDestino = direccionDestino;
-    }
-
-    @JsonIgnore
-    public EntidadBeneficiaria getEntidadBeneficiaria(){
-        return this.entidadBeneficiaria;
-    }
-
-    public void setEntidadBeneficiaria(EntidadBeneficiaria entidadBeneficiaria) {
-        this.entidadBeneficiaria = entidadBeneficiaria;
-    }
-
-    public void setDonacion(Donacion donacion) {
-        this.donacion = donacion;
-    }
-
-    @JsonIgnore
-    public Donacion getDonacion() {
-        return donacion;
-    }
+    public String getDonacionId() { return donacionId; }
+    public void setDonacionId(String donacionId) { this.donacionId = donacionId; }
 }

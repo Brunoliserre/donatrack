@@ -1,23 +1,25 @@
 package ar.edu.utn.frba.dds.logistica.models.entities.planificacion;
 
-import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
-import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
-import ar.edu.utn.frba.dds.logistica.models.entities.donaciones.Donacion;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+@Document(collection = "planificaciones")
 public class PlanificacionRutas {
 
+    @Id
+    private String id;
     private LocalDate fechaOperativa;
     private EstadoPlanificacion estado;
 
-    private List<Donacion> donacionesAPlanificar = new ArrayList<>();
-    private List<Camion> camionesDisponibles = new ArrayList<>();
+    private List<String> donacionesAPlanificarIds = new ArrayList<>();
+    private List<String> camionesDisponiblesIds = new ArrayList<>();
     private List<LotePlanificacion> lotes = new ArrayList<>();
-    private List<RutaReparto> rutasGeneradas = new ArrayList<>();
-    private List<Donacion> donacionesSinAsignar = new ArrayList<>();
+    private List<String> rutasGeneradasIds = new ArrayList<>();
+    private List<String> donacionesSinAsignarIds = new ArrayList<>();
 
     public List<LotePlanificacion> generarLotes() {
         // TODO implementar
@@ -32,46 +34,35 @@ public class PlanificacionRutas {
         this.estado = EstadoPlanificacion.FALLIDA;
     }
 
-    public void registrarResultado(List<RutaReparto> rutas, List<Donacion> donacionesSinAsignar) {
-        this.rutasGeneradas = rutas;
-        this.donacionesSinAsignar = donacionesSinAsignar;
-
-        if (donacionesSinAsignar.isEmpty()) {
-            estado = EstadoPlanificacion.COMPLETADA;
-        } else {
-            estado = EstadoPlanificacion.PARCIAL;
-        }
-    }
-
-    /**
-     * Registra el resultado en función de la cantidad de donaciones que el
-     * proveedor no pudo asignar. Se usa cuando las donaciones se manejan como
-     * DTOs (desacopladas del dominio de Donaciones).
-     */
-    public void registrarResultado(List<RutaReparto> rutas, int cantidadSinAsignar) {
-        this.rutasGeneradas = rutas;
-        this.estado = cantidadSinAsignar == 0
-                ? EstadoPlanificacion.COMPLETADA
-                : EstadoPlanificacion.PARCIAL;
+    public void registrarResultado(List<String> rutaIds, List<String> sinAsignarIds) {
+        this.rutasGeneradasIds = rutaIds;
+        this.donacionesSinAsignarIds = sinAsignarIds;
+        this.estado = sinAsignarIds.isEmpty()
+            ? EstadoPlanificacion.COMPLETADA
+            : EstadoPlanificacion.PARCIAL;
     }
 
     public boolean requiereReplanificacion() {
-        return !donacionesSinAsignar.isEmpty();
+        return !donacionesSinAsignarIds.isEmpty();
     }
 
-    public LocalDate getFechaOperativa() {
-        return fechaOperativa;
-    }
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
 
-    public EstadoPlanificacion getEstado() {
-        return estado;
-    }
+    public LocalDate getFechaOperativa() { return fechaOperativa; }
+    public void setFechaOperativa(LocalDate fechaOperativa) { this.fechaOperativa = fechaOperativa; }
 
-    public List<RutaReparto> getRutasGeneradas() {
-        return rutasGeneradas;
-    }
+    public EstadoPlanificacion getEstado() { return estado; }
 
-    public List<Donacion> getDonacionesSinAsignar() {
-        return donacionesSinAsignar;
-    }
+    public List<String> getRutasGeneradasIds() { return rutasGeneradasIds; }
+
+    public List<String> getDonacionesSinAsignarIds() { return donacionesSinAsignarIds; }
+
+    public List<LotePlanificacion> getLotes() { return lotes; }
+
+    public List<String> getDonacionesAPlanificarIds() { return donacionesAPlanificarIds; }
+    public void setDonacionesAPlanificarIds(List<String> ids) { this.donacionesAPlanificarIds = ids; }
+
+    public List<String> getCamionesDisponiblesIds() { return camionesDisponiblesIds; }
+    public void setCamionesDisponiblesIds(List<String> ids) { this.camionesDisponiblesIds = ids; }
 }

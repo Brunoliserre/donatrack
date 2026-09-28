@@ -32,7 +32,7 @@ public class CamionController {
     }
 
     @GetMapping("/{id}")
-    public CamionResponseDTO obtener(@PathVariable Long id) {
+    public CamionResponseDTO obtener(@PathVariable String id) {
         return CamionResponseDTO.desde(camionService.buscarPorId(id));
     }
 
@@ -42,12 +42,12 @@ public class CamionController {
     }
 
     @PutMapping("/{id}")
-    public CamionResponseDTO actualizar(@PathVariable Long id, @RequestBody CamionRequestDTO request) {
+    public CamionResponseDTO actualizar(@PathVariable String id, @RequestBody CamionRequestDTO request) {
         return CamionResponseDTO.desde(camionService.actualizar(id, request.aCamion()));
     }
 
     @DeleteMapping("/{id}")
-    public void eliminar(@PathVariable Long id) {
+    public void eliminar(@PathVariable String id) {
         camionService.eliminar(id);
     }
 }

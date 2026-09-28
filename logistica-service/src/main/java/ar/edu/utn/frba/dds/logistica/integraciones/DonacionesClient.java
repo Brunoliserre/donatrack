@@ -96,7 +96,8 @@ public class DonacionesClient {
                 r.entidadBeneficiariaDestino != null ? r.entidadBeneficiariaDestino : "",
                 0.0, 0.0,
                 0.0, 0.0,
-                r.entidadBeneficiariaDestino != null ? r.entidadBeneficiariaDestino : ""
+                r.entidadBeneficiariaDestino != null ? r.entidadBeneficiariaDestino : "",
+                String.valueOf(r.id)
         );
     }
 

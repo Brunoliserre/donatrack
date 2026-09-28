@@ -3,7 +3,6 @@ package ar.edu.utn.frba.dds.logistica;
 import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient;
 import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient.InfoNotificacionDonacion;
 import ar.edu.utn.frba.dds.logistica.integraciones.NotificacionesClient;
-import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.EstadoEntrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.DestinoRuta;
@@ -21,6 +20,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -32,16 +33,12 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class RutaServiceTest {
 
-    @Mock
-    RutaRepository rutaRepository;
-    @Mock
-    DonacionesClient donacionesClient;
-    @Mock
-    NotificacionesClient notificacionesClient;
-    @InjectMocks
-    RutaService rutaService;
+    @Mock RutaRepository rutaRepository;
+    @Mock DonacionesClient donacionesClient;
+    @Mock NotificacionesClient notificacionesClient;
+    @InjectMocks RutaService rutaService;
 
-    private Entrega entregaConId(Long id, String codigoDonacion) {
+    private Entrega entregaConId(String id, String codigoDonacion) {
         Entrega e = new Entrega();
         e.setId(id);
         e.setCodigoEntrega(codigoDonacion);
@@ -49,11 +46,11 @@ class RutaServiceTest {
         return e;
     }
 
-    private RutaReparto rutaConEntregas(Long rutaId, Entrega... entregas) {
+    private RutaReparto rutaConEntregas(String rutaId, Entrega... entregas) {
         RutaReparto ruta = new RutaReparto();
         ruta.setId(rutaId);
         ruta.setEstado(EstadoRuta.PLANIFICADA);
-        ruta.setCamion(new Camion());
+        ruta.setCamionId("cam-1");
         for (Entrega e : entregas) {
             DestinoRuta destino = new DestinoRuta();
             destino.agregarEntrega(e);
@@ -72,64 +69,64 @@ class RutaServiceTest {
     // --- iniciarRuta ---
 
     @Test
-    @DisplayName("iniciarRuta - llama marcarEnTraslado en donaciones-service por cada entrega de la ruta")
+    @DisplayName("iniciarRuta - llama marcarEnTraslado en donaciones-service por cada entrega")
     void iniciarRuta_marcaEnTrasladoEnDonacionesServiceParaCadaEntrega() {
-        Entrega e1 = entregaConId(1L, "don-1");
-        Entrega e2 = entregaConId(2L, "don-2");
-        RutaReparto ruta = rutaConEntregas(10L, e1, e2);
+        Entrega e1 = entregaConId("e-1", "don-1");
+        Entrega e2 = entregaConId("e-2", "don-2");
+        RutaReparto ruta = rutaConEntregas("r-10", e1, e2);
 
-        when(rutaRepository.buscarPorId(10L)).thenReturn(Optional.of(ruta));
-        when(rutaRepository.guardar(ruta)).thenReturn(ruta);
+        when(rutaRepository.findById("r-10")).thenReturn(Optional.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
         when(donacionesClient.obtenerInfoNotificacion(anyString())).thenReturn(null);
 
-        rutaService.iniciarRuta(10L, "chofer-1");
+        rutaService.iniciarRuta("r-10", "chofer-1");
 
         verify(donacionesClient).marcarEnTraslado("don-1");
         verify(donacionesClient).marcarEnTraslado("don-2");
     }
 
     @Test
-    @DisplayName("iniciarRuta - envía notificación de inicio de ruta cuando el donante tiene medio de contacto")
+    @DisplayName("iniciarRuta - envía notificación cuando hay medio de contacto")
     void iniciarRuta_notificaInicioRutaCuandoHayMedioContacto() {
-        Entrega e1 = entregaConId(1L, "don-1");
-        RutaReparto ruta = rutaConEntregas(10L, e1);
+        Entrega e1 = entregaConId("e-1", "don-1");
+        RutaReparto ruta = rutaConEntregas("r-10", e1);
         InfoNotificacionDonacion info = infoConMedio(1L, "EMAIL", "donante@test.com");
 
-        when(rutaRepository.buscarPorId(10L)).thenReturn(Optional.of(ruta));
-        when(rutaRepository.guardar(ruta)).thenReturn(ruta);
+        when(rutaRepository.findById("r-10")).thenReturn(Optional.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
         when(donacionesClient.obtenerInfoNotificacion("don-1")).thenReturn(info);
 
-        rutaService.iniciarRuta(10L, "chofer-1");
+        rutaService.iniciarRuta("r-10", "chofer-1");
 
         verify(notificacionesClient).notificarInicioRuta("donante@test.com", "EMAIL");
     }
 
     @Test
-    @DisplayName("iniciarRuta - no envía notificación si donaciones-service no devuelve info de contacto")
+    @DisplayName("iniciarRuta - no notifica si info de contacto es null")
     void iniciarRuta_noNotificaSiInfoNotificacionEsNull() {
-        Entrega e1 = entregaConId(1L, "don-1");
-        RutaReparto ruta = rutaConEntregas(10L, e1);
+        Entrega e1 = entregaConId("e-1", "don-1");
+        RutaReparto ruta = rutaConEntregas("r-10", e1);
 
-        when(rutaRepository.buscarPorId(10L)).thenReturn(Optional.of(ruta));
-        when(rutaRepository.guardar(ruta)).thenReturn(ruta);
+        when(rutaRepository.findById("r-10")).thenReturn(Optional.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
         when(donacionesClient.obtenerInfoNotificacion("don-1")).thenReturn(null);
 
-        rutaService.iniciarRuta(10L, "chofer-1");
+        rutaService.iniciarRuta("r-10", "chofer-1");
 
         verify(notificacionesClient, never()).notificarInicioRuta(any(), any());
     }
 
     @Test
-    @DisplayName("iniciarRuta - cambia el estado de todas las entregas a EN_TRASLADO")
-    void iniciarRuta_cambiaNombre_estadoDeEntregasAEnTraslado() {
-        Entrega e1 = entregaConId(1L, "don-1");
-        RutaReparto ruta = rutaConEntregas(10L, e1);
+    @DisplayName("iniciarRuta - cambia estado de entregas a EN_TRASLADO")
+    void iniciarRuta_cambiaEstadoDeEntregasAEnTraslado() {
+        Entrega e1 = entregaConId("e-1", "don-1");
+        RutaReparto ruta = rutaConEntregas("r-10", e1);
 
-        when(rutaRepository.buscarPorId(10L)).thenReturn(Optional.of(ruta));
-        when(rutaRepository.guardar(ruta)).thenReturn(ruta);
+        when(rutaRepository.findById("r-10")).thenReturn(Optional.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
         when(donacionesClient.obtenerInfoNotificacion(anyString())).thenReturn(null);
 
-        rutaService.iniciarRuta(10L, "chofer-1");
+        rutaService.iniciarRuta("r-10", "chofer-1");
 
         assertEquals(EstadoEntrega.EN_TRASLADO, e1.getEstado());
     }
@@ -139,48 +136,45 @@ class RutaServiceTest {
     @Test
     @DisplayName("confirmarRecepcion - llama confirmarEntrega en donaciones-service")
     void confirmarRecepcion_llamaConfirmarEntregaEnDonacionesService() {
-        Entrega entrega = entregaConId(5L, "don-5");
-        RutaReparto ruta = rutaConEntregas(20L, entrega);
+        Entrega entrega = entregaConId("e-5", "don-5");
+        RutaReparto ruta = rutaConEntregas("r-20", entrega);
 
-        when(rutaRepository.buscarRutaPorEntregaId(5L)).thenReturn(Optional.of(ruta));
-        when(rutaRepository.buscarEntregaPorId(5L)).thenReturn(Optional.of(entrega));
-        when(rutaRepository.guardar(ruta)).thenReturn(ruta);
+        when(rutaRepository.findAll()).thenReturn(List.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
         when(donacionesClient.obtenerInfoNotificacion("don-5")).thenReturn(null);
 
-        rutaService.confirmarRecepcion(5L);
+        rutaService.confirmarRecepcion("e-5");
 
         verify(donacionesClient).confirmarEntrega("don-5");
     }
 
     @Test
-    @DisplayName("confirmarRecepcion - envía notificación de entrega exitosa cuando hay medio de contacto")
+    @DisplayName("confirmarRecepcion - notifica entrega exitosa cuando hay medio de contacto")
     void confirmarRecepcion_notificaEntregaExitosaCuandoHayMedioContacto() {
-        Entrega entrega = entregaConId(5L, "don-5");
-        RutaReparto ruta = rutaConEntregas(20L, entrega);
+        Entrega entrega = entregaConId("e-5", "don-5");
+        RutaReparto ruta = rutaConEntregas("r-20", entrega);
         InfoNotificacionDonacion info = infoConMedio(5L, "WHATSAPP", "+5491112345678");
 
-        when(rutaRepository.buscarRutaPorEntregaId(5L)).thenReturn(Optional.of(ruta));
-        when(rutaRepository.buscarEntregaPorId(5L)).thenReturn(Optional.of(entrega));
-        when(rutaRepository.guardar(ruta)).thenReturn(ruta);
+        when(rutaRepository.findAll()).thenReturn(List.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
         when(donacionesClient.obtenerInfoNotificacion("don-5")).thenReturn(info);
 
-        rutaService.confirmarRecepcion(5L);
+        rutaService.confirmarRecepcion("e-5");
 
         verify(notificacionesClient).notificarEntregaExitosa(eq("+5491112345678"), eq("WHATSAPP"), any());
     }
 
     @Test
-    @DisplayName("confirmarRecepcion - cambia el estado de la entrega a ENTREGADA")
-    void confirmarRecepcion_cambiaNombre_estadoDeEntregaAEntregada() {
-        Entrega entrega = entregaConId(5L, "don-5");
-        RutaReparto ruta = rutaConEntregas(20L, entrega);
+    @DisplayName("confirmarRecepcion - cambia estado a ENTREGADA")
+    void confirmarRecepcion_cambiaEstadoAEntregada() {
+        Entrega entrega = entregaConId("e-5", "don-5");
+        RutaReparto ruta = rutaConEntregas("r-20", entrega);
 
-        when(rutaRepository.buscarRutaPorEntregaId(5L)).thenReturn(Optional.of(ruta));
-        when(rutaRepository.buscarEntregaPorId(5L)).thenReturn(Optional.of(entrega));
-        when(rutaRepository.guardar(ruta)).thenReturn(ruta);
+        when(rutaRepository.findAll()).thenReturn(List.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
         when(donacionesClient.obtenerInfoNotificacion("don-5")).thenReturn(null);
 
-        rutaService.confirmarRecepcion(5L);
+        rutaService.confirmarRecepcion("e-5");
 
         assertEquals(EstadoEntrega.ENTREGADA, entrega.getEstado());
     }
@@ -188,34 +182,32 @@ class RutaServiceTest {
     // --- informarNoRecibida ---
 
     @Test
-    @DisplayName("informarNoRecibida - llama reportarEntregaFallida en donaciones-service con el motivo")
+    @DisplayName("informarNoRecibida - llama reportarEntregaFallida con motivo")
     void informarNoRecibida_llamaReportarEntregaFallidaEnDonacionesService() {
-        Entrega entrega = entregaConId(7L, "don-7");
-        RutaReparto ruta = rutaConEntregas(30L, entrega);
+        Entrega entrega = entregaConId("e-7", "don-7");
+        RutaReparto ruta = rutaConEntregas("r-30", entrega);
 
-        when(rutaRepository.buscarRutaPorEntregaId(7L)).thenReturn(Optional.of(ruta));
-        when(rutaRepository.buscarEntregaPorId(7L)).thenReturn(Optional.of(entrega));
-        when(rutaRepository.guardar(ruta)).thenReturn(ruta);
+        when(rutaRepository.findAll()).thenReturn(List.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
         when(donacionesClient.obtenerInfoNotificacion("don-7")).thenReturn(null);
 
-        rutaService.informarNoRecibida(7L, "nadie en domicilio");
+        rutaService.informarNoRecibida("e-7", "nadie en domicilio");
 
         verify(donacionesClient).reportarEntregaFallida("don-7", "nadie en domicilio");
     }
 
     @Test
-    @DisplayName("informarNoRecibida - envía notificación de entrega fallida cuando hay medio de contacto")
+    @DisplayName("informarNoRecibida - notifica entrega fallida cuando hay medio de contacto")
     void informarNoRecibida_notificaEntregaFallidaCuandoHayMedioContacto() {
-        Entrega entrega = entregaConId(7L, "don-7");
-        RutaReparto ruta = rutaConEntregas(30L, entrega);
+        Entrega entrega = entregaConId("e-7", "don-7");
+        RutaReparto ruta = rutaConEntregas("r-30", entrega);
         InfoNotificacionDonacion info = infoConMedio(7L, "EMAIL", "entidad@mail.com");
 
-        when(rutaRepository.buscarRutaPorEntregaId(7L)).thenReturn(Optional.of(ruta));
-        when(rutaRepository.buscarEntregaPorId(7L)).thenReturn(Optional.of(entrega));
-        when(rutaRepository.guardar(ruta)).thenReturn(ruta);
+        when(rutaRepository.findAll()).thenReturn(List.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
         when(donacionesClient.obtenerInfoNotificacion("don-7")).thenReturn(info);
 
-        rutaService.informarNoRecibida(7L, "nadie en domicilio");
+        rutaService.informarNoRecibida("e-7", "nadie en domicilio");
 
         verify(notificacionesClient).notificarEntregaFallida("entidad@mail.com", "EMAIL", "nadie en domicilio");
     }
@@ -223,35 +215,85 @@ class RutaServiceTest {
     // --- registrarNoSatisfactoria ---
 
     @Test
-    @DisplayName("registrarNoSatisfactoria - llama reportarEntregaFallida en donaciones-service con el motivo")
+    @DisplayName("registrarNoSatisfactoria - llama reportarEntregaFallida con motivo")
     void registrarNoSatisfactoria_llamaReportarEntregaFallidaEnDonacionesService() {
-        Entrega entrega = entregaConId(9L, "don-9");
-        RutaReparto ruta = rutaConEntregas(40L, entrega);
+        Entrega entrega = entregaConId("e-9", "don-9");
+        RutaReparto ruta = rutaConEntregas("r-40", entrega);
 
-        when(rutaRepository.buscarRutaPorEntregaId(9L)).thenReturn(Optional.of(ruta));
-        when(rutaRepository.buscarEntregaPorId(9L)).thenReturn(Optional.of(entrega));
-        when(rutaRepository.guardar(ruta)).thenReturn(ruta);
+        when(rutaRepository.findAll()).thenReturn(List.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
         when(donacionesClient.obtenerInfoNotificacion("don-9")).thenReturn(null);
 
-        rutaService.registrarNoSatisfactoria(9L, "productos dañados");
+        rutaService.registrarNoSatisfactoria("e-9", "productos dañados");
 
         verify(donacionesClient).reportarEntregaFallida("don-9", "productos dañados");
     }
 
     @Test
-    @DisplayName("registrarNoSatisfactoria - envía notificación de entrega fallida cuando hay medio de contacto")
+    @DisplayName("registrarNoSatisfactoria - notifica entrega fallida cuando hay medio de contacto")
     void registrarNoSatisfactoria_notificaEntregaFallidaCuandoHayMedioContacto() {
-        Entrega entrega = entregaConId(9L, "don-9");
-        RutaReparto ruta = rutaConEntregas(40L, entrega);
+        Entrega entrega = entregaConId("e-9", "don-9");
+        RutaReparto ruta = rutaConEntregas("r-40", entrega);
         InfoNotificacionDonacion info = infoConMedio(9L, "EMAIL", "entidad@mail.com");
 
-        when(rutaRepository.buscarRutaPorEntregaId(9L)).thenReturn(Optional.of(ruta));
-        when(rutaRepository.buscarEntregaPorId(9L)).thenReturn(Optional.of(entrega));
-        when(rutaRepository.guardar(ruta)).thenReturn(ruta);
+        when(rutaRepository.findAll()).thenReturn(List.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
         when(donacionesClient.obtenerInfoNotificacion("don-9")).thenReturn(info);
 
-        rutaService.registrarNoSatisfactoria(9L, "productos dañados");
+        rutaService.registrarNoSatisfactoria("e-9", "productos dañados");
 
         verify(notificacionesClient).notificarEntregaFallida("entidad@mail.com", "EMAIL", "productos dañados");
+    }
+
+    // --- listarEntregasParaRevisionAdmin ---
+
+    @Test
+    @DisplayName("listarEntregasParaRevisionAdmin - retorna entregas en estado fallido")
+    void listarParaRevisionAdmin_retornaEntregasEnEstadoFallido() {
+        Entrega fallida = entregaConId("e-1", "don-1");
+        fallida.informarNoRecibida("nadie en domicilio");
+
+        Entrega entregada = entregaConId("e-2", "don-2");
+        entregada.setEstado(EstadoEntrega.ENTREGADA);
+
+        RutaReparto ruta = rutaConEntregas("r-1", fallida, entregada);
+        when(rutaRepository.findAll()).thenReturn(List.of(ruta));
+
+        List<Entrega> pendientes = rutaService.listarEntregasParaRevisionAdmin();
+
+        assertEquals(1, pendientes.size());
+        assertEquals(EstadoEntrega.NO_RECIBIDA, pendientes.get(0).getEstado());
+    }
+
+    // --- revisarYReplanificar ---
+
+    @Test
+    @DisplayName("revisarYReplanificar - cambia estado a PENDIENTE y agrega dictamen")
+    void revisarYReplanificar_cambiaEstadoAPendienteYAgregaDictamen() {
+        Entrega entrega = entregaConId("e-1", "don-1");
+        entrega.informarNoRecibida("domicilio cerrado");
+        RutaReparto ruta = rutaConEntregas("r-1", entrega);
+
+        when(rutaRepository.findAll()).thenReturn(List.of(ruta));
+        when(rutaRepository.save(any(RutaReparto.class))).thenAnswer(i -> i.getArgument(0));
+
+        Entrega actualizada = rutaService.revisarYReplanificar("e-1", "Reprogramar para turno mañana");
+
+        assertEquals(EstadoEntrega.PENDIENTE, actualizada.getEstado());
+        assertTrue(actualizada.getMotivoDeIncidencia().contains("Reprogramar para turno mañana"));
+    }
+
+    @Test
+    @DisplayName("revisarYReplanificar - lanza excepcion si entrega no esta en estado fallido")
+    void revisarYReplanificar_lanzaExcepcionSiEntregaNoEstaEnEstadoFallido() {
+        Entrega entrega = entregaConId("e-2", "don-2");
+        entrega.setEstado(EstadoEntrega.ENTREGADA);
+        RutaReparto ruta = rutaConEntregas("r-1", entrega);
+
+        when(rutaRepository.findAll()).thenReturn(List.of(ruta));
+
+        assertThrows(IllegalStateException.class, () ->
+            rutaService.revisarYReplanificar("e-2", "Dictamen irrelevante")
+        );
     }
 }

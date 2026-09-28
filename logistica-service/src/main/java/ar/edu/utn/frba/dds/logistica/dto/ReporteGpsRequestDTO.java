@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 public class ReporteGpsRequestDTO {
 
-    private Long rutaId;
+    private String rutaId;
     private String identificadorDispositivo;
     private Double latitud;
     private Double longitud;
@@ -23,11 +23,11 @@ public class ReporteGpsRequestDTO {
         return reporte;
     }
 
-    public Long getRutaId() {
+    public String getRutaId() {
         return rutaId;
     }
 
-    public void setRutaId(Long rutaId) {
+    public void setRutaId(String rutaId) {
         this.rutaId = rutaId;
     }
 

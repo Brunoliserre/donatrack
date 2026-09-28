@@ -1,21 +1,25 @@
 package ar.edu.utn.frba.dds.logistica.models.entities.camiones;
 
 import ar.edu.utn.frba.dds.logistica.models.entities.dispositivos.DispositivoGPS;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
 
+@Document(collection = "camiones")
 public class Camion {
 
-    private Long id;
+    @Id
+    private String id;
     private String patente;
     private Double capacidadVolumen;
     private Double altura;
     private Double capacidadCarga;
     private DispositivoGPS dispositivoGPS;
 
-    public Long getId() {
+    public String getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(String id) {
         this.id = id;
     }
 

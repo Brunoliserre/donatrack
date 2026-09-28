@@ -34,7 +34,7 @@ public class SchedulerLogisticaService {
             return;
         }
 
-        List<Camion> camiones = camionRepository.listarTodos();
+        List<Camion> camiones = camionRepository.findAll();
         if (camiones.isEmpty()) {
             System.out.println("[Scheduler] No hay camiones disponibles para planificar.");
             return;

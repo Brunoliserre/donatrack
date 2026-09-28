@@ -24,8 +24,12 @@ public class DestinoRuta {
         return entregas.isEmpty() ? null : entregas.get(0).getDireccionDestino();
     }
 
-    public EntidadBeneficiaria entidadBeneficiaria() {
-        return entregas.isEmpty() ? null : entregas.get(0).getEntidadBeneficiaria();
+    public String entidadBeneficiariaId() {
+        return entregas.isEmpty() ? null : entregas.get(0).getEntidadBeneficiariaId();
+    }
+
+    public String entidadBeneficiariaNombre() {
+        return entregas.isEmpty() ? null : entregas.get(0).getEntidadBeneficiariaNombre();
     }
     public List<Entrega> getEntregas(){
         return this.entregas;
