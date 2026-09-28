@@ -16,12 +16,12 @@ import java.util.Comparator;
 import java.util.List;
 
 @Entity
-@Table(name = "Rankings_Mensuales_Donantes")
+@Table(name = "Rankings_Mensuales")
 public class RankingMensualDonantes {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "ranking_mensual_donantes_id")
+    @Column(name = "ranking_id")
     private Long id;
 
     private LocalDate periodo;

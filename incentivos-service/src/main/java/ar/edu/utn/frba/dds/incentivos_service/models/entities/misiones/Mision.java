@@ -44,7 +44,7 @@ public abstract class Mision {
     // Catalogo de misiones/insignias: hoy se recrea en memoria en cada boot (CatalogoMisiones),
     // por eso cascade PERSIST/MERGE para que se guarden solas la primera vez.
     @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
-    @JoinColumn(name = "insignia_id")
+    @JoinColumn(name = "insignia_asociada_id")
     private Insignia insigniaAsociada;
 
     @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})

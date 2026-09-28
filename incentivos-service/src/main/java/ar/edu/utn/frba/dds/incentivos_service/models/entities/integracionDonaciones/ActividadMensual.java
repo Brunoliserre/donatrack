@@ -15,7 +15,7 @@ public class ActividadMensual {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "actividad_mensual_id")
+    @Column(name = "actividad_id")
     private Long id;
 
     private LocalDate periodo;

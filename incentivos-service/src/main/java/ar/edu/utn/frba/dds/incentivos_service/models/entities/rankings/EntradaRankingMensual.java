@@ -15,26 +15,26 @@ import jakarta.persistence.Table;
 import java.time.YearMonth;
 
 @Entity
-@Table(name = "Entradas_Ranking_Mensual")
+@Table(name = "Entradas_Ranking")
 public class EntradaRankingMensual {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "entrada_ranking_mensual_id")
+    @Column(name = "entrada_id")
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "perfil_incentivos_donante_id")
+    @JoinColumn(name = "perfil_id")
     private PerfilIncentivosDonante perfil;
 
     @JsonIgnore
     @ManyToOne
-    @JoinColumn(name = "ranking_mensual_donantes_id")
+    @JoinColumn(name = "ranking_id")
     private RankingMensualDonantes ranking;
 
     private int posicion;
 
-    @Column(name = "misiones_cumplidas_en_periodo")
+    @Column(name = "misiones_cumplidas_periodo")
     private int misionesCumplidasEnPeriodo;
 
     protected EntradaRankingMensual() {}

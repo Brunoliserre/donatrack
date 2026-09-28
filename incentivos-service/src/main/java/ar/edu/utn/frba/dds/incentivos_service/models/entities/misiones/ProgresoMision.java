@@ -14,12 +14,12 @@ import java.time.LocalDate;
 import java.util.List;
 
 @Entity
-@Table(name = "Progresos_Mision")
+@Table(name = "Progresos_Misiones")
 public class ProgresoMision {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "progreso_mision_id")
+    @Column(name = "progreso_id")
     private Long id;
 
     @ManyToOne

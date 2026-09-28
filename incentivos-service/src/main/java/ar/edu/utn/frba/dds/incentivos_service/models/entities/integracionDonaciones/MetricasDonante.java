@@ -19,7 +19,7 @@ public class MetricasDonante {
     private int posicionRankingActivos;
 
     @ElementCollection
-    @CollectionTable(name = "Entidades_Ayudadas", joinColumns = @JoinColumn(name = "perfil_incentivos_donante_id"))
+    @CollectionTable(name = "Entidades_Ayudadas", joinColumns = @JoinColumn(name = "perfil_id"))
     @Column(name = "entidad")
     private Set<String> entidadesAyudadas;
 

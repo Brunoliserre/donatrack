@@ -12,18 +12,18 @@ import jakarta.persistence.Table;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "Resumenes_Donacion")
+@Table(name = "Resumenes_Donaciones")
 public class ResumenDonacion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "resumen_donacion_id")
+    @Column(name = "resumen_id")
     private Long id;
 
     private LocalDate fecha;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "estado_donacion")
+    @Column(name = "estado")
     private EstadoDonacion estadoDonacion;
 
     @Column(name = "cantidad_bienes")
@@ -32,7 +32,7 @@ public class ResumenDonacion {
     @Column(name = "categoria_donada")
     private String categoriaDonada;
 
-    @Column(name = "nombre_entidad_beneficiaria_destinataria")
+    @Column(name = "nombre_entidad_destino")
     private String nombreEntidadBeneficiariaDestinataria;
 
     protected ResumenDonacion() {}

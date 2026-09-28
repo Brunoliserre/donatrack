@@ -23,12 +23,12 @@ import java.time.YearMonth;
 import java.util.*;
 
 @Entity
-@Table(name = "Perfiles_Incentivos_Donante")
+@Table(name = "Perfiles_Incentivos")
 public class PerfilIncentivosDonante {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "perfil_incentivos_donante_id")
+    @Column(name = "perfil_id")
     private Long id;
 
     // Referencia logica al Donante del donaciones-service (otro esquema/base). No hay
@@ -44,22 +44,22 @@ public class PerfilIncentivosDonante {
     private CategoriaDonante categoriaActual;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "perfil_incentivos_donante_id")
+    @JoinColumn(name = "perfil_id")
     private List<ProgresoMision> progresos;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "perfil_incentivos_donante_id")
+    @JoinColumn(name = "perfil_id")
     private List<ResumenDonacion> historial;
 
     @Embedded
     private MetricasDonante metricas;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "perfil_incentivos_donante_id")
+    @JoinColumn(name = "perfil_id")
     private List<ActividadMensual> actividadesMensuales;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "perfil_incentivos_donante_id")
+    @JoinColumn(name = "perfil_id")
     private List<InsigniaObtenida> insigniasObtenidas;
 
     protected PerfilIncentivosDonante() {}
