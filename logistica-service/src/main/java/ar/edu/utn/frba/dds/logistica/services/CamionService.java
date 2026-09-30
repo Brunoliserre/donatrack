@@ -2,6 +2,7 @@ package ar.edu.utn.frba.dds.logistica.services;
 
 import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
 import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
+import ar.edu.utn.frba.dds.logistica.validaciones.ValidadorCamion;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -25,6 +26,7 @@ public class CamionService {
     }
 
     public Camion crear(Camion camion) {
+        ValidadorCamion.validarCreacion(camion);
         camionRepository.findByPatente(camion.getPatente())
                 .ifPresent(c -> {
                     throw new IllegalArgumentException(
@@ -34,6 +36,7 @@ public class CamionService {
     }
 
     public Camion actualizar(String id, Camion datos) {
+        ValidadorCamion.validarActualizacion(datos);
         Camion existente = buscarPorId(id);
         existente.setPatente(datos.getPatente());
         existente.setCapacidadVolumen(datos.getCapacidadVolumen());

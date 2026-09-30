@@ -7,6 +7,8 @@ import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.repositories.RutaRepository;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.EstadoEntrega;
+import ar.edu.utn.frba.dds.logistica.validaciones.ValidadorEntrega;
+import ar.edu.utn.frba.dds.logistica.validaciones.ValidadorRuta;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -46,12 +48,14 @@ public class RutaService {
     }
 
     public void eliminar(String id) {
-        buscarPorId(id);
+        RutaReparto ruta = buscarPorId(id);
+        ValidadorRuta.validarEliminacion(ruta);
         rutaRepository.deleteById(id);
     }
 
     public RutaReparto iniciarRuta(String id, String identificadorChofer) {
         RutaReparto ruta = buscarPorId(id);
+        ValidadorRuta.validarInicioRuta(ruta, identificadorChofer);
         ruta.iniciarPorChofer(identificadorChofer);
         ruta.obtenerEntregas().forEach(entrega -> entrega.marcarEnTraslado(ruta.getCamionId()));
         RutaReparto guardada = rutaRepository.save(ruta);
@@ -151,7 +155,7 @@ public class RutaService {
     public Entrega revisarYReplanificar(String entregaId, String dictamenAdmin) {
         RutaReparto ruta = buscarRutaPorEntrega(entregaId);
         Entrega entrega = buscarEntregaEnRuta(ruta, entregaId);
-
+        ValidadorEntrega.validarRevisionAdmin(entrega);
         if (entrega.getEstado() != EstadoEntrega.NO_RECIBIDA
             && entrega.getEstado() != EstadoEntrega.NO_SATISFACTORIA) {
             throw new IllegalStateException("La entrega " + entregaId + " no se encuentra en estado de revisión.");
