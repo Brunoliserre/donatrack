@@ -14,7 +14,8 @@
   <modules>
     <module>donaciones-service</module>
     <module>notificaciones-service</module>
-      <module>logistica-service</module>
+    <module>incentivos-service</module>
+    <module>logistica-service</module>
   </modules>
 
   <name>dds-tp</name>

@@ -1,0 +1,104 @@
+services:
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mysql-init:
+    image: mysql:8.0
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: >
+      mysql -h mysql -uroot -prootpassword
+      -e "CREATE DATABASE IF NOT EXISTS donaciones_db;
+          CREATE DATABASE IF NOT EXISTS incentivos_db;
+          CREATE DATABASE IF NOT EXISTS notificaciones_db;"
+
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  donaciones-service:
+    build:
+      context: ./donaciones-service
+      dockerfile: ../Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: donaciones_db
+      NOTIFICACIONES_SERVICE_URL: http://notificaciones-service:8082
+    depends_on:
+      mysql-init:
+        condition: service_completed_successfully
+
+  notificaciones-service:
+    build:
+      context: ./notificaciones-service
+      dockerfile: ../Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: notificaciones_db
+    depends_on:
+      mysql-init:
+        condition: service_completed_successfully
+
+  incentivos-service:
+    build:
+      context: ./incentivos-service
+      dockerfile: ../Dockerfile
+    ports:
+      - "8083:8083"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: incentivos_db
+      DONACIONES_SERVICE_URL: http://donaciones-service:8081
+    depends_on:
+      mysql-init:
+        condition: service_completed_successfully
+
+  logistica-service:
+    build:
+      context: ./logistica-service
+      dockerfile: ../Dockerfile
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/logistica_db
+      DONACIONES_SERVICE_URL: http://donaciones-service:8081
+      NOTIFICACIONES_SERVICE_URL: http://notificaciones-service:8082
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
+  mongo-data:
