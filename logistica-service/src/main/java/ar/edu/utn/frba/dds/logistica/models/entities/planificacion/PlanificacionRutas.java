@@ -15,16 +15,8 @@ public class PlanificacionRutas {
     private LocalDate fechaOperativa;
     private EstadoPlanificacion estado;
 
-    private List<String> donacionesAPlanificarIds = new ArrayList<>();
-    private List<String> camionesDisponiblesIds = new ArrayList<>();
-    private List<LotePlanificacion> lotes = new ArrayList<>();
     private List<String> rutasGeneradasIds = new ArrayList<>();
     private List<String> donacionesSinAsignarIds = new ArrayList<>();
-
-    public List<LotePlanificacion> generarLotes() {
-        // TODO implementar
-        return lotes;
-    }
 
     public void marcarSolicitada() {
         this.estado = EstadoPlanificacion.SOLICITADA;
@@ -57,12 +49,4 @@ public class PlanificacionRutas {
     public List<String> getRutasGeneradasIds() { return rutasGeneradasIds; }
 
     public List<String> getDonacionesSinAsignarIds() { return donacionesSinAsignarIds; }
-
-    public List<LotePlanificacion> getLotes() { return lotes; }
-
-    public List<String> getDonacionesAPlanificarIds() { return donacionesAPlanificarIds; }
-    public void setDonacionesAPlanificarIds(List<String> ids) { this.donacionesAPlanificarIds = ids; }
-
-    public List<String> getCamionesDisponiblesIds() { return camionesDisponiblesIds; }
-    public void setCamionesDisponiblesIds(List<String> ids) { this.camionesDisponiblesIds = ids; }
 }
