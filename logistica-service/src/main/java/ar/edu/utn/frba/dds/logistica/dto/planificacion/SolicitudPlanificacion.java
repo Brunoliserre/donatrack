@@ -1,35 +1,26 @@
 package ar.edu.utn.frba.dds.logistica.dto.planificacion;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
+/**
+ * Cuerpo de POST /api/v1/plan-route. La URL de callback no viaja en la
+ * solicitud: se registra una única vez por grupo (POST /api/v1/groups).
+ */
 public class SolicitudPlanificacion {
 
-  @JsonProperty("request_id")
   private String requestId;
-
-  @JsonProperty("time_window")
   private TimeWindow timeWindow;
-
   private Warehouse warehouse;
-
   private List<DeliveryDTO> deliveries;
-
   private List<TruckDTO> trucks;
 
-  @JsonProperty("callback_url")
-  private String callbackUrl;
-
-  public SolicitudPlanificacion(String requestId, TimeWindow timeWindow,
-                                Double warehouseLat, Double warehouseLng,
-                                List<DeliveryDTO> deliveries, List<TruckDTO> trucks,
-                                String callbackUrl) {
+  public SolicitudPlanificacion(String requestId, TimeWindow timeWindow, Warehouse warehouse,
+                                List<DeliveryDTO> deliveries, List<TruckDTO> trucks) {
     this.requestId = requestId;
     this.timeWindow = timeWindow;
-    this.warehouse = new Warehouse(warehouseLat, warehouseLng);
+    this.warehouse = warehouse;
     this.deliveries = deliveries;
     this.trucks = trucks;
-    this.callbackUrl = callbackUrl;
   }
 
   // Getters
@@ -38,5 +29,4 @@ public class SolicitudPlanificacion {
   public Warehouse getWarehouse() { return warehouse; }
   public List<DeliveryDTO> getDeliveries() { return deliveries; }
   public List<TruckDTO> getTrucks() { return trucks; }
-  public String getCallbackUrl() { return callbackUrl; }
 }

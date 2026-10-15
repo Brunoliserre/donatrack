@@ -7,8 +7,11 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
+import java.util.HexFormat;
 
 @Service
 public class WebhookService {
@@ -21,49 +24,39 @@ public class WebhookService {
     this.credenciales = credenciales;
   }
 
-  /* Verifica la firma HMAC SHA-256 del webhook.
+  private static final String PREFIJO_FIRMA = "sha256=";
+
+  /* Verifica la firma HMAC SHA-256 del webhook (header "X-Signature: sha256=<hex>"),
+     calculada con el clientSecret sobre el body crudo.
      Usa comparación en tiempo constante para prevenir timing attacks.
   */
-  public boolean verificarFirma(String rawBody, String signatureHeader) {
+  public boolean verificarFirma(byte[] rawBody, String signatureHeader) {
+    if (signatureHeader == null || !signatureHeader.startsWith(PREFIJO_FIRMA)) {
+      return false;
+    }
+    String firmaRecibida = signatureHeader.substring(PREFIJO_FIRMA.length()).toLowerCase();
+
     try {
-      // El header viene como "sha256=<hash>"
-      String firmaRecibida = signatureHeader.replace("sha256=","");
-
-      // Crear instancia de Mac con el agoritmo HMAC-SHA256
       Mac mac = Mac.getInstance("HmacSHA256");
+      mac.init(new SecretKeySpec(
+          credenciales.getClientSecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+      String firmaEsperada = HexFormat.of().formatHex(mac.doFinal(rawBody));
 
-      // Configurar la clave secreta
-      SecretKeySpec secretKey = new SecretKeySpec(credenciales.getClientSecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-
-      // Inicializar el Mac con esa clave
-      mac.init(secretKey);
-
-      // Calcular el hash del body del webhook
-      byte[] hash = mac.doFinal(rawBody.getBytes(StandardCharsets.UTF_8));
-
-      // Convetir a hex
-      StringBuilder firmaEsperada = new StringBuilder();
-      for (byte b : hash) {
-        firmaEsperada.append(String.format("%02x", b));
-      }
-
-      // Comparación en tiempo constante (previene timing attacks)
       return MessageDigest.isEqual(
-          firmaEsperada.toString().getBytes(),
-          firmaRecibida.getBytes()
+          firmaEsperada.getBytes(StandardCharsets.UTF_8),
+          firmaRecibida.getBytes(StandardCharsets.UTF_8)
       );
-
-      } catch (Exception e) {
-        return false;
+    } catch (GeneralSecurityException e) {
+      throw new IllegalStateException("No se pudo calcular la firma HMAC del webhook", e);
     }
   }
 
   // Parsea el body crudo del webhook al DTO correspondiente
-  public WebhookPayload parsearPayload(String rawBody) {
+  public WebhookPayload parsearPayload(byte[] rawBody) {
     try {
       return objectMapper.readValue(rawBody, WebhookPayload.class);
-    } catch (Exception e) {
-      throw new RuntimeException("Error al parsear el webhook payload", e);
+    } catch (IOException e) {
+      throw new IllegalArgumentException("Payload de webhook inválido: " + e.getMessage(), e);
     }
   }
 }

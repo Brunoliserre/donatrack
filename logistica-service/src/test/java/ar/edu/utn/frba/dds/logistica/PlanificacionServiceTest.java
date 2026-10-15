@@ -6,6 +6,8 @@ import ar.edu.utn.frba.dds.logistica.dto.webhook.WebhookRoute;
 import ar.edu.utn.frba.dds.logistica.dto.webhook.WebhookStop;
 import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient;
 import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
+import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.EstadoPlanificacion;
+import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificacionRutas;
 import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificadorRutas;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
@@ -19,12 +21,17 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,7 +51,7 @@ class PlanificacionServiceTest {
     void setUp() {
         planificacionService = new PlanificacionService(
             planificador, rutaRepository, camionRepository,
-            planificacionRepository, donacionesClient, "http://test/webhook"
+            planificacionRepository, donacionesClient
         );
     }
 
@@ -53,12 +60,16 @@ class PlanificacionServiceTest {
         doAnswer(inv -> {
             capturedId[0] = inv.getArgument(0);
             return null;
-        }).when(planificador).solicitarPlanificacion(anyString(), any(), anyString());
+        }).when(planificador).solicitarPlanificacion(anyString(), any());
 
         when(planificacionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
         planificacionService.planificarJornada(donaciones, List.of(new Camion()));
         return capturedId[0];
+    }
+
+    private PlanificacionRutas planificacionSolicitada(String requestId) {
+        return new PlanificacionRutas(requestId, LocalDate.now().plusDays(1), List.of(donacionDeTest("don-1")));
     }
 
     private DonacionLogisticaDTO donacionDeTest(String id) {
@@ -92,7 +103,7 @@ class PlanificacionServiceTest {
             return r;
         });
         when(planificacionRepository.findById(requestId)).thenReturn(
-            Optional.of(new ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificacionRutas()));
+            Optional.of(planificacionSolicitada(requestId)));
 
         planificacionService.procesarResultadoExitoso(requestId, webhookConStop("ABC-123", "don-1"));
 
@@ -105,7 +116,7 @@ class PlanificacionServiceTest {
         String requestId = lanzarPlanificacion(List.of(donacionDeTest("don-1")));
 
         when(planificacionRepository.findById(requestId)).thenReturn(
-            Optional.of(new ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificacionRutas()));
+            Optional.of(planificacionSolicitada(requestId)));
 
         WebhookData data = new WebhookData();
         data.setRoutes(List.of());
@@ -128,6 +139,42 @@ class PlanificacionServiceTest {
 
         planificacionService.planificarJornada(donaciones, List.of(new Camion()));
 
-        verify(planificador).solicitarPlanificacion(anyString(), any(), anyString());
+        verify(planificador).solicitarPlanificacion(anyString(), any());
+    }
+
+    @Test
+    @DisplayName("planificarJornada - persiste la planificación con el requestId enviado al proveedor")
+    void planificarJornada_persisteLaPlanificacionConElRequestId() {
+        String requestId = lanzarPlanificacion(List.of(donacionDeTest("don-1")));
+
+        verify(planificacionRepository).save(argThat(p ->
+            requestId.equals(p.getId()) && p.getDonacionesSolicitadas().size() == 1));
+    }
+
+    @Test
+    @DisplayName("planificarJornada - marca la planificación como fallida si el proveedor no la recibe")
+    void planificarJornada_marcaFallidaSiElProveedorFalla() {
+        when(planificacionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        doThrow(new IllegalStateException("proveedor caído"))
+            .when(planificador).solicitarPlanificacion(anyString(), any());
+
+        assertThrows(IllegalStateException.class, () ->
+            planificacionService.planificarJornada(List.of(donacionDeTest("don-1")), List.of(new Camion())));
+
+        verify(planificacionRepository, atLeastOnce()).save(argThat(p ->
+            p.getEstado() == EstadoPlanificacion.FALLIDA));
+    }
+
+    @Test
+    @DisplayName("procesarResultadoExitoso - ignora un webhook repetido para una planificación ya resuelta")
+    void procesarResultadoExitoso_ignoraWebhookDuplicado() {
+        PlanificacionRutas resuelta = planificacionSolicitada("req-1");
+        resuelta.registrarResultado(List.of("ruta-1"), List.of());
+        when(planificacionRepository.findById("req-1")).thenReturn(Optional.of(resuelta));
+
+        planificacionService.procesarResultadoExitoso("req-1", webhookConStop("ABC-123", "don-1"));
+
+        verify(rutaRepository, never()).save(any());
+        verify(donacionesClient, never()).marcarListaParaEntregar(any());
     }
 }

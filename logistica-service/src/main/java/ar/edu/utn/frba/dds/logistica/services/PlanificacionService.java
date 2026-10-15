@@ -21,7 +21,8 @@ import ar.edu.utn.frba.dds.logistica.models.entities.rutas.SeguimientoRuta;
 import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.dds.logistica.repositories.PlanificacionRepository;
 import ar.edu.utn.frba.dds.logistica.repositories.RutaRepository;
-import org.springframework.beans.factory.annotation.Value;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -30,33 +31,28 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class PlanificacionService {
 
-  // Donaciones originales de cada lote, para poder replanificar las sin asignar
-  private final Map<String, List<DonacionLogisticaDTO>> donacionesPorRequest = new ConcurrentHashMap<>();
+  private static final Logger log = LoggerFactory.getLogger(PlanificacionService.class);
 
   private final PlanificadorRutas planificador;
   private final RutaRepository rutaRepository;
   private final CamionRepository camionRepository;
   private final PlanificacionRepository planificacionRepository;
   private final DonacionesClient donacionesClient;
-  private final String callbackUrl;
 
   public PlanificacionService(PlanificadorRutas planificador,
                               RutaRepository rutaRepository,
                               CamionRepository camionRepository,
                               PlanificacionRepository planificacionRepository,
-                              DonacionesClient donacionesClient,
-                              @Value("${planificador.callback-url}") String callbackUrl) {
+                              DonacionesClient donacionesClient) {
     this.planificador = planificador;
     this.rutaRepository = rutaRepository;
     this.camionRepository = camionRepository;
     this.planificacionRepository = planificacionRepository;
     this.donacionesClient = donacionesClient;
-    this.callbackUrl = callbackUrl;
   }
 
   public List<String> planificarJornada(List<DonacionLogisticaDTO> donaciones, List<Camion> camionesDisponibles) {
@@ -70,14 +66,21 @@ public class PlanificacionService {
 
       String requestId = UUID.randomUUID().toString();
 
-      PlanificacionRutas planificacion = new PlanificacionRutas();
-      planificacion.marcarSolicitada();
+      // Se persiste antes de enviar para que el webhook siempre encuentre la planificación
+      PlanificacionRutas planificacion =
+          new PlanificacionRutas(requestId, LocalDate.now().plusDays(1), donacionesLote);
       planificacionRepository.save(planificacion);
-      donacionesPorRequest.put(requestId, donacionesLote);
 
       LotePlanificacion lote =
           new LotePlanificacion(requestId, donacionesLote, camionesDisponibles);
-      planificador.solicitarPlanificacion(requestId, lote, callbackUrl);
+      try {
+        planificador.solicitarPlanificacion(requestId, lote);
+      } catch (RuntimeException e) {
+        // Si el proveedor no la recibió, nunca va a llegar un webhook para esta solicitud
+        planificacion.marcarFallida();
+        planificacionRepository.save(planificacion);
+        throw e;
+      }
 
       requestIds.add(requestId);
     }
@@ -87,9 +90,14 @@ public class PlanificacionService {
 
   public void procesarResultadoExitoso(String requestId, WebhookData data) {
     PlanificacionRutas planificacion = obtenerPlanificacion(requestId);
+    if (!planificacion.estaPendienteDeResultado()) {
+      log.warn("Resultado duplicado ignorado para planificación [{}] en estado {}",
+          requestId, planificacion.getEstado());
+      return;
+    }
 
-    List<RutaReparto> rutasGeneradas = convertirRutas(data);
-    List<DonacionLogisticaDTO> sinAsignar = obtenerDonacionesSinAsignar(requestId, data);
+    List<RutaReparto> rutasGeneradas = convertirRutas(data, planificacion.getFechaOperativa());
+    List<DonacionLogisticaDTO> sinAsignar = obtenerDonacionesSinAsignar(planificacion, data);
 
     List<String> rutaIds = rutasGeneradas.stream()
         .map(RutaReparto::getId)
@@ -107,8 +115,6 @@ public class PlanificacionService {
         )
     );
 
-    donacionesPorRequest.remove(requestId);
-
     if (!sinAsignar.isEmpty()) {
       planificarJornada(sinAsignar, camionRepository.findAll());
     }
@@ -116,11 +122,15 @@ public class PlanificacionService {
 
   public void procesarResultadoFallido(String requestId, WebhookError error) {
     PlanificacionRutas planificacion = obtenerPlanificacion(requestId);
+    if (!planificacion.estaPendienteDeResultado()) {
+      log.warn("Resultado duplicado ignorado para planificación [{}] en estado {}",
+          requestId, planificacion.getEstado());
+      return;
+    }
     planificacion.marcarFallida();
     planificacionRepository.save(planificacion);
-    donacionesPorRequest.remove(requestId);
-    System.err.println("Planificación fallida [" + requestId + "]: "
-        + error.getCode() + " - " + error.getMessage());
+    log.error("Planificación fallida [{}]: {} - {}", requestId,
+        error != null ? error.getCode() : null, error != null ? error.getMessage() : null);
   }
 
   public EstadoPlanificacion estadoDe(String requestId) {
@@ -133,7 +143,7 @@ public class PlanificacionService {
             "No se encontró planificación para requestId: " + requestId));
   }
 
-  private List<RutaReparto> convertirRutas(WebhookData data) {
+  private List<RutaReparto> convertirRutas(WebhookData data, LocalDate fechaOperativa) {
     List<RutaReparto> rutas = new ArrayList<>();
     if (data == null || data.getRoutes() == null) {
       return rutas;
@@ -141,7 +151,7 @@ public class PlanificacionService {
 
     for (WebhookRoute rutaWebhook : data.getRoutes()) {
       RutaReparto ruta = new RutaReparto();
-      ruta.setFechaOperativa(LocalDate.now().plusDays(1));
+      ruta.setFechaOperativa(fechaOperativa);
       ruta.setEstado(EstadoRuta.PLANIFICADA);
       ruta.setSeguimientoRuta(new SeguimientoRuta());
 
@@ -172,14 +182,15 @@ public class PlanificacionService {
     return entrega;
   }
 
-  private List<DonacionLogisticaDTO> obtenerDonacionesSinAsignar(String requestId, WebhookData data) {
+  private List<DonacionLogisticaDTO> obtenerDonacionesSinAsignar(PlanificacionRutas planificacion,
+                                                                WebhookData data) {
     List<DonacionLogisticaDTO> sinAsignar = new ArrayList<>();
     if (data == null || data.getUnassignedDeliveries() == null) {
       return sinAsignar;
     }
 
     Map<String, DonacionLogisticaDTO> porCodigo = new LinkedHashMap<>();
-    for (DonacionLogisticaDTO donacion : donacionesPorRequest.getOrDefault(requestId, List.of())) {
+    for (DonacionLogisticaDTO donacion : planificacion.getDonacionesSolicitadas()) {
       porCodigo.put(donacion.getDonacionId(), donacion);
     }
 

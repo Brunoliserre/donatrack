@@ -24,8 +24,8 @@ public class WebhookController {
 
   @PostMapping
   public ResponseEntity<Void> recibirCallback(
-      @RequestBody String rawBody,
-      @RequestHeader("X-Signature") String signature) {
+      @RequestBody byte[] rawBody,
+      @RequestHeader(value = "X-Signature", required = false) String signature) {
 
     // 1. Verificar firma HMAC SHA-256
     if (!webhookService.verificarFirma(rawBody, signature)) {
