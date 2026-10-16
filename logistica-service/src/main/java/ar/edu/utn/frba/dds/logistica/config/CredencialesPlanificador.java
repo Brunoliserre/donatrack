@@ -13,18 +13,11 @@ public class CredencialesPlanificador {
     @Value("${planificador.api-key}")
     private String apiKey;
 
-    @Value("${planificador.api-key-header}")
-    private String apiKeyHeader;
-
     @Value("${planificador.client-secret}")
     private String clientSecret;
 
     public String getApiKey() {
         return apiKey;
-    }
-
-    public String getApiKeyHeader() {
-        return apiKeyHeader;
     }
 
     public String getClientSecret() {

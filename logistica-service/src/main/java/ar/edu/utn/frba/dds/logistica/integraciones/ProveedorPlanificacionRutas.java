@@ -73,7 +73,7 @@ public class ProveedorPlanificacionRutas implements PlanificadorRutas {
         try {
             ResponseEntity<RespuestaPlanificacion> respuesta = restClient.post()
                     .uri("/api/v1/plan-route")
-                    .header(credenciales.getApiKeyHeader(), credenciales.getApiKey())
+                    .headers(h -> h.setBearerAuth(credenciales.getApiKey()))
                     .body(solicitud)
                     .retrieve()
                     .toEntity(RespuestaPlanificacion.class);
