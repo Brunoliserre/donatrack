@@ -95,6 +95,10 @@ services:
       SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/logistica_db
       DONACIONES_SERVICE_URL: http://donaciones-service:8081
       NOTIFICACIONES_SERVICE_URL: http://notificaciones-service:8082
+      # Credenciales de la API externa de planificación: se leen del archivo .env
+      PLANIFICADOR_BASE_URL: ${PLANIFICADOR_BASE_URL:-https://api-ddsi-route-generator.dds.apps.disilab.ar}
+      PLANIFICADOR_API_KEY: ${PLANIFICADOR_API_KEY:?Definir PLANIFICADOR_API_KEY en .env}
+      PLANIFICADOR_CLIENT_SECRET: ${PLANIFICADOR_CLIENT_SECRET:?Definir PLANIFICADOR_CLIENT_SECRET en .env}
     depends_on:
       mongo:
         condition: service_healthy

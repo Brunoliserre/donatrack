@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.dds.logistica.models.entities.rutas;
 
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDate;
@@ -92,6 +93,7 @@ public class RutaReparto {
         return fechaHoraInicio;
     }
 
+    @JsonIgnore
     public SeguimientoRuta getSeguimientoRuta() {
         return seguimientoRuta;
     }
