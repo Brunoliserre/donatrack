@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis donaciones — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <a href="donaciones.html" class="logo">Dona<span>Track</span></a>
+  <div class="app-user">
+    <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">🔔<span class="notif-dot">1</span></button>
+    <div class="avatar">AP</div>
+    <div class="user-meta"><div class="name">Ana Pérez</div></div>
+    <a href="../index.html" class="btn btn-outline btn-sm">Cerrar sesión</a>
+  </div>
+</header>
+
+<div class="notif-panel" id="notifPanel">
+  <h3>Notificaciones</h3>
+  <div class="notif-item"><span class="dot"></span><div><p>Se te asignó una donación de 20 sillas escolares a Escuela Rural N°10.</p><span class="time">14/04/2026 10:30</span></div></div>
+  <div class="notif-item"><span class="dot done">✅</span><div><p>El camión CAM-042 confirmó la entrega de tu donación de fideos.</p><span class="time">16/04/2026 08:00</span></div></div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="donaciones.html" class="sidebar-link active">Mis donaciones</a>
+    <a href="entidades.html" class="sidebar-link">Entidades beneficiarias</a>
+    <a href="incentivos.html" class="sidebar-link">Incentivos</a>
+    <a href="seguimiento.html" class="sidebar-link">Seguimiento</a>
+  </aside>
+
+  <main class="main">
+    <h1>Mis donaciones</h1>
+
+    <div class="filter-row">
+      <select class="filter-select"><option>Todos los estados</option><option>Pendiente</option><option>Asignada</option><option>En entrega</option><option>Entregada</option></select>
+      <select class="filter-select"><option>Todas las categorías</option><option>Alimentos</option><option>Mobiliario</option><option>Vestimenta</option></select>
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead>
+          <tr><th>Descripción</th><th>Subcategoría</th><th>Categoría</th><th>Estado</th><th>Beneficiaria</th><th>Fecha</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>6 sillas de oficina</td><td>Sillas</td><td>Mobiliario</td><td><span class="badge badge-green">Entregada</span></td><td>Escuela Rural N°10</td><td>10/04/2026</td></tr>
+          <tr><td>100 paquetes de fideos</td><td>Fideos secos</td><td>Alimentos</td><td><span class="badge badge-green">En entrega</span></td><td>Comedor Escobar Sonrisas</td><td>14/04/2026</td></tr>
+          <tr><td>20 camperas de abrigo</td><td>Camperas</td><td>Vestimenta</td><td><span class="badge badge-lilac">Asignada</span></td><td>Hogar San Martín</td><td>15/04/2026</td></tr>
+          <tr><td>1 mesa rectangular</td><td>Mesas</td><td>Mobiliario</td><td><span class="badge badge-green">Entregada</span></td><td>Escuela Rural N°10</td><td>10/04/2026</td></tr>
+          <tr><td>50 tetra-packs de tomate</td><td>Conservas</td><td>Alimentos</td><td><span class="badge badge-amber">Pendiente</span></td><td class="muted">—</td><td>16/04/2026</td></tr>
+          <tr><td>30 pantalones</td><td>Pantalones</td><td>Vestimenta</td><td><span class="badge badge-amber">Pendiente</span></td><td class="muted">—</td><td>17/04/2026</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script src="../js/notif.js"></script>
+</body>
+</html>

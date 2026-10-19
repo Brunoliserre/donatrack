@@ -1,11 +1,20 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.necesidades;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
 
 import java.time.LocalDate;
 
+@Entity
+@DiscriminatorValue("RECURRENTE")
 public class NecesidadRecurrente extends Necesidad {
+
+    @Column(name = "duracion_dias_periodo")
     private int duracionDiasPeriodo;
+
+    @Column(name = "fecha_inicio_periodo")
     private LocalDate fechaInicioPeriodo;
 
     public NecesidadRecurrente() {}

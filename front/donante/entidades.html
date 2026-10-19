@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Entidades beneficiarias — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <a href="donaciones.html" class="logo">Dona<span>Track</span></a>
+  <div class="app-user">
+    <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">🔔<span class="notif-dot">1</span></button>
+    <div class="avatar">AP</div>
+    <div class="user-meta"><div class="name">Ana Pérez</div></div>
+    <a href="../index.html" class="btn btn-outline btn-sm">Cerrar sesión</a>
+  </div>
+</header>
+
+<div class="notif-panel" id="notifPanel">
+  <h3>Notificaciones</h3>
+  <div class="notif-item"><span class="dot"></span><div><p>Se te asignó una donación de 20 sillas escolares a Escuela Rural N°10.</p><span class="time">14/04/2026 10:30</span></div></div>
+  <div class="notif-item"><span class="dot done">✅</span><div><p>El camión CAM-042 confirmó la entrega de tu donación de fideos.</p><span class="time">16/04/2026 08:00</span></div></div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="donaciones.html" class="sidebar-link">Mis donaciones</a>
+    <a href="entidades.html" class="sidebar-link active">Entidades beneficiarias</a>
+    <a href="incentivos.html" class="sidebar-link">Incentivos</a>
+    <a href="seguimiento.html" class="sidebar-link">Seguimiento</a>
+  </aside>
+
+  <main class="main">
+    <h1>Entidades beneficiarias</h1>
+
+    <div class="card-grid-2">
+      <div class="entity-card">
+        <h3>Comedor Escobar Sonrisas</h3>
+        <span class="badge badge-green">Comedor comunitario</span>
+        <div class="meta-line">📍 Calle Falsa 123, Escobar</div>
+        <div class="meta-line">📄 3 necesidades registradas</div>
+      </div>
+      <div class="entity-card">
+        <h3>Escuela Rural N°10</h3>
+        <span class="badge badge-green">Escuela</span>
+        <div class="meta-line">📍 Ruta 5 km 12, Luján</div>
+        <div class="meta-line">📄 2 necesidades registradas</div>
+      </div>
+      <div class="entity-card">
+        <h3>Hogar de Niños San Martín</h3>
+        <span class="badge badge-green">Hogar de niños</span>
+        <div class="meta-line">📍 Av. San Martín 456, CABA</div>
+        <div class="meta-line">📄 5 necesidades registradas</div>
+      </div>
+      <div class="entity-card">
+        <h3>Centro de Tutorías Esperanza</h3>
+        <span class="badge badge-green">Espacio de tutoría</span>
+        <div class="meta-line">📍 Mitre 789, Moreno</div>
+        <div class="meta-line">📄 1 necesidades registradas</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/notif.js"></script>
+</body>
+</html>

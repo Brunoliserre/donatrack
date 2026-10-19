@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Incentivos — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <a href="donaciones.html" class="logo">Dona<span>Track</span></a>
+  <div class="app-user">
+    <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">🔔<span class="notif-dot">1</span></button>
+    <div class="avatar">AP</div>
+    <div class="user-meta"><div class="name">Ana Pérez</div></div>
+    <a href="../index.html" class="btn btn-outline btn-sm">Cerrar sesión</a>
+  </div>
+</header>
+
+<div class="notif-panel" id="notifPanel">
+  <h3>Notificaciones</h3>
+  <div class="notif-item"><span class="dot"></span><div><p>Se te asignó una donación de 20 sillas escolares a Escuela Rural N°10.</p><span class="time">14/04/2026 10:30</span></div></div>
+  <div class="notif-item"><span class="dot done">✅</span><div><p>El camión CAM-042 confirmó la entrega de tu donación de fideos.</p><span class="time">16/04/2026 08:00</span></div></div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="donaciones.html" class="sidebar-link">Mis donaciones</a>
+    <a href="entidades.html" class="sidebar-link">Entidades beneficiarias</a>
+    <a href="incentivos.html" class="sidebar-link active">Incentivos</a>
+    <a href="seguimiento.html" class="sidebar-link">Seguimiento</a>
+  </aside>
+
+  <main class="main">
+    <h1>Incentivos</h1>
+
+    <div class="panel panel-pad">
+      <h3 style="display:inline;">Tu categoría</h3>
+      <span class="badge badge-lilac" style="margin-left:10px;">Sostenedor</span>
+
+      <div class="category-tracker">
+        <div class="cat-step"><div class="cat-circle done">✓</div><div class="cat-label">Colaborador</div></div>
+        <div class="cat-line done"></div>
+        <div class="cat-step"><div class="cat-circle pending">2</div><div class="cat-label">Sostenedor</div></div>
+        <div class="cat-line"></div>
+        <div class="cat-step"><div class="cat-circle future">3</div><div class="cat-label">Transformador</div></div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:32px;">Misiones</h3>
+    <p style="margin-top:6px;">Completá las misiones en orden para subir de categoría. Cada misión otorga una insignia.</p>
+
+    <div class="mission-group-tag">Colaborador</div>
+    <div class="mission-card">
+      <div class="mission-icon">✓</div>
+      <div><h4>Primer aporte</h4><p>Realizá tu primera donación</p><span class="badge-insignia">Insignia: Primer aporte</span><span class="badge badge-green">Completada</span></div>
+    </div>
+    <div class="mission-card">
+      <div class="mission-icon">✓</div>
+      <div><h4>Tres categorías</h4><p>Doná en 3 categorías distintas</p><span class="badge-insignia">Insignia: Diversidad solidaria</span><span class="badge badge-green">Completada</span></div>
+    </div>
+    <div class="mission-card">
+      <div class="mission-icon">✓</div>
+      <div><h4>5 donaciones</h4><p>Completá 5 donaciones entregadas</p><span class="badge-insignia">Insignia: Constancia inicial</span><span class="badge badge-green">Completada</span></div>
+    </div>
+
+    <div class="mission-group-tag">Sostenedor</div>
+    <div class="mission-card">
+      <div class="mission-icon">✓</div>
+      <div><h4>Donante mensual</h4><p>Doná al menos una vez por mes durante 3 meses</p><span class="badge-insignia">Insignia: Regularidad</span><span class="badge badge-green">Completada</span></div>
+    </div>
+    <div class="mission-card">
+      <div class="mission-icon pending">…</div>
+      <div style="flex:1;">
+        <h4>Gran volumen</h4><p>Doná más de 500 unidades acumuladas</p><span class="badge-insignia">Insignia: Impacto creciente</span>
+        <div class="progress-track"><div class="progress-fill" style="width:68%;"></div></div>
+        <p style="font-size:0.78rem; text-align:right; color:var(--ink-300);">68%</p>
+      </div>
+    </div>
+    <div class="mission-card locked">
+      <div class="mission-icon locked-icon">🔒</div>
+      <div><h4>Ayudar a 5 entidades</h4><p>Que tus donaciones lleguen a 5 entidades distintas</p><span class="badge-insignia">Insignia: Red solidaria</span></div>
+    </div>
+
+    <div class="mission-group-tag locked-tag">Transformador</div>
+    <div class="mission-card locked">
+      <div class="mission-icon locked-icon">🔒</div>
+      <div><h4>1000 unidades</h4><p>Doná más de 1000 unidades acumuladas</p><span class="badge-insignia">Insignia: Mega donante</span></div>
+    </div>
+    <div class="mission-card locked">
+      <div class="mission-icon locked-icon">🔒</div>
+      <div><h4>12 meses activo</h4><p>Mantené actividad durante 12 meses consecutivos</p><span class="badge-insignia">Insignia: Compromiso anual</span></div>
+    </div>
+    <div class="mission-card locked">
+      <div class="mission-icon locked-icon">🔒</div>
+      <div><h4>Inspirar a otros</h4><p>Referí a 3 nuevos donantes a la plataforma</p><span class="badge-insignia">Insignia: Embajador</span></div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/notif.js"></script>
+</body>
+</html>

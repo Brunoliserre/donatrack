@@ -1,8 +1,12 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.bienes;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
 import java.time.LocalDate;
 
+@Entity
+@DiscriminatorValue("USABLE")
 public class BienUsable extends Bien{
     private Boolean usado;
 

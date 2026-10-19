@@ -6,6 +6,7 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Categoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.*;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -35,6 +36,7 @@ public class EstadoDonacionTest {
     // --- Estado inicial ---
 
     @Test
+    @DisplayName("una donacion recien creada arranca en estado EN_DEPOSITO")
     void donacionNuevaEstaEnDeposito() {
         Donacion d = donacionRopa();
         assertEquals(EstadosDonacion.EN_DEPOSITO, d.getEstado().getTipo());
@@ -43,6 +45,7 @@ public class EstadoDonacionTest {
     // --- EN_DEPOSITO ---
 
     @Test
+    @DisplayName("desde EN_DEPOSITO se puede marcar la asignacion como realizada")
     void desdeDepositoPuedeMarcarAsignacionRealizada() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -50,6 +53,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde EN_DEPOSITO se puede marcar la donacion como vencida")
     void desdeDepositoPuedeMarcarVencida() {
         Donacion d = donacionRopa();
         d.marcarVencida("vencida");
@@ -57,24 +61,28 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde EN_DEPOSITO no se puede marcar como lista para entregar")
     void desdeDepositoNoPuedeMarcarListaParaEntregar() {
         Donacion d = donacionRopa();
         assertThrows(IllegalStateException.class, d::marcarListaParaEntregar);
     }
 
     @Test
+    @DisplayName("desde EN_DEPOSITO no se puede iniciar el traslado")
     void desdeDepositoNoPuedeIniciarTraslado() {
         Donacion d = donacionRopa();
         assertThrows(IllegalStateException.class, d::marcarEnTraslado);
     }
 
     @Test
+    @DisplayName("desde EN_DEPOSITO no se puede confirmar la entrega")
     void desdeDepositoNoPuedeConfirmarEntrega() {
         Donacion d = donacionRopa();
         assertThrows(IllegalStateException.class, d::confirmarEntrega);
     }
 
     @Test
+    @DisplayName("desde EN_DEPOSITO no se puede registrar una entrega fallida")
     void desdeDepositoNoPuedeRegistrarEntregaFallida() {
         Donacion d = donacionRopa();
         assertThrows(IllegalStateException.class, () -> d.registrarEntregaFallida("fallo"));
@@ -83,6 +91,7 @@ public class EstadoDonacionTest {
     // --- ASIGNACION_REALIZADA ---
 
     @Test
+    @DisplayName("desde ASIGNACION_REALIZADA se puede marcar como lista para entregar")
     void desdeAsignacionRealizadaPuedeMarcarListaParaEntregar() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -91,6 +100,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde ASIGNACION_REALIZADA se puede marcar como vencida")
     void desdeAsignacionRealizadaPuedeMarcarVencida() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -99,6 +109,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde ASIGNACION_REALIZADA se puede registrar una entrega fallida y vuelve a EN_DEPOSITO")
     void desdeAsignacionRealizadaPuedeRegistrarEntregaFallida() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -107,6 +118,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde ASIGNACION_REALIZADA no se puede iniciar el traslado directamente")
     void desdeAsignacionRealizadaNoPuedeIniciarTraslado() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -114,6 +126,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde ASIGNACION_REALIZADA no se puede confirmar la entrega directamente")
     void desdeAsignacionRealizadaNoPuedeConfirmarEntrega() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -121,6 +134,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde ASIGNACION_REALIZADA no se puede volver a asignar la misma donacion")
     void desdeAsignacionRealizadaNoPuedeDobleAsignacion() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -130,6 +144,7 @@ public class EstadoDonacionTest {
     // --- LISTO_PARA_ENTREGAR ---
 
     @Test
+    @DisplayName("desde LISTO_PARA_ENTREGAR se puede iniciar el traslado")
     void desdeListaParaEntregarPuedeMarcarEnTraslado() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -139,6 +154,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde LISTO_PARA_ENTREGAR se puede marcar como vencida")
     void desdeListaParaEntregarPuedeMarcarVencida() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -148,6 +164,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde LISTO_PARA_ENTREGAR se puede registrar una entrega fallida y vuelve a EN_DEPOSITO")
     void desdeListaParaEntregarPuedeRegistrarEntregaFallida() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -157,6 +174,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde LISTO_PARA_ENTREGAR no se puede confirmar la entrega sin haber iniciado el traslado")
     void desdeListaParaEntregarNoPuedeConfirmarEntrega() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -167,6 +185,7 @@ public class EstadoDonacionTest {
     // --- EN_TRASLADO ---
 
     @Test
+    @DisplayName("desde EN_TRASLADO se puede confirmar la entrega y pasa a ENTREGADA")
     void desdeEnTrasladoPuedeConfirmarEntrega() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -177,6 +196,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde EN_TRASLADO se puede registrar una entrega fallida y vuelve a EN_DEPOSITO")
     void desdeEnTrasladoPuedeRegistrarEntregaFallida() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -187,6 +207,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde EN_TRASLADO no se puede marcar como vencida")
     void desdeEnTrasladoNoPuedeMarcarVencida() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -196,6 +217,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("desde EN_TRASLADO no se puede volver a marcar como lista para entregar")
     void desdeEnTrasladoNoPuedeMarcarListaParaEntregar() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -207,6 +229,7 @@ public class EstadoDonacionTest {
     // --- Estados finales ---
 
     @Test
+    @DisplayName("el estado ENTREGADA es final y no permite ninguna transicion")
     void estadoEntregadoNoPermiteTransiciones() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -223,6 +246,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("el estado VENCIDA es final y no permite ninguna transicion")
     void estadoVencidoNoPermiteTransiciones() {
         Donacion d = donacionRopa();
         d.marcarVencida("vencida");
@@ -239,6 +263,7 @@ public class EstadoDonacionTest {
     // --- Historial ---
 
     @Test
+    @DisplayName("el flujo completo hasta la entrega exitosa registra los 4 cambios de estado en el historial")
     void flujoExitosoRegistraHistorialCompleto() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -259,6 +284,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("una entrega fallida registra dos cambios en el historial: a ENTREGA_FALLIDA y de vuelta a EN_DEPOSITO")
     void entregaFallidaRegistraDosCambiosEnHistorial() {
         Donacion d = donacionRopa();
         d.marcarAsignacionRealizada(asignacion(d));
@@ -278,6 +304,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("marcar vencida desde EN_DEPOSITO registra el cambio en el historial con su justificacion")
     void vencidaDesdeDepositoRegistraHistorial() {
         Donacion d = donacionRopa();
         d.marcarVencida("productos vencidos");
@@ -292,6 +319,7 @@ public class EstadoDonacionTest {
     // --- Donacion delega correctamente ---
 
     @Test
+    @DisplayName("el estado le asigna correctamente la AsignacionDonacion a la donacion")
     void donacionSetAsignacionDesdeEstado() {
         Donacion d = donacionRopa();
         AsignacionDonacion a = asignacion(d);
@@ -300,6 +328,7 @@ public class EstadoDonacionTest {
     }
 
     @Test
+    @DisplayName("cada clase de estado devuelve el enum EstadosDonacion que le corresponde")
     void getTipoReturnsCorrectEnum() {
         assertEquals(EstadosDonacion.EN_DEPOSITO, new EstadoEnDeposito().getTipo());
         assertEquals(EstadosDonacion.ASIGNACION_REALIZADA, new EstadoAsignacionRealizada().getTipo());

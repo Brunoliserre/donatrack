@@ -4,17 +4,50 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.AsignacionDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+@Entity
+@Table(name = "Necesidades")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "tipo_necesidad")
 public abstract class Necesidad {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "necesidad_id")
     private Long id;
+
+    // cascade PERSIST/MERGE: mismo motivo que en Bien, la API recibe la Subcategoria embebida.
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinColumn(name = "subcategoria_id")
     private Subcategoria subcategoria;
+
     private String descripcion;
+
+    @Column(name = "cantidad_requerida")
     private int cantidadRequerida;
+
+    @OneToMany(mappedBy = "necesidad", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<AsignacionDonacion> asignaciones = new ArrayList<>();
+
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "entidad_beneficiaria_id")
     private EntidadBeneficiaria entidadBeneficiaria;
 
     protected Necesidad() {}

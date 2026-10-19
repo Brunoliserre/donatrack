@@ -3,16 +3,55 @@ package ar.edu.utn.frba.dds.incentivos_service.models.entities.misiones;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.CategoriaDonante;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.ResumenDonacion;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.insignias.Insignia;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 import java.util.List;
 
+@Entity
+@Table(name = "Misiones")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "tipo_mision")
 public abstract class Mision {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "mision_id")
+    private Long id;
+
     private String nombre;
-    private int objetivo;              
+    private int objetivo;
+
+    @Column(name = "orden_secuencial")
     private int ordenSecuencial;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "categoria_donante")
     private CategoriaDonante categoriaDonante;
+
+    // Catalogo de misiones/insignias: hoy se recrea en memoria en cada boot (CatalogoMisiones),
+    // por eso cascade PERSIST/MERGE para que se guarden solas la primera vez.
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinColumn(name = "insignia_asociada_id")
     private Insignia insigniaAsociada;
+
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinColumn(name = "siguiente_mision_id")
     private Mision siguiente;
+
+    protected Mision() {}
 
     public Mision(String nombre, int objetivo, int ordenSecuencial, CategoriaDonante categoriaDonante, Insignia insigniaAsociada, Mision siguiente) {
         this.nombre = nombre;
@@ -32,5 +71,6 @@ public abstract class Mision {
     public Insignia getInsigniaAsociada() { return insigniaAsociada; }
     public int getOrdenSecuencial() { return ordenSecuencial; }
     public Mision getSiguiente() { return siguiente; }
+    public Long getId() { return id; }
 
 }

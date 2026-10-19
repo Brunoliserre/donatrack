@@ -2,11 +2,25 @@ package ar.edu.utn.frba.dds.donaciones.models.entities.donaciones;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
 import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.Necesidad;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 
+@Entity
+@Table(name = "Administradores")
 public class Administrador {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "administrador_id")
     private Long id;
+
+    @Column(name = "nombre_usuario")
     private String nombreUsuario;
 
     public Administrador() {}

@@ -3,30 +3,69 @@ package ar.edu.utn.frba.dds.donaciones.models.entities.donantes;
 import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.Bien;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CargaDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
 import java.time.LocalDate;
 import java.time.MonthDay;
 import java.util.ArrayList;
 import java.util.List;
 
+@Entity
+@Table(name = "Donantes")
 public class Donante {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "donante_id")
     private Long id;
+
+    @Column(name = "nombre_razon_social")
     private String nombreRazonSocial;
+
     private long documento;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_documento")
     private TipoDocumento tipoDocumento;
+
+    @OneToMany(mappedBy = "donante", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<MedioContacto> mediosContactos = new ArrayList<>();
+
+    // El "predeterminado" se resuelve buscando en mediosContactos (ver esPredeterminado
+    // en MedioContacto), no se persiste como columna propia.
+    @Transient
     private MedioContacto medioContactoPredeterminado;
+
     private LocalDate ultimaActividad = LocalDate.now();
+
+    @Column(name = "fecha_ultima_notificacion_inactividad")
     private LocalDate fechaUltimaNotificacionInactividad;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_donante")
     private TipoDonante tipoDonante;
 
     private LocalDate fechaNacimiento;
     private String direccion;
     private String genero;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_juridico")
     private TipoJuridico tipoJuridico;
+
     private String rubro;
+
+    @OneToMany(mappedBy = "donante", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Representante> representantes = new ArrayList<>();
 
     public Donante() {}
@@ -56,15 +95,20 @@ public class Donante {
     }
 
     public void agregarMedioContacto(MedioContacto medioContacto) {
+        medioContacto.setDonante(this);
         this.mediosContactos.add(medioContacto);
     }
 
     public void agregarMedioContactoPredeterminado(MedioContacto medioContacto){
-        this.medioContactoPredeterminado = medioContacto;
+        medioContacto.setEsPredeterminado(true);
+        agregarMedioContacto(medioContacto);
     }
 
     public MedioContacto obtenerMedioPredeterminado() {
-        return this.medioContactoPredeterminado;
+        return this.mediosContactos.stream()
+                .filter(MedioContacto::isEsPredeterminado)
+                .findFirst()
+                .orElse(null);
     }
 
     public void agregarRepresentante(Representante representante) {

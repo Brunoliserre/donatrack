@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iniciar sesión — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="auth-topbar">
+  <a href="../index.html" class="logo">Dona<span>Track</span></a>
+  <a href="../index.html" class="back-link">← Volver al inicio</a>
+</header>
+
+<div class="auth-shell">
+  <div class="auth-form-side">
+    <div class="auth-panel">
+      <h1>Iniciar sesión</h1>
+      <p class="sub">Ingresá a tu cuenta para continuar</p>
+
+      <div class="role-tabs" role="tablist" aria-label="Tipo de cuenta">
+        <button type="button" class="tab-btn active" data-role="donante">Donante</button>
+        <button type="button" class="tab-btn" data-role="beneficiaria">Beneficiaria</button>
+        <button type="button" class="tab-btn" data-role="admin">Admin</button>
+      </div>
+
+      <form onsubmit="event.preventDefault();" novalidate>
+        <div class="form-field">
+          <label for="email">Correo electrónico</label>
+          <input id="email" type="email" placeholder="tu@email.com">
+        </div>
+        <div class="form-field">
+          <label for="pass">Contraseña</label>
+          <input id="pass" type="password" placeholder="••••••••">
+        </div>
+        <p class="form-note"><a href="#">¿Olvidaste tu contraseña?</a></p>
+
+        <a id="submitBtn" href="../donante/donaciones.html" class="btn btn-primary btn-block">Ingresar como donante</a>
+      </form>
+
+      <p class="divider-text">¿No tenés cuenta?</p>
+      <p class="foot-note" style="margin-top:0;"><a id="registerLink" href="registro.html">Registrate como donante</a></p>
+    </div>
+  </div>
+
+  <div class="auth-visual">
+    <div class="auth-visual-inner">
+      <h2>Cada donación cuenta</h2>
+      <p>Seguí el recorrido de tus donaciones en tiempo real, desde el depósito hasta las manos que más lo necesitan.</p>
+      <div class="stat-row-mini">
+        <div><div class="num">1.240</div><div class="label">ENTREGAS</div></div>
+        <div><div class="num">87</div><div class="label">ENTIDADES</div></div>
+        <div><div class="num">2.350</div><div class="label">DONANTES</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const roleConfig = {
+    donante: { href: "../donante/donaciones.html", label: "Ingresar como donante", registerLabel: "Registrate como donante" },
+    beneficiaria: { href: "../entidad/necesidades.html", label: "Ingresar como entidad", registerLabel: "Registrate como entidad beneficiaria" },
+    admin: { href: "../admin/estado-donaciones.html", label: "Ingresar como administrador/a", registerLabel: "Solicitar acceso de administrador" }
+  };
+
+  const tabs = document.querySelectorAll(".tab-btn");
+  const submitBtn = document.getElementById("submitBtn");
+  const registerLink = document.getElementById("registerLink");
+
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      tabs.forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      const cfg = roleConfig[tab.dataset.role];
+      submitBtn.href = cfg.href;
+      submitBtn.textContent = cfg.label;
+      registerLink.textContent = cfg.registerLabel;
+    });
+  });
+</script>
+
+</body>
+</html>

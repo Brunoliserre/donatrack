@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crear cuenta — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="auth-topbar">
+  <a href="../index.html" class="logo">Dona<span>Track</span></a>
+  <a href="../index.html" class="back-link">← Volver al inicio</a>
+</header>
+
+<div class="auth-form-side" style="padding: 56px 32px;">
+  <div class="auth-panel wide">
+    <h1>Crear cuenta</h1>
+    <p class="sub">Registrate para empezar a usar DonaTrack</p>
+
+    <div class="role-tabs" role="tablist" aria-label="Tipo de cuenta">
+      <button type="button" class="tab-btn active" data-group="account" data-value="donante">Persona donante</button>
+      <button type="button" class="tab-btn" data-group="account" data-value="beneficiaria">Entidad beneficiaria</button>
+    </div>
+
+    <div class="role-tabs" role="tablist" aria-label="Tipo de persona">
+      <button type="button" class="tab-btn active" data-group="persona" data-value="humana">Persona humana</button>
+      <button type="button" class="tab-btn" data-group="persona" data-value="juridica">Persona jurídica</button>
+    </div>
+
+    <form onsubmit="event.preventDefault();" novalidate>
+
+      <p class="section-label">Datos personales</p>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="nombre">Nombre <span class="req">*</span></label>
+          <input id="nombre" type="text" placeholder="Ana">
+        </div>
+        <div class="form-field">
+          <label for="apellido">Apellido <span class="req">*</span></label>
+          <input id="apellido" type="text" placeholder="Pérez">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="dni">DNI <span class="req">*</span></label>
+          <input id="dni" type="text" placeholder="12345678">
+        </div>
+        <div class="form-field">
+          <label for="edad">Edad <span class="req">*</span></label>
+          <input id="edad" type="number" placeholder="30">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="genero">Género <span class="req">*</span></label>
+          <select id="genero">
+            <option>Seleccionar</option>
+            <option>Femenino</option>
+            <option>Masculino</option>
+            <option>Otro / prefiero no decir</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="direccion">Dirección <span class="req">*</span></label>
+          <input id="direccion" type="text" placeholder="Av. Medrano 951, CABA">
+        </div>
+      </div>
+
+      <p class="section-label">Medios de contacto <span class="form-hint">(mínimo 1, email obligatorio)</span></p>
+      <div class="contact-row">
+        <div class="form-field" style="margin-bottom:0;">
+          <label>Tipo</label>
+          <select><option>Email</option><option>Teléfono</option></select>
+        </div>
+        <div class="form-field" style="margin-bottom:0;">
+          <label>Detalle</label>
+          <input type="text" placeholder="tu@email.com">
+        </div>
+        <label class="radio-inline"><input type="radio" name="predet" checked> Predeterminado</label>
+      </div>
+      <button type="button" class="dashed-btn">+ Agregar otro medio de contacto</button>
+
+      <p class="section-label">Credenciales de acceso</p>
+      <div class="form-field">
+        <label for="email2">Correo electrónico <span class="req">*</span></label>
+        <input id="email2" type="email" placeholder="tu@email.com">
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="pass1">Contraseña <span class="req">*</span></label>
+          <input id="pass1" type="password" placeholder="••••••••">
+        </div>
+        <div class="form-field">
+          <label for="pass2">Confirmar contraseña <span class="req">*</span></label>
+          <input id="pass2" type="password" placeholder="••••••••">
+        </div>
+      </div>
+
+      <a href="login.html" class="btn btn-primary btn-block">Crear cuenta</a>
+    </form>
+
+    <p class="foot-note">¿Ya tenés cuenta? <a href="login.html">Iniciar sesión</a></p>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.role-tabs').forEach(group => {
+    const buttons = group.querySelectorAll('.tab-btn');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+  });
+</script>
+
+</body>
+</html>

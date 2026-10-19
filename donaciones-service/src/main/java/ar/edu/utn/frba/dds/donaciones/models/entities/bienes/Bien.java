@@ -3,12 +3,32 @@ package ar.edu.utn.frba.dds.donaciones.models.entities.bienes;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import java.time.LocalDate;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "Bienes")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "tipo_bien")
 public abstract class Bien {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "bien_id")
+    private Long id;
 
     private String descripcion;
     private String foto;
+
+    // TODO: El cascada siempre va a persistir la subcategoria que llegue, pq llega como objeto nuevo
+    // Debe llegar como id_subcategoria si es que existe (asi se mergea), y si no el objeto nuevo a si se persiste.
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinColumn(name = "subcategoria_id")
     private Subcategoria subcategoria;
+
     private int cantidad;
+
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinColumn(name = "unidad_medida_id")
     private UnidadMedida unidadMedida;
 
     protected Bien() {}
@@ -62,5 +82,7 @@ public abstract class Bien {
     public Boolean estaUsado() {
         return null;
     }
+
+    public Long getId() { return id; }
 
 }

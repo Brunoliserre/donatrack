@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seguimiento de entrega — DonaTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <a href="necesidades.html" class="logo">Dona<span>Track</span></a>
+  <div class="app-user">
+    <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">🔔<span class="notif-dot">2</span></button>
+    <div class="avatar">CE</div>
+    <div class="user-meta"><div class="name">Comedor Escobar Sonrisas</div></div>
+    <a href="../index.html" class="btn btn-outline btn-sm">Cerrar sesión</a>
+  </div>
+</header>
+
+<div class="notif-panel" id="notifPanel">
+  <h3>Notificaciones</h3>
+  <div class="notif-item"><span class="dot"></span><div><p>Se te asignó una donación de 20 sillas escolares de Arcos Plateados S.A.</p><span class="time">14/04/2026 10:30</span></div></div>
+  <div class="notif-item"><span class="dot"></span><div><p>El camión CAM-042 está en camino con tu donación de fideos.</p><span class="time">16/04/2026 08:00</span></div></div>
+  <div class="notif-item"><span class="dot done">✅</span><div><p>Recepción confirmada: 30kg de arroz de Juan López.</p><span class="time">10/04/2026 15:20</span></div></div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="necesidades.html" class="sidebar-link">Necesidades</a>
+    <a href="donaciones.html" class="sidebar-link">Donaciones asignadas</a>
+    <a href="seguimiento.html" class="sidebar-link active">Seguimiento entrega</a>
+  </aside>
+
+  <main class="main">
+    <h1>Seguimiento de entregas</h1>
+
+    <div class="panel">
+      <div class="map-mini">
+        <span class="map-note" style="top:44%;">📖 Mapa de seguimiento en tiempo real</span>
+        <span style="position:absolute; top:36%; left:52%; font-size:1.1rem;">🚚</span>
+      </div>
+      <div class="info-strip">
+        <div><div class="k">Donación</div><div class="v">20 sillas escolares</div></div>
+        <div><div class="k">Origen</div><div class="v">Depósito Central</div></div>
+        <div><div class="k">Camión</div><div class="v">CAM-042</div></div>
+        <div><div class="k">Última actualización</div><div class="v">Hace 3 min</div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/notif.js"></script>
+</body>
+</html>

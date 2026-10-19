@@ -21,11 +21,12 @@ public class AdministradorService {
 
     public AdministradorService(AdministradorRepository administradorRepository,
                                 DonanteRepository donanteRepository,
-                                DonacionService donacionService) {
+                                DonacionService donacionService,
+                                ImportadorDonantesCSV importadorDonantesCSV) {
         this.administradorRepository = administradorRepository;
         this.donanteRepository = donanteRepository;
         this.donacionService = donacionService;
-        this.importadorDonantesCSV = new ImportadorDonantesCSV();
+        this.importadorDonantesCSV = importadorDonantesCSV;
     }
 
     public Administrador registrar(Administrador administrador) {
@@ -61,10 +62,7 @@ public class AdministradorService {
     }
 
     public List<Donante> importarDonantes(String rutaArchivo) {
-        importadorDonantesCSV.importar(rutaArchivo);
-        List<Donante> importados = importadorDonantesCSV.getDonantes();
-        importados.forEach(donanteRepository::guardar);
-        return importados;
+        return importadorDonantesCSV.importar(rutaArchivo);
     }
 
     public Donacion marcarDonacionVencida(Long donacionId, String justificacion) {
