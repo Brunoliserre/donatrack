@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.dds.logistica.models.entities.planificacion;
 
+import ar.edu.utn.frba.dds.logistica.dto.planificacion.DonacionLogisticaDTO;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -7,6 +8,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Una solicitud de planificación enviada al proveedor externo. Su id es el
+ * requestId de la solicitud, que es lo que el webhook devuelve para correlacionar.
+ */
 @Document(collection = "planificaciones")
 public class PlanificacionRutas {
 
@@ -15,19 +20,26 @@ public class PlanificacionRutas {
     private LocalDate fechaOperativa;
     private EstadoPlanificacion estado;
 
-    private List<String> donacionesAPlanificarIds = new ArrayList<>();
-    private List<String> camionesDisponiblesIds = new ArrayList<>();
-    private List<LotePlanificacion> lotes = new ArrayList<>();
+    // Donaciones enviadas en la solicitud, para poder replanificar las que
+    // el proveedor devuelva como no asignadas
+    private List<DonacionLogisticaDTO> donacionesSolicitadas = new ArrayList<>();
+
     private List<String> rutasGeneradasIds = new ArrayList<>();
     private List<String> donacionesSinAsignarIds = new ArrayList<>();
 
-    public List<LotePlanificacion> generarLotes() {
-        // TODO implementar
-        return lotes;
+    protected PlanificacionRutas() {
     }
 
-    public void marcarSolicitada() {
+    public PlanificacionRutas(String requestId, LocalDate fechaOperativa,
+                              List<DonacionLogisticaDTO> donacionesSolicitadas) {
+        this.id = requestId;
+        this.fechaOperativa = fechaOperativa;
+        this.donacionesSolicitadas = new ArrayList<>(donacionesSolicitadas);
         this.estado = EstadoPlanificacion.SOLICITADA;
+    }
+
+    public boolean estaPendienteDeResultado() {
+        return estado == EstadoPlanificacion.SOLICITADA;
     }
 
     public void marcarFallida() {
@@ -58,11 +70,5 @@ public class PlanificacionRutas {
 
     public List<String> getDonacionesSinAsignarIds() { return donacionesSinAsignarIds; }
 
-    public List<LotePlanificacion> getLotes() { return lotes; }
-
-    public List<String> getDonacionesAPlanificarIds() { return donacionesAPlanificarIds; }
-    public void setDonacionesAPlanificarIds(List<String> ids) { this.donacionesAPlanificarIds = ids; }
-
-    public List<String> getCamionesDisponiblesIds() { return camionesDisponiblesIds; }
-    public void setCamionesDisponiblesIds(List<String> ids) { this.camionesDisponiblesIds = ids; }
+    public List<DonacionLogisticaDTO> getDonacionesSolicitadas() { return donacionesSolicitadas; }
 }

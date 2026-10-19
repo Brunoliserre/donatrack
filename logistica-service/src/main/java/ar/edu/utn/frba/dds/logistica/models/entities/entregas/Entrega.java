@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.dds.logistica.models.entities.entregas;
 
+import ar.edu.utn.frba.dds.logistica.validaciones.ValidadorEntrega;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -21,17 +22,20 @@ public class Entrega {
     private List<String> fotos = new ArrayList<>();
 
     public void marcarEnTraslado(String camionId) {
+        ValidadorEntrega.validarTransicion(this, EstadoEntrega.EN_TRASLADO);
         this.camionResponsableId = camionId;
         this.estado = EstadoEntrega.EN_TRASLADO;
     }
 
     public void confirmarRecepcion(String camionId) {
+        ValidadorEntrega.validarConfirmacionRecepcion(this);
         this.camionResponsableId = camionId;
         this.estado = EstadoEntrega.ENTREGADA;
         this.fechaHoraEntrega = LocalDateTime.now();
     }
 
     public void informarNoRecibida(String motivo) {
+        ValidadorEntrega.validarInformarNoRecibida(this, motivo);
         this.estado = EstadoEntrega.NO_RECIBIDA;
         this.motivoDeIncidencia = motivo;
     }

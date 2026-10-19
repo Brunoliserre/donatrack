@@ -1,0 +1,422 @@
+{
+  "info": {
+    "name": "DonaTrack - Logística: Planificación de rutas",
+    "description": "Prueba la integración de logistica-service (http://localhost:8084) con la API externa de planificación de rutas.\n\nFlujo sugerido:\n1. Completar la variable plannerUrl con la URL base de la API externa.\n2. 'API externa > Registrar grupo' (una sola vez). Guarda plannerApiKey y plannerClientSecret en variables de la colección.\n3. Levantar logistica-service con esas credenciales:\n   PLANIFICADOR_BASE_URL=<plannerUrl> PLANIFICADOR_API_KEY=<apiKey> PLANIFICADOR_CLIENT_SECRET=<clientSecret> ./mvnw spring-boot:run\n4. 'Logística > Iniciar planificación'. Guarda el requestId.\n5. Para recibir el resultado:\n   a) Webhook real: exponer el puerto 8084 (ej. ngrok http 8084) y registrar <url pública>/webhook con 'Actualizar callback'.\n   b) Sin URL pública: 'API externa > Consultar planificación' guarda el resultado y 'Webhook simulado > routing.completed' se lo reenvía al servicio, firmado con el clientSecret.\n6. 'Logística > Estado de planificación' debería pasar de SOLICITADA a COMPLETADA, PARCIAL o FALLIDA.\n\nPara probar solo el webhook sin la API externa, levantar el servicio sin credenciales (usa dev-client-secret, el mismo valor que plannerClientSecret por defecto) y ejecutar 'Webhook simulado' con un requestId existente.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8084"
+    },
+    {
+      "key": "plannerUrl",
+      "value": "https://COMPLETAR-URL-API-PLANIFICACION"
+    },
+    {
+      "key": "plannerApiKey",
+      "value": "dev-api-key"
+    },
+    {
+      "key": "plannerClientSecret",
+      "value": "dev-client-secret"
+    },
+    {
+      "key": "groupName",
+      "value": "grupo_6"
+    },
+    {
+      "key": "callbackUrl",
+      "value": "https://<tu-url-publica>/webhook"
+    },
+    {
+      "key": "requestId",
+      "value": ""
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    },
+    {
+      "key": "eventTimestamp",
+      "value": ""
+    },
+    {
+      "key": "planResult",
+      "value": "{\"routes\": [{\"truckId\": \"AB 123 CD\", \"assignedRouteId\": \"ROUTE-74EA598C\", \"estimatedStartTime\": \"2026-03-18T11:00:00.000Z\", \"estimatedEndTime\": \"2026-03-18T11:47:00.000Z\", \"totalDistanceKm\": 8.27, \"totalDurationMins\": 47, \"stops\": [{\"stopNumber\": 1, \"deliveryCode\": \"DON-001\", \"estimatedArrivalTime\": \"2026-03-18T11:04:00.000Z\"}, {\"stopNumber\": 2, \"deliveryCode\": \"DON-002\", \"estimatedArrivalTime\": \"2026-03-18T11:20:00.000Z\"}]}], \"unassignedDeliveries\": []}"
+    }
+  ],
+  "item": [
+    {
+      "name": "API externa de planificación",
+      "item": [
+        {
+          "name": "Registrar grupo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('plannerApiKey', json.apiKey);",
+                  "pm.collectionVariables.set('plannerClientSecret', json.clientSecret);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{plannerUrl}}/api/v1/groups",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupName\": \"{{groupName}}\",\n  \"callbackUrl\": \"{{callbackUrl}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Se hace una sola vez. Devuelve apiKey y clientSecret, que se guardan en variables de la colección."
+          }
+        },
+        {
+          "name": "Actualizar callback",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{plannerApiKey}}"
+              }
+            ],
+            "url": "{{plannerUrl}}/api/v1/groups/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"callbackUrl\": \"{{callbackUrl}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar planificación (polling)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "console.log('Estado de la planificación:', json.status);",
+                  "if (json.result) {",
+                  "  // Queda disponible para 'Webhook simulado > routing.completed'",
+                  "  pm.collectionVariables.set('planResult', JSON.stringify(json.result));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{plannerApiKey}}"
+              }
+            ],
+            "url": "{{plannerUrl}}/api/v1/plan-route/{{requestId}}"
+          }
+        },
+        {
+          "name": "Solicitar planificación directa (sin pasar por logística)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202 o 200', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{plannerApiKey}}"
+              }
+            ],
+            "url": "{{plannerUrl}}/api/v1/plan-route",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"timeWindow\": {\n    \"start\": \"2026-10-16T11:00:00Z\",\n    \"end\": \"2026-10-16T21:00:00Z\"\n  },\n  \"warehouse\": {\n    \"latitude\": -34.6037,\n    \"longitude\": -58.3816,\n    \"address\": \"Av. Corrientes 1234, CABA\"\n  },\n  \"deliveries\": [\n    {\n      \"deliveryCode\": \"DEL-001\",\n      \"latitude\": -34.5627,\n      \"longitude\": -58.4436,\n      \"address\": \"Av. Libertador 5000, CABA\",\n      \"WeightKg\": 25.5,\n      \"VolumeM3\": 0.5\n    }\n  ],\n  \"trucks\": [\n    {\n      \"truckId\": \"CAMION-CHICO\",\n      \"weightCapacityKg\": 1000,\n      \"volumeCapacityM3\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sirve para verificar credenciales y formato contra la API externa sin depender de logistica-service."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Logística",
+      "item": [
+        {
+          "name": "Listar camiones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/camiones",
+            "description": "Los camiones del seed (AB 123 CD y EF 456 GH) se envían como trucks."
+          }
+        },
+        {
+          "name": "Iniciar planificación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('requestId', json.requestIds[0]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planificaciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donaciones\": [\n    {\n      \"donacionId\": \"DON-001\",\n      \"direccionDestino\": \"Av. Libertador 5000, CABA\",\n      \"latitudDestino\": -34.5627,\n      \"longitudDestino\": -58.4436,\n      \"pesoTotalKg\": 25.5,\n      \"volumenTotalM3\": 0.5,\n      \"nombreBeneficiaria\": \"Comedor Los Pibes\",\n      \"entidadBeneficiariaId\": \"1\"\n    },\n    {\n      \"donacionId\": \"DON-002\",\n      \"direccionDestino\": \"Av. Rivadavia 7000, CABA\",\n      \"latitudDestino\": -34.6289,\n      \"longitudDestino\": -58.4632,\n      \"pesoTotalKg\": 120.0,\n      \"volumenTotalM3\": 1.2,\n      \"nombreBeneficiaria\": \"Hogar San José\",\n      \"entidadBeneficiariaId\": \"2\"\n    }\n  ],\n  \"camionesIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Envía las donaciones a la API externa (POST /api/v1/plan-route). camionesIds vacío = todos los camiones. Si la API externa no responde, devuelve 409 y la planificación queda FALLIDA."
+          }
+        },
+        {
+          "name": "Estado de planificación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/planificaciones/{{requestId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhook simulado",
+      "description": "Simula al proveedor llamando a POST /webhook. La firma se calcula en el pre-request con plannerClientSecret, que tiene que coincidir con el client-secret con el que se levantó el servicio.",
+      "item": [
+        {
+          "name": "routing.completed",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Las variables dinámicas ({{$guid}}, {{$isoTimestamp}}) se resolverían distinto al firmar",
+                  "// y al enviar, por eso se fijan antes en variables de la colección.",
+                  "pm.collectionVariables.set('eventId', 'evt_' + pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('eventTimestamp', new Date().toISOString());",
+                  "",
+                  "// Firma el body tal cual se va a enviar (con variables ya resueltas):",
+                  "// X-Signature: sha256=HMAC_SHA256(clientSecret, rawBody)",
+                  "const rawBody = pm.variables.replaceIn(pm.request.body.raw);",
+                  "const firma = CryptoJS.HmacSHA256(rawBody, pm.collectionVariables.get('plannerClientSecret')).toString(CryptoJS.enc.Hex);",
+                  "pm.request.headers.upsert({ key: 'X-Signature', value: 'sha256=' + firma });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{eventId}}\",\n  \"event_type\": \"routing.completed\",\n  \"request_id\": \"{{requestId}}\",\n  \"timestamp\": \"{{eventTimestamp}}\",\n  \"data\": {{planResult}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "data usa {{planResult}}: el resultado guardado por 'Consultar planificación' o, si no se consultó, un ejemplo con las donaciones DON-001/DON-002 y el camión AB 123 CD."
+          }
+        },
+        {
+          "name": "routing.failed",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Las variables dinámicas ({{$guid}}, {{$isoTimestamp}}) se resolverían distinto al firmar",
+                  "// y al enviar, por eso se fijan antes en variables de la colección.",
+                  "pm.collectionVariables.set('eventId', 'evt_' + pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('eventTimestamp', new Date().toISOString());",
+                  "",
+                  "// Firma el body tal cual se va a enviar (con variables ya resueltas):",
+                  "// X-Signature: sha256=HMAC_SHA256(clientSecret, rawBody)",
+                  "const rawBody = pm.variables.replaceIn(pm.request.body.raw);",
+                  "const firma = CryptoJS.HmacSHA256(rawBody, pm.collectionVariables.get('plannerClientSecret')).toString(CryptoJS.enc.Hex);",
+                  "pm.request.headers.upsert({ key: 'X-Signature', value: 'sha256=' + firma });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{eventId}}\",\n  \"event_type\": \"routing.failed\",\n  \"request_id\": \"{{requestId}}\",\n  \"timestamp\": \"{{eventTimestamp}}\",\n  \"error\": {\n    \"code\": \"UNPROCESSABLE_ROUTE\",\n    \"message\": \"Mensaje detallado del error matemático.\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Firma inválida (espera 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Signature",
+                "value": "sha256=0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ],
+            "url": "{{baseUrl}}/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"evt_invalido\",\n  \"event_type\": \"routing.completed\",\n  \"request_id\": \"{{requestId}}\",\n  \"timestamp\": \"{{eventTimestamp}}\",\n  \"data\": {\"routes\": [], \"unassignedDeliveries\": []}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

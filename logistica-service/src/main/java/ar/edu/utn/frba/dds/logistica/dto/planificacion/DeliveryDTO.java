@@ -4,17 +4,16 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class DeliveryDTO {
 
-  @JsonProperty("delivery_code")
   private String deliveryCode;
-
   private Double latitude;
   private Double longitude;
   private String address;
 
-  @JsonProperty("weight_kg")
+  // La API espera WeightKg y VolumeM3 en PascalCase
+  @JsonProperty("WeightKg")
   private Double weightKg;
 
-  @JsonProperty("volume_m3")
+  @JsonProperty("VolumeM3")
   private Double volumeM3;
 
   public DeliveryDTO(String deliveryCode, Double latitude, Double longitude,

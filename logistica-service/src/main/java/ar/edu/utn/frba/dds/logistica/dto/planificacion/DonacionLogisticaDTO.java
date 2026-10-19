@@ -39,6 +39,7 @@ public class DonacionLogisticaDTO {
   public Double getLongitudDestino() { return longitudDestino; }
   public Double getPesoTotalKg() { return pesoTotalKg; }
   public Double getVolumenTotalM3() { return volumenTotalM3; }
+  public String getNombreBeneficiaria() { return nombreBeneficiaria; }
   private String entidadBeneficiariaId;
   public String getEntidadBeneficiariaId() { return entidadBeneficiariaId; }
 }

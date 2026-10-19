@@ -1,17 +1,11 @@
 package ar.edu.utn.frba.dds.logistica.dto.planificacion;
 
 import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class TruckDTO {
 
-  @JsonProperty("truck_id")
   private String truckId;
-
-  @JsonProperty("weight_capacity_kg")
   private Double weightCapacityKg;
-
-  @JsonProperty("volume_capacity_m3")
   private Double volumeCapacityM3;
 
   public TruckDTO(String truckId, Double weightCapacityKg, Double volumeCapacityM3) {

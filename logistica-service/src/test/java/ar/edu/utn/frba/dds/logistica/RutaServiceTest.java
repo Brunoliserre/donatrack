@@ -137,6 +137,7 @@ class RutaServiceTest {
     @DisplayName("confirmarRecepcion - llama confirmarEntrega en donaciones-service")
     void confirmarRecepcion_llamaConfirmarEntregaEnDonacionesService() {
         Entrega entrega = entregaConId("e-5", "don-5");
+        entrega.marcarEnTraslado("cam-1");
         RutaReparto ruta = rutaConEntregas("r-20", entrega);
 
         when(rutaRepository.findAll()).thenReturn(List.of(ruta));
@@ -152,6 +153,7 @@ class RutaServiceTest {
     @DisplayName("confirmarRecepcion - notifica entrega exitosa cuando hay medio de contacto")
     void confirmarRecepcion_notificaEntregaExitosaCuandoHayMedioContacto() {
         Entrega entrega = entregaConId("e-5", "don-5");
+        entrega.marcarEnTraslado("cam-1");
         RutaReparto ruta = rutaConEntregas("r-20", entrega);
         InfoNotificacionDonacion info = infoConMedio(5L, "WHATSAPP", "+5491112345678");
 
@@ -168,6 +170,7 @@ class RutaServiceTest {
     @DisplayName("confirmarRecepcion - cambia estado a ENTREGADA")
     void confirmarRecepcion_cambiaEstadoAEntregada() {
         Entrega entrega = entregaConId("e-5", "don-5");
+        entrega.marcarEnTraslado("cam-1");
         RutaReparto ruta = rutaConEntregas("r-20", entrega);
 
         when(rutaRepository.findAll()).thenReturn(List.of(ruta));
@@ -185,6 +188,7 @@ class RutaServiceTest {
     @DisplayName("informarNoRecibida - llama reportarEntregaFallida con motivo")
     void informarNoRecibida_llamaReportarEntregaFallidaEnDonacionesService() {
         Entrega entrega = entregaConId("e-7", "don-7");
+        entrega.marcarEnTraslado("cam-1");
         RutaReparto ruta = rutaConEntregas("r-30", entrega);
 
         when(rutaRepository.findAll()).thenReturn(List.of(ruta));
@@ -200,6 +204,7 @@ class RutaServiceTest {
     @DisplayName("informarNoRecibida - notifica entrega fallida cuando hay medio de contacto")
     void informarNoRecibida_notificaEntregaFallidaCuandoHayMedioContacto() {
         Entrega entrega = entregaConId("e-7", "don-7");
+        entrega.marcarEnTraslado("cam-1");
         RutaReparto ruta = rutaConEntregas("r-30", entrega);
         InfoNotificacionDonacion info = infoConMedio(7L, "EMAIL", "entidad@mail.com");
 
@@ -251,6 +256,7 @@ class RutaServiceTest {
     @DisplayName("listarEntregasParaRevisionAdmin - retorna entregas en estado fallido")
     void listarParaRevisionAdmin_retornaEntregasEnEstadoFallido() {
         Entrega fallida = entregaConId("e-1", "don-1");
+        fallida.marcarEnTraslado("cam-1");
         fallida.informarNoRecibida("nadie en domicilio");
 
         Entrega entregada = entregaConId("e-2", "don-2");
@@ -271,6 +277,7 @@ class RutaServiceTest {
     @DisplayName("revisarYReplanificar - cambia estado a PENDIENTE y agrega dictamen")
     void revisarYReplanificar_cambiaEstadoAPendienteYAgregaDictamen() {
         Entrega entrega = entregaConId("e-1", "don-1");
+        entrega.marcarEnTraslado("cam-1");
         entrega.informarNoRecibida("domicilio cerrado");
         RutaReparto ruta = rutaConEntregas("r-1", entrega);
 
