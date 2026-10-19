@@ -96,7 +96,7 @@ public class PlanificacionService {
       return;
     }
 
-    List<RutaReparto> rutasGeneradas = convertirRutas(data, planificacion.getFechaOperativa());
+    List<RutaReparto> rutasGeneradas = convertirRutas(data, planificacion);
     List<DonacionLogisticaDTO> sinAsignar = obtenerDonacionesSinAsignar(planificacion, data);
 
     List<String> rutaIds = rutasGeneradas.stream()
@@ -143,10 +143,16 @@ public class PlanificacionService {
             "No se encontró planificación para requestId: " + requestId));
   }
 
-  private List<RutaReparto> convertirRutas(WebhookData data, LocalDate fechaOperativa) {
+  private List<RutaReparto> convertirRutas(WebhookData data, PlanificacionRutas planificacion) {
     List<RutaReparto> rutas = new ArrayList<>();
     if (data == null || data.getRoutes() == null) {
       return rutas;
+    }
+
+    LocalDate fechaOperativa = planificacion.getFechaOperativa();
+    Map<String, DonacionLogisticaDTO> donacionesPorId = new LinkedHashMap<>();
+    for (DonacionLogisticaDTO donacion : planificacion.getDonacionesSolicitadas()) {
+      donacionesPorId.put(donacion.getDonacionId(), donacion);
     }
 
     for (WebhookRoute rutaWebhook : data.getRoutes()) {
@@ -164,7 +170,8 @@ public class PlanificacionService {
           if (stop.getStopNumber() != null) {
             destino.setOrden(stop.getStopNumber());
           }
-          destino.agregarEntrega(crearEntrega(stop));
+          destino.agregarEntrega(
+              crearEntrega(stop, donacionesPorId.get(stop.getDeliveryCode()), fechaOperativa));
           ruta.agregarDestino(destino);
         }
       }
@@ -175,10 +182,22 @@ public class PlanificacionService {
     return rutas;
   }
 
-  private Entrega crearEntrega(WebhookStop stop) {
+  // El webhook solo informa el deliveryCode (= donacionId). El resto de los datos de la entrega
+  // sale de la donación solicitada. El id es necesario para poder confirmarla o informarla luego.
+  private Entrega crearEntrega(WebhookStop stop, DonacionLogisticaDTO donacion, LocalDate fechaOperativa) {
     Entrega entrega = new Entrega();
+    entrega.setId(UUID.randomUUID().toString());
     entrega.setCodigoEntrega(stop.getDeliveryCode());
     entrega.setEstado(EstadoEntrega.PENDIENTE);
+    entrega.setFechaProgramada(fechaOperativa);
+    if (donacion != null) {
+      entrega.setDonacionId(donacion.getDonacionId());
+      entrega.setEntidadBeneficiariaId(donacion.getEntidadBeneficiariaId());
+      entrega.setEntidadBeneficiariaNombre(donacion.getNombreBeneficiaria());
+      entrega.setDireccionDestino(donacion.getDireccionDestino());
+    } else {
+      log.warn("El webhook devolvió un deliveryCode que no se solicitó: {}", stop.getDeliveryCode());
+    }
     return entrega;
   }
 

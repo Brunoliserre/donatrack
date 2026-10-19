@@ -6,6 +6,7 @@ import ar.edu.utn.frba.dds.logistica.dto.webhook.WebhookRoute;
 import ar.edu.utn.frba.dds.logistica.dto.webhook.WebhookStop;
 import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient;
 import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
+import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.EstadoPlanificacion;
 import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificacionRutas;
 import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificadorRutas;
@@ -26,7 +27,10 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.atLeastOnce;
@@ -108,6 +112,35 @@ class PlanificacionServiceTest {
         planificacionService.procesarResultadoExitoso(requestId, webhookConStop("ABC-123", "don-1"));
 
         verify(donacionesClient).marcarListaParaEntregar("don-1");
+    }
+
+    @Test
+    @DisplayName("procesarResultadoExitoso - las entregas generadas tienen id y los datos de la donación solicitada")
+    void procesarResultadoExitoso_completaLaEntregaConLosDatosDeLaDonacion() {
+        String requestId = lanzarPlanificacion(List.of(donacionDeTest("don-1")));
+
+        when(camionRepository.findByPatente(anyString())).thenReturn(Optional.empty());
+        List<RutaReparto> guardadas = new java.util.ArrayList<>();
+        when(rutaRepository.save(any())).thenAnswer(inv -> {
+            RutaReparto r = inv.getArgument(0);
+            if (r.getId() == null) r.setId("ruta-gen-1");
+            guardadas.add(r);
+            return r;
+        });
+        PlanificacionRutas planificacion = planificacionSolicitada(requestId);
+        when(planificacionRepository.findById(requestId)).thenReturn(Optional.of(planificacion));
+
+        planificacionService.procesarResultadoExitoso(requestId, webhookConStop("ABC-123", "don-1"));
+
+        Entrega entrega = guardadas.get(0).obtenerEntregas().get(0);
+        assertNotNull(entrega.getId());
+        assertEquals("don-1", entrega.getCodigoEntrega());
+        assertEquals("don-1", entrega.getDonacionId());
+        assertEquals("eb-1", entrega.getEntidadBeneficiariaId());
+        assertEquals("Entidad Test", entrega.getEntidadBeneficiariaNombre());
+        assertEquals("Calle Falsa 123", entrega.getDireccionDestino());
+        assertEquals(planificacion.getFechaOperativa(), entrega.getFechaProgramada());
+        assertTrue(guardadas.get(0).buscarEntrega(entrega.getId()).isPresent());
     }
 
     @Test
