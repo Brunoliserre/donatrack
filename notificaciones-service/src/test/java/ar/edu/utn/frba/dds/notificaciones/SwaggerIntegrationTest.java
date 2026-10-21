@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.dds.notificaciones;
 
 import ar.edu.utn.frba.dds.notificaciones.config.OpenApiConfig;
+import ar.edu.utn.frba.dds.notificaciones.config.ResourceServerConfig;
 import ar.edu.utn.frba.dds.notificaciones.controllers.NotificacionController;
 import ar.edu.utn.frba.dds.notificaciones.services.NotificacionService;
 import java.net.URI;
@@ -24,7 +25,7 @@ class SwaggerIntegrationTest {
 
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration(excludeName = "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration")
-    @Import({OpenApiConfig.class, NotificacionController.class})
+    @Import({OpenApiConfig.class, ResourceServerConfig.class, NotificacionController.class})
     static class TestConfig {
     }
 
