@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.dds.logistica.integraciones;
 
+import ar.edu.utn.frba.dds.logistica.config.ServiceTokenInterceptor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -18,8 +19,10 @@ public class NotificacionesClient {
     private final RestTemplate restTemplate;
     private final String notificacionesUrl;
 
-    public NotificacionesClient(@Value("${notificaciones.service.url}") String notificacionesUrl) {
+    public NotificacionesClient(@Value("${notificaciones.service.url}") String notificacionesUrl,
+                                ServiceTokenInterceptor token) {
         this.restTemplate = new RestTemplate();
+        this.restTemplate.getInterceptors().add(token);
         this.notificacionesUrl = notificacionesUrl;
     }
 

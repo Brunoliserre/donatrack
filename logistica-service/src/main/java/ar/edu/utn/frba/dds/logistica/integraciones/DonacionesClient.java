@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.dds.logistica.integraciones;
 
+import ar.edu.utn.frba.dds.logistica.config.ServiceTokenInterceptor;
 import ar.edu.utn.frba.dds.logistica.dto.planificacion.DonacionLogisticaDTO;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,8 +21,8 @@ public class DonacionesClient {
 
     private final RestClient restClient;
 
-    public DonacionesClient(@Value("${donaciones.service.url}") String baseUrl) {
-        this.restClient = RestClient.create(baseUrl);
+    public DonacionesClient(@Value("${donaciones.service.url}") String baseUrl, ServiceTokenInterceptor token) {
+        this.restClient = RestClient.builder().baseUrl(baseUrl).requestInterceptor(token).build();
     }
 
     public List<DonacionLogisticaDTO> obtenerDonacionesAsignadas() {
