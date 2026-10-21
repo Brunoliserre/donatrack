@@ -12,6 +12,8 @@ import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "Categorias")
 public class Categoria {
@@ -25,7 +27,8 @@ public class Categoria {
     private boolean sabeEstado;
 
     private String nombre;
-
+    
+    @JsonIgnore
     @OneToMany(mappedBy = "categoria", cascade = CascadeType.ALL)
     private List<Subcategoria> subcategorias = new ArrayList<>();
 
