@@ -43,12 +43,21 @@ class AuthIntegrationTest {
     static final HttpServer API;
     static final String KEY;
     static final List<String> requests = new CopyOnWriteArrayList<>();
+    static final List<String> authorizations = new CopyOnWriteArrayList<>();
     static volatile boolean unavailable;
     static {
         try {
             KEY = Files.createTempDirectory("donatrack-auth-test").resolve("signing.jwk").toString();
             API = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            API.createContext("/oauth2/token", exchange -> {
+                byte[] bytes = ("{\"access_token\":\"tok-1\",\"token_type\":\"Bearer\",\"expires_in\":300,"
+                        + "\"scope\":\"donatrack.internal\"}").getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, bytes.length);
+                exchange.getResponseBody().write(bytes); exchange.close();
+            });
             API.createContext("/", exchange -> {
+                authorizations.add(String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")));
                 requests.add(exchange.getRequestURI().getPath() + " " + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
                 byte[] bytes = (unavailable ? "{}" : "{\"id\":42}").getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().set("Content-Type", "application/json");
@@ -61,6 +70,7 @@ class AuthIntegrationTest {
     @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {
         registry.add("auth.signing-key-path", () -> KEY);
         registry.add("auth.donaciones-url", () -> "http://127.0.0.1:" + API.getAddress().getPort());
+        registry.add("auth.service-token-uri", () -> "http://127.0.0.1:" + API.getAddress().getPort() + "/oauth2/token");
     }
     @Autowired MockMvc mvc;
     @Autowired AccountRepository accounts;
@@ -68,7 +78,7 @@ class AuthIntegrationTest {
     @Autowired ObjectMapper json;
     @Autowired JwtDecoder decoder;
     @Autowired RSAKey key;
-    @BeforeEach void reset() { requests.clear(); unavailable = false; }
+    @BeforeEach void reset() { requests.clear(); authorizations.clear(); unavailable = false; }
     @AfterAll static void stop() throws Exception { API.stop(0); Files.deleteIfExists(java.nio.file.Path.of(KEY)); }
 
     String email() { return UUID.randomUUID() + "@example.org"; }
@@ -99,6 +109,11 @@ class AuthIntegrationTest {
         assertThat(account.businessId()).isEqualTo(42); assertThat(account.passwordHash()).doesNotContain(PASSWORD);
         assertThat(passwords.matches(PASSWORD, account.passwordHash())).isTrue();
         assertThat(requests).hasSize(1); assertThat(requests.getFirst()).startsWith("/donantes ").doesNotContain(PASSWORD);
+    }
+    @Test void profileProvisioningSendsServiceToken() throws Exception {
+        mvc.perform(registration(email(), "DONANTE")).andExpect(redirectedUrl("/auth/login?role=DONANTE"));
+        // La API de donaciones recibe el token de servicio: el alta ocurre antes de que exista un usuario.
+        assertThat(authorizations).containsExactly("Bearer tok-1");
     }
     @Test void entityRegistrationIsOpenAndUsesEntityApi() throws Exception {
         String email = email();

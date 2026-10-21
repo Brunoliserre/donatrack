@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.dds.auth.registration;
 
+import ar.edu.utn.frba.dds.auth.config.ServiceTokenInterceptor;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -15,11 +16,12 @@ import org.springframework.web.client.RestClient;
 @Component
 public class ProfileProvisioner {
     private final RestClient http;
-    public ProfileProvisioner(RestClient.Builder builder, @Value("${auth.donaciones-url}") String url) {
+    public ProfileProvisioner(RestClient.Builder builder, @Value("${auth.donaciones-url}") String url,
+            ServiceTokenInterceptor token) {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(3)).followRedirects(HttpClient.Redirect.NEVER).build());
         factory.setReadTimeout(Duration.ofSeconds(8));
-        http = builder.baseUrl(url).requestFactory(factory).build();
+        http = builder.baseUrl(url).requestFactory(factory).requestInterceptor(token).build();
     }
     public long create(RegistrationForm form) {
         Map<String, Object> body = new LinkedHashMap<>();

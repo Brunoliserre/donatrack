@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.dds.incentivos_service.integracion.donaciones;
 
+import ar.edu.utn.frba.dds.incentivos_service.config.ServiceTokenInterceptor;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.DonacionExternaDTO;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.EstadoDonacion;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -20,8 +21,8 @@ public class DonacionesClient {
 
     private final RestClient restClient;
 
-    public DonacionesClient(@Value("${donaciones.service.url}") String baseUrl) {
-        this.restClient = RestClient.create(baseUrl);
+    public DonacionesClient(@Value("${donaciones.service.url}") String baseUrl, ServiceTokenInterceptor token) {
+        this.restClient = RestClient.builder().baseUrl(baseUrl).requestInterceptor(token).build();
     }
 
     public DonacionExternaDTO obtenerDonacion(Long id) {

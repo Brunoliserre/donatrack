@@ -26,6 +26,8 @@ auth:
   web-base-url: ${WEB_BASE_URL:http://localhost:8080}
   client-secret: ${AUTH_WEB_CLIENT_SECRET}
   service-client-secret: ${AUTH_SERVICE_CLIENT_SECRET}
+  # El auth-service se pide el token a sí mismo: el endpoint /oauth2/token es suyo.
+  service-token-uri: http://localhost:${server.port}/oauth2/token
   signing-key-path: ${AUTH_SIGNING_KEY_PATH:${user.home}/.donatrack/auth/signing.jwk}
   access-token-ttl: ${AUTH_ACCESS_TOKEN_TTL:5m}
   refresh-token-ttl: ${AUTH_REFRESH_TOKEN_TTL:8h}

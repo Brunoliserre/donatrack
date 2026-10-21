@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.dds.donaciones;
 
 import ar.edu.utn.frba.dds.donaciones.config.OpenApiConfig;
+import ar.edu.utn.frba.dds.donaciones.config.ServiceTokenConfig;
 import ar.edu.utn.frba.dds.donaciones.controllers.DonanteController;
 import ar.edu.utn.frba.dds.donaciones.services.DonacionService;
 import ar.edu.utn.frba.dds.donaciones.services.DonanteService;
@@ -25,7 +26,7 @@ class SwaggerIntegrationTest {
 
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration(excludeName = "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration")
-    @Import({OpenApiConfig.class, DonanteController.class})
+    @Import({OpenApiConfig.class, ServiceTokenConfig.class, DonanteController.class})
     static class TestConfig {
     }
 

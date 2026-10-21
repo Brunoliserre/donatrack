@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.dds.donaciones.services;
 
+import ar.edu.utn.frba.dds.donaciones.config.ServiceTokenInterceptor;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.MedioContacto;
@@ -20,8 +21,10 @@ public class NotificacionesClient {
     private final RestTemplate restTemplate;
     private final String notificacionesUrl;
 
-    public NotificacionesClient(@Value("${notificaciones.service.url:http://localhost:8081}") String notificacionesUrl) {
+    public NotificacionesClient(@Value("${notificaciones.service.url:http://localhost:8081}") String notificacionesUrl,
+                                ServiceTokenInterceptor token) {
         this.restTemplate = new RestTemplate();
+        this.restTemplate.getInterceptors().add(token);
         this.notificacionesUrl = notificacionesUrl;
     }
 
