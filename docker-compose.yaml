@@ -60,6 +60,8 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD:?Definir MYSQL_PASSWORD en .env}
       DB_NAME: donaciones_db
       NOTIFICACIONES_SERVICE_URL: http://notificaciones-service:8082
+      AUTH_INTERNAL_URL: http://auth-service:8085
+      AUTH_SERVICE_CLIENT_SECRET: ${AUTH_SERVICE_CLIENT_SECRET:?Definir AUTH_SERVICE_CLIENT_SECRET en .env}
     depends_on:
       mysql-init:
         condition: service_completed_successfully
@@ -93,6 +95,8 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD:?Definir MYSQL_PASSWORD en .env}
       DB_NAME: incentivos_db
       DONACIONES_SERVICE_URL: http://donaciones-service:8081
+      AUTH_INTERNAL_URL: http://auth-service:8085
+      AUTH_SERVICE_CLIENT_SECRET: ${AUTH_SERVICE_CLIENT_SECRET:?Definir AUTH_SERVICE_CLIENT_SECRET en .env}
     depends_on:
       mysql-init:
         condition: service_completed_successfully
@@ -107,6 +111,8 @@ services:
       SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/logistica_db
       DONACIONES_SERVICE_URL: http://donaciones-service:8081
       NOTIFICACIONES_SERVICE_URL: http://notificaciones-service:8082
+      AUTH_INTERNAL_URL: http://auth-service:8085
+      AUTH_SERVICE_CLIENT_SECRET: ${AUTH_SERVICE_CLIENT_SECRET:?Definir AUTH_SERVICE_CLIENT_SECRET en .env}
       # Credenciales de la API externa de planificación: se leen del archivo .env
       PLANIFICADOR_BASE_URL: ${PLANIFICADOR_BASE_URL:-https://api-ddsi-route-generator.dds.apps.disilab.ar}
       PLANIFICADOR_API_KEY: ${PLANIFICADOR_API_KEY:?Definir PLANIFICADOR_API_KEY en .env}
