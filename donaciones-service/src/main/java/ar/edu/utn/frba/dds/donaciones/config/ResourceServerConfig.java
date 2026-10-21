@@ -1,9 +1,11 @@
 package ar.edu.utn.frba.dds.donaciones.config;
 
+import jakarta.servlet.DispatcherType;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.GrantedAuthority;
@@ -25,6 +27,11 @@ import org.springframework.security.web.SecurityFilterChain;
  */
 @Configuration
 public class ResourceServerConfig {
+    // Valores del claim role que emite el auth-service.
+    static final String ADMIN = "ADMIN";
+    static final String DONANTE = "DONANTE";
+    static final String ENTIDAD = "ENTIDAD";
+    static final String SERVICE = "SERVICE";
 
     /**
      * El emisor (claim iss) es la URL pública del auth-service, pero las claves se leen por la URL interna:
@@ -48,8 +55,31 @@ public class ResourceServerConfig {
         return http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // El reenvío interno a /error también pasa por la seguridad: sin esto, un 400, 404 o 500 de un
+                        // controller se vería como 403 para cualquier rol que no sea ADMIN.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .anyRequest().authenticated())
+                        // Donaciones: lectura para personas y servicios. Las acciones de estado de la entrega las
+                        // ejecuta logística (SERVICE) o un administrador; el resto de /donaciones es solo ADMIN.
+                        .requestMatchers(HttpMethod.GET, "/donaciones", "/donaciones/*", "/donaciones/*/historial")
+                                .hasAnyRole(ADMIN, DONANTE, ENTIDAD, SERVICE)
+                        .requestMatchers(HttpMethod.POST, "/donaciones/*/lista-para-entregar", "/donaciones/*/iniciar-traslado",
+                                "/donaciones/*/confirmar-entrega", "/donaciones/*/reportar-entrega-fallida")
+                                .hasAnyRole(ADMIN, SERVICE)
+                        // Donantes: el alta la hace el auth-service al registrarse; el padrón es de administración.
+                        .requestMatchers(HttpMethod.GET, "/donantes", "/donantes/*").hasAnyRole(ADMIN, SERVICE)
+                        .requestMatchers(HttpMethod.POST, "/donantes").hasRole(SERVICE)
+                        // Entidades beneficiarias: las personas las consultan; el alta la hace el auth-service.
+                        .requestMatchers(HttpMethod.GET, "/entidades-beneficiarias", "/entidades-beneficiarias/*")
+                                .hasAnyRole(ADMIN, DONANTE, ENTIDAD)
+                        .requestMatchers(HttpMethod.POST, "/entidades-beneficiarias").hasRole(SERVICE)
+                        // Necesidades: las ve cualquier persona; las gestiona la entidad (o un administrador).
+                        .requestMatchers(HttpMethod.GET, "/necesidades", "/necesidades/*").hasAnyRole(ADMIN, DONANTE, ENTIDAD)
+                        .requestMatchers(HttpMethod.POST, "/necesidades/**").hasAnyRole(ADMIN, ENTIDAD)
+                        .requestMatchers(HttpMethod.PUT, "/necesidades/**").hasAnyRole(ADMIN, ENTIDAD)
+                        .requestMatchers(HttpMethod.DELETE, "/necesidades/**").hasAnyRole(ADMIN, ENTIDAD)
+                        // Por defecto, lo que no está listado es solo de administración (/administradores/**, etc.).
+                        .anyRequest().hasRole(ADMIN))
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(roles())))
                 .build();
     }

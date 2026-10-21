@@ -66,13 +66,14 @@ class ApiSecurityIntegrationTest {
     }
 
     @Test
-    void validServiceTokenIsAccepted() throws Exception {
-        assertPasses(status("GET", "/donantes/1/metricas", tokens.token("SERVICE")));
+    void validTokenWithRoleDonanteIsAccepted() throws Exception {
+        assertPasses(status("GET", "/donantes/1/metricas", tokens.token("DONANTE")));
     }
 
     @Test
-    void validUserTokenIsAccepted() throws Exception {
-        assertPasses(status("GET", "/donantes/1/metricas", tokens.token("DONANTE")));
+    void validTokenWithRoleServiceButWithoutPermissionIsForbidden() throws Exception {
+        // Autenticado pero sin el rol que exige esta ruta: 403, no 401.
+        assertEquals(403, status("GET", "/donantes/1/metricas", tokens.token("SERVICE")));
     }
 
     @Test

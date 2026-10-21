@@ -72,8 +72,14 @@ class ApiSecurityIntegrationTest {
     }
 
     @Test
-    void validUserTokenIsAccepted() throws Exception {
-        assertEquals(200, status("GET", "/donantes", tokens.token("DONANTE")));
+    void validAdminTokenIsAccepted() throws Exception {
+        assertEquals(200, status("GET", "/donantes", tokens.token("ADMIN")));
+    }
+
+    @Test
+    void validTokenWithoutPermissionIsForbidden() throws Exception {
+        // Autenticado pero sin el rol: 403, no 401 (el padrón de donantes es de administración y servicios).
+        assertEquals(403, status("GET", "/donantes", tokens.token("DONANTE")));
     }
 
     @Test
