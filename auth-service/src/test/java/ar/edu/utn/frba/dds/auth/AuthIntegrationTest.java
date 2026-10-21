@@ -34,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:auth-tests;DB_CLOSE_DELAY=-1",
         "auth.client-secret=test-only-client-secret-at-least-32-characters",
+        "auth.service-client-secret=test-only-service-secret-at-least-32-characters",
         "auth.bootstrap.email=", "auth.bootstrap.password=", "auth.bootstrap.business-id=0"})
 @AutoConfigureMockMvc
 class AuthIntegrationTest {
@@ -200,6 +201,31 @@ class AuthIntegrationTest {
                 .andExpect(status().isOk());
         mvc.perform(post("/oauth2/token").with(httpBasic("donatrack-web", SECRET))
                 .formField("grant_type", "refresh_token").formField("refresh_token", rotated)).andExpect(status().isBadRequest());
+    }
+    static final String SERVICE_SECRET = "test-only-service-secret-at-least-32-characters";
+
+    @Test void serviceClientCredentialsIssueTokenWithoutBusinessProfile() throws Exception {
+        var body = json.readTree(mvc.perform(post("/oauth2/token").with(httpBasic("donatrack-service", SERVICE_SECRET))
+                .formField("grant_type", "client_credentials").formField("scope", "donatrack.internal"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var jwt = decoder.decode(body.get("access_token").asText());
+        assertThat(jwt.getSubject()).isEqualTo("donatrack-service");
+        assertThat(jwt.getAudience()).containsExactly("donatrack-api");
+        assertThat(jwt.getClaimAsString("role")).isEqualTo("SERVICE");
+        assertThat(jwt.getClaimAsStringList("scope")).containsExactly("donatrack.internal");
+        assertThat(jwt.hasClaim("business_id")).isFalse();
+        assertThat(body.has("refresh_token")).isFalse();
+    }
+    @Test void serviceClientWithWrongSecretIsRejected() throws Exception {
+        mvc.perform(post("/oauth2/token").with(httpBasic("donatrack-service", "x".repeat(40)))
+                .formField("grant_type", "client_credentials").formField("scope", "donatrack.internal"))
+                .andExpect(status().isUnauthorized());
+    }
+    @Test void serviceClientCannotUseUserGrants() throws Exception {
+        mvc.perform(post("/oauth2/token").with(httpBasic("donatrack-service", SERVICE_SECRET))
+                .formField("grant_type", "authorization_code").formField("code", "cualquiera")
+                .formField("redirect_uri", "http://localhost:8080/login/oauth2/code/donatrack"))
+                .andExpect(status().isBadRequest());
     }
     @Test void wrongPkceVerifierIsRejected() throws Exception {
         String id = account(email(), "DONANTE"); String code = code(id, "a".repeat(64));

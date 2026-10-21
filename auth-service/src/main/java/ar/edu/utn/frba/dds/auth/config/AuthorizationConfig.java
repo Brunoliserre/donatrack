@@ -31,6 +31,8 @@ import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 
 @Configuration
 public class AuthorizationConfig {
+    static final String INTERNAL_SCOPE = "donatrack.internal";
+
     @Bean @Order(1)
     SecurityFilterChain protocol(HttpSecurity http) throws Exception {
         var server = new OAuth2AuthorizationServerConfigurer();
@@ -47,11 +49,11 @@ public class AuthorizationConfig {
     @Bean
     RegisteredClientRepository clients(PasswordEncoder passwords,
             @Value("${auth.client-secret}") String secret, @Value("${auth.web-base-url}") String web,
+            @Value("${auth.service-client-secret}") String serviceSecret,
             @Value("${auth.access-token-ttl}") Duration accessTtl,
             @Value("${auth.refresh-token-ttl}") Duration refreshTtl) {
-        if (secret.length() < 32 || secret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("AUTH_WEB_CLIENT_SECRET requiere al menos 32 caracteres y hasta 72 bytes");
-        }
+        requireSecret("AUTH_WEB_CLIENT_SECRET", secret);
+        requireSecret("AUTH_SERVICE_CLIENT_SECRET", serviceSecret);
         if (accessTtl.isNegative() || accessTtl.isZero() || accessTtl.compareTo(Duration.ofMinutes(15)) > 0) {
             throw new IllegalArgumentException("La duración del access token debe ser de hasta 15 minutos");
         }
@@ -66,7 +68,20 @@ public class AuthorizationConfig {
                 .tokenSettings(TokenSettings.builder().accessTokenTimeToLive(accessTtl)
                         .authorizationCodeTimeToLive(Duration.ofMinutes(2))
                         .refreshTokenTimeToLive(refreshTtl).reuseRefreshTokens(false).build()).build();
-        return new InMemoryRegisteredClientRepository(client);
+        // Llamadas servicio a servicio: sin usuario, sin refresh token y con un único scope interno.
+        RegisteredClient service = RegisteredClient.withId("donatrack-service")
+                .clientId("donatrack-service").clientSecret(passwords.encode(serviceSecret))
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+                .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+                .scope(INTERNAL_SCOPE)
+                .tokenSettings(TokenSettings.builder().accessTokenTimeToLive(accessTtl).build()).build();
+        return new InMemoryRegisteredClientRepository(client, service);
+    }
+
+    private static void requireSecret(String name, String secret) {
+        if (secret.length() < 32 || secret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException(name + " requiere al menos 32 caracteres y hasta 72 bytes");
+        }
     }
     @Bean
     OAuth2AuthorizationService authorizations(JdbcTemplate jdbc, RegisteredClientRepository clients) throws Exception {
@@ -90,6 +105,12 @@ public class AuthorizationConfig {
     @Bean
     OAuth2TokenCustomizer<JwtEncodingContext> claims(AccountRepository accounts) {
         return context -> {
+            if (AuthorizationGrantType.CLIENT_CREDENTIALS.equals(context.getAuthorizationGrantType())) {
+                // El principal es un cliente, no una cuenta: el token no lleva perfil de negocio.
+                context.getClaims().claim("role", "SERVICE")
+                        .audience(new java.util.ArrayList<>(List.of("donatrack-api")));
+                return;
+            }
             var account = accounts.byId(context.getPrincipal().getName()).orElseThrow(
                     () -> new OAuth2AuthenticationException(new OAuth2Error("invalid_grant")));
             if (!"ACTIVE".equals(account.status()) || account.businessId() == null) {
