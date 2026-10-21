@@ -59,9 +59,9 @@ public class ResourceServerConfig {
                         // controller se vería como 403 para cualquier rol que no sea ADMIN.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        // Métricas, misiones e insignias: las consulta el donante (o un administrador). Ningún servicio las usa.
-                        .requestMatchers(HttpMethod.GET, "/donantes/*/metricas", "/donantes/*/misiones", "/donantes/*/insignias")
-                                .hasAnyRole(ADMIN, DONANTE)
+                        // Métricas, misiones e insignias: cada donante ve las suyas (un administrador, las de cualquiera).
+                        .requestMatchers(HttpMethod.GET, "/donantes/{donanteId}/metricas", "/donantes/{donanteId}/misiones",
+                                "/donantes/{donanteId}/insignias").access(Propiedad.adminOPropio(DONANTE, "donanteId"))
                         // Por defecto, lo que no está listado es solo de administración.
                         .anyRequest().hasRole(ADMIN))
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(roles())))
