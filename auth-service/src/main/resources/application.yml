@@ -25,6 +25,7 @@ auth:
   issuer: ${AUTH_ISSUER:http://localhost:8085}
   web-base-url: ${WEB_BASE_URL:http://localhost:8080}
   client-secret: ${AUTH_WEB_CLIENT_SECRET}
+  service-client-secret: ${AUTH_SERVICE_CLIENT_SECRET}
   signing-key-path: ${AUTH_SIGNING_KEY_PATH:${user.home}/.donatrack/auth/signing.jwk}
   access-token-ttl: ${AUTH_ACCESS_TOKEN_TTL:5m}
   refresh-token-ttl: ${AUTH_REFRESH_TOKEN_TTL:8h}

@@ -38,7 +38,7 @@ services:
             FLUSH PRIVILEGES;"
 
   mongo:
-    image: mongo:8.0
+    image: mongo:${MONGO_VERSION:-8.0}
     volumes:
       - mongo-data:/data/db
     healthcheck:
@@ -125,6 +125,7 @@ services:
       AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8085}
       WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:8080}
       AUTH_WEB_CLIENT_SECRET: ${AUTH_WEB_CLIENT_SECRET:?Definir AUTH_WEB_CLIENT_SECRET en .env}
+      AUTH_SERVICE_CLIENT_SECRET: ${AUTH_SERVICE_CLIENT_SECRET:?Definir AUTH_SERVICE_CLIENT_SECRET en .env}
       AUTH_ADMIN_EMAIL: ${AUTH_ADMIN_EMAIL:-}
       AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:-}
       AUTH_ADMIN_BUSINESS_ID: ${AUTH_ADMIN_BUSINESS_ID:-0}
