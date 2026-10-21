@@ -16,22 +16,23 @@
         <div class="stat-card">
           <div class="num" th:text="${totalEntregadas != null ? totalEntregadas : '—'}"></div>
           <div class="label">DONACIONES ENTREGADAS</div><small th:if="${entregadasError != null}"
-            class="metric-note">Sin conexión con donaciones</small>
+            class="metric-note">Sin conexión con donaciones</small><small th:unless="${datosEnVivo}"
+            class="metric-note">Disponible próximamente</small>
         </div>
         <div class="stat-card">
           <div class="num" th:text="${totalEntidades != null ? totalEntidades : '—'}"></div>
           <div class="label">ENTIDADES BENEFICIADAS</div><small class="metric-note"
-            th:text="${entidadesConEntregaError != null ? 'No se pudo consultar logística' : 'Con entregas confirmadas en logística'}"></small>
+            th:text="${!datosEnVivo ? 'Disponible próximamente' : (entidadesConEntregaError != null ? 'No se pudo consultar logística' : 'Con entregas confirmadas en logística')}"></small>
         </div>
         <div class="stat-card">
           <div class="num" th:text="${totalDonantes != null ? totalDonantes : '—'}"></div>
           <div class="label">DONANTES REGISTRADOS</div><small class="metric-note"
-            th:text="${totalDonantesError != null ? 'Sin conexión con el padrón de donantes' : 'Donantes registrados en el sistema'}"></small>
+            th:text="${!datosEnVivo ? 'Disponible próximamente' : (totalDonantesError != null ? 'Sin conexión con el padrón de donantes' : 'Donantes registrados en el sistema')}"></small>
         </div>
         <div class="stat-card">
           <div class="num" th:text="${totalBienes != null ? totalBienes : '—'}"></div>
-          <div class="label">BIENES DISTRIBUIDOS</div><small th:if="${totalBienes == null}" class="metric-note">Dato no
-            disponible</small>
+          <div class="label">BIENES DISTRIBUIDOS</div><small th:if="${totalBienes == null}" class="metric-note"
+            th:text="${datosEnVivo ? 'Dato no disponible' : 'Disponible próximamente'}"></small>
         </div>
       </div>
     </section>
@@ -51,9 +52,11 @@
           <p class="date" th:text="${#temporals.format(d.fecha, 'dd/MM/yyyy')}"></p>
         </article>
       </div>
-      <p class="empty" th:if="${entregadasError == null and #lists.isEmpty(recientes) and !fechasIncompletas}">Todavía
+      <p class="empty" th:unless="${datosEnVivo}">Muy pronto vas a poder ver acá las donaciones entregadas durante el
+        último mes.</p>
+      <p class="empty" th:if="${datosEnVivo and entregadasError == null and #lists.isEmpty(recientes) and !fechasIncompletas}">Todavía
         no hay donaciones entregadas en el último mes.</p>
-      <p class="empty" th:if="${entregadasError == null and fechasIncompletas}">Algunas entregas no tienen fecha en su
+      <p class="empty" th:if="${datosEnVivo and entregadasError == null and fechasIncompletas}">Algunas entregas no tienen fecha en su
         historial; no podemos ubicarlas en el último mes.</p>
     </section>
     <section class="section section-alt" id="mapa">

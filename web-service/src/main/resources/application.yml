@@ -22,6 +22,10 @@ web:
     internal-url: ${AUTH_INTERNAL_URL:${AUTH_ISSUER:http://localhost:8085}}
     client-secret: ${AUTH_WEB_CLIENT_SECRET}
     base-url: ${WEB_BASE_URL:http://localhost:8080}
+  landing:
+    # Apagada: la landing es anónima y los backends ahora exigen token. Se enciende cuando existan
+    # endpoints públicos acotados para sus datos (Fase 2: mapa y fotos).
+    datos-en-vivo: ${LANDING_DATOS_EN_VIVO:false}
   apis:
     donaciones: ${DONACIONES_SERVICE_URL:http://localhost:8081}
     incentivos: ${INCENTIVOS_SERVICE_URL:http://localhost:8083}
