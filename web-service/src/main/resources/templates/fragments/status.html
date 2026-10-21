@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+  <div th:fragment="failure(message)" th:if="${message != null}" class="message error" role="alert">
+    <p th:text="${message}"></p><a class="text-link" th:href="${currentPath}">Reintentar consulta</a>
+  </div>
+</body>
+
+</html>

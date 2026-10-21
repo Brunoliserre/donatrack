@@ -1,0 +1,6 @@
+/target/
+*.jks
+*.p12
+*.pem
+*.crt
+.env

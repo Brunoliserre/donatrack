@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/layout :: page('Historial de donación', ~{::content})}">
+
+<body>
+  <section th:fragment="content">
+    <h1 th:text="'Historial de donación #' + ${donacionId}"></h1>
+    <div th:replace="~{fragments/status :: failure(${donacionError})}"></div>
+    <div th:replace="~{fragments/status :: failure(${historialError})}"></div>
+    <a class="btn btn-outline" th:href="@{/donante/donaciones}">Volver a mis donaciones</a>
+    <div class="panel table-scroll">
+      <table>
+        <caption>Cambios de estado</caption>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Estado anterior</th>
+            <th>Nuevo estado</th>
+            <th>Justificación</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="c : ${historial}">
+            <td th:text="${c.fecha}"></td>
+            <td th:text="${c.estadoAnterior}"></td>
+            <td th:text="${c.estadoNuevo}"></td>
+            <td th:text="${c.justificacion ?: '—'}"></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(historial) and donacionError == null and historialError == null}">
+            <td colspan="4" class="empty">No hay cambios registrados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</body>
+
+</html>

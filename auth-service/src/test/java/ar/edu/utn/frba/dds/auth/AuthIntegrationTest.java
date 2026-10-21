@@ -1,0 +1,216 @@
+package ar.edu.utn.frba.dds.auth;
+
+import ar.edu.utn.frba.dds.auth.accounts.AccountRepository;
+import com.nimbusds.jose.*;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jwt.*;
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.databind.ObjectMapper;
+import static org.assertj.core.api.Assertions.*;
+import static org.hamcrest.Matchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:auth-tests;DB_CLOSE_DELAY=-1",
+        "auth.client-secret=test-only-client-secret-at-least-32-characters",
+        "auth.bootstrap.email=", "auth.bootstrap.password=", "auth.bootstrap.business-id=0"})
+@AutoConfigureMockMvc
+class AuthIntegrationTest {
+    static final String SECRET = "test-only-client-secret-at-least-32-characters";
+    static final String PASSWORD = "Correct-password-2026!";
+    static final HttpServer API;
+    static final String KEY;
+    static final List<String> requests = new CopyOnWriteArrayList<>();
+    static volatile boolean unavailable;
+    static {
+        try {
+            KEY = Files.createTempDirectory("donatrack-auth-test").resolve("signing.jwk").toString();
+            API = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            API.createContext("/", exchange -> {
+                requests.add(exchange.getRequestURI().getPath() + " " + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                byte[] bytes = (unavailable ? "{}" : "{\"id\":42}").getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(unavailable ? 503 : 200, bytes.length);
+                exchange.getResponseBody().write(bytes); exchange.close();
+            });
+            API.start();
+        } catch (Exception e) { throw new ExceptionInInitializerError(e); }
+    }
+    @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {
+        registry.add("auth.signing-key-path", () -> KEY);
+        registry.add("auth.donaciones-url", () -> "http://127.0.0.1:" + API.getAddress().getPort());
+    }
+    @Autowired MockMvc mvc;
+    @Autowired AccountRepository accounts;
+    @Autowired PasswordEncoder passwords;
+    @Autowired ObjectMapper json;
+    @Autowired JwtDecoder decoder;
+    @Autowired RSAKey key;
+    @BeforeEach void reset() { requests.clear(); unavailable = false; }
+    @AfterAll static void stop() throws Exception { API.stop(0); Files.deleteIfExists(java.nio.file.Path.of(KEY)); }
+
+    String email() { return UUID.randomUUID() + "@example.org"; }
+    String account(String email, String role) {
+        String id = accounts.reserve(email, passwords.encode(PASSWORD), "Usuario de prueba");
+        accounts.activate(id, role, 42); return id;
+    }
+    MockHttpServletRequestBuilder registration(String email, String role) {
+        return post("/auth/registro").with(csrf()).param("role", role).param("persona", "humana")
+                .param("nombre", "Ana").param("apellido", "Pérez").param("documento", "12345678")
+                .param("direccion", "Medrano 951").param("email", email)
+                .param("password", PASSWORD).param("confirmPassword", PASSWORD);
+    }
+    @Test void originalLoginAndRegistrationAreRenderedByAuth() throws Exception {
+        mvc.perform(get("/auth/login")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"auth-shell\"")))
+                .andExpect(content().string(containsString("name=\"password\"")));
+        mvc.perform(get("/auth/registro?role=ENTIDAD")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"contacts\"")))
+                .andExpect(content().string(containsString("id=\"pass2\"")));
+    }
+    @Test void createsDonorAccountWithHashAndServerAssignedProfile() throws Exception {
+        String email = email();
+        mvc.perform(registration(email, "DONANTE").param("businessId", "999"))
+                .andExpect(redirectedUrl("/auth/login?role=DONANTE"));
+        var account = accounts.byEmail(email.toUpperCase(Locale.ROOT)).orElseThrow();
+        assertThat(account.status()).isEqualTo("ACTIVE"); assertThat(account.role()).isEqualTo("DONANTE");
+        assertThat(account.businessId()).isEqualTo(42); assertThat(account.passwordHash()).doesNotContain(PASSWORD);
+        assertThat(passwords.matches(PASSWORD, account.passwordHash())).isTrue();
+        assertThat(requests).hasSize(1); assertThat(requests.getFirst()).startsWith("/donantes ").doesNotContain(PASSWORD);
+    }
+    @Test void entityRegistrationIsOpenAndUsesEntityApi() throws Exception {
+        String email = email();
+        mvc.perform(registration(email, "ENTIDAD")).andExpect(redirectedUrl("/auth/login?role=ENTIDAD"));
+        assertThat(accounts.byEmail(email).orElseThrow().role()).isEqualTo("ENTIDAD");
+        assertThat(requests.getFirst()).startsWith("/entidades-beneficiarias ");
+    }
+    @Test void duplicateEmailDoesNotCreateSecondBusinessProfile() throws Exception {
+        String email = email(); account(email, "DONANTE");
+        mvc.perform(registration(email.toUpperCase(Locale.ROOT), "ENTIDAD"))
+                .andExpect(status().isOk()).andExpect(model().attributeHasErrors("registrationForm"));
+        assertThat(requests).isEmpty();
+    }
+    @Test void forbidsAdminSelfRegistrationAndNeverEchoesPasswords() throws Exception {
+        mvc.perform(registration(email(), "ADMIN")).andExpect(status().isOk())
+                .andExpect(model().attributeHasErrors("registrationForm"))
+                .andExpect(content().string(not(containsString(PASSWORD))));
+        assertThat(requests).isEmpty();
+    }
+    @Test void invalidPasswordConfirmationDoesNotProvisionAnything() throws Exception {
+        mvc.perform(registration(email(), "DONANTE").param("confirmPassword", "different"))
+                .andExpect(status().isOk()).andExpect(model().attributeHasErrors("registrationForm"));
+        assertThat(requests).isEmpty();
+    }
+    @Test void profileFailureLeavesAccountDisabledAndDoesNotBlindlyRetry() throws Exception {
+        unavailable = true; String email = email();
+        mvc.perform(registration(email, "DONANTE")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("La cuenta no está habilitada")));
+        assertThat(accounts.byEmail(email).orElseThrow().status()).isEqualTo("PROVISIONING_FAILED");
+        mvc.perform(registration(email, "DONANTE")).andExpect(status().isOk());
+        assertThat(requests).hasSize(1);
+        mvc.perform(post("/auth/login").with(csrf()).param("email", email).param("password", PASSWORD))
+                .andExpect(redirectedUrl("/auth/login?error"));
+    }
+    @Test void passwordIsValidatedAndRoleTabCannotElevatePrivileges() throws Exception {
+        String email = email(); String id = account(email, "DONANTE");
+        mvc.perform(post("/auth/login").with(csrf()).param("email", email).param("password", "wrong"))
+                .andExpect(redirectedUrl("/auth/login?error"));
+        var result = mvc.perform(post("/auth/login").with(csrf()).param("email", email)
+                .param("password", PASSWORD).param("role", "ADMIN"))
+                .andExpect(status().is3xxRedirection()).andReturn();
+        var context = (org.springframework.security.core.context.SecurityContext) result.getRequest().getSession()
+                .getAttribute("SPRING_SECURITY_CONTEXT");
+        assertThat(context.getAuthentication().getName()).isEqualTo(id);
+        assertThat(context.getAuthentication().getAuthorities()).extracting("authority")
+                .contains("ROLE_DONANTE").doesNotContain("ROLE_ADMIN", "ROLE_ENTIDAD");
+        mvc.perform(post("/auth/login").param("email", email).param("password", PASSWORD)).andExpect(status().isForbidden());
+    }
+    @Test void discoveryAndJwksPublishOnlyPublicSigningMaterial() throws Exception {
+        mvc.perform(get("/.well-known/openid-configuration")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.issuer").value("http://localhost:8085"));
+        mvc.perform(get("/oauth2/jwks")).andExpect(status().isOk()).andExpect(jsonPath("$.keys[0].n").exists())
+                .andExpect(jsonPath("$.keys[0].d").doesNotExist()).andExpect(jsonPath("$.keys[0].p").doesNotExist());
+    }
+    String code(String id, String verifier) throws Exception {
+        var login = mvc.perform(post("/auth/login").with(csrf())
+                .param("email", accounts.byId(id).orElseThrow().email()).param("password", PASSWORD))
+                .andExpect(status().is3xxRedirection()).andReturn();
+        var session = (org.springframework.mock.web.MockHttpSession) login.getRequest().getSession(false);
+        String challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(
+                java.security.MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
+        String location = mvc.perform(get("/oauth2/authorize").session(session)
+                .queryParam("client_id", "donatrack-web").queryParam("response_type", "code")
+                .queryParam("redirect_uri", "http://localhost:8080/login/oauth2/code/donatrack")
+                .queryParam("scope", "openid profile donatrack.api").queryParam("state", "test-state").queryParam("nonce", "test-nonce")
+                .queryParam("code_challenge", challenge).queryParam("code_challenge_method", "S256"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        String code = UriComponentsBuilder.fromUriString(location).build().getQueryParams().getFirst("code");
+        assertThat(code).isNotBlank(); return java.net.URLDecoder.decode(code, StandardCharsets.UTF_8);
+    }
+    MockHttpServletRequestBuilder exchange(String code, String verifier) {
+        return post("/oauth2/token").with(httpBasic("donatrack-web", SECRET))
+                .formField("grant_type", "authorization_code").formField("code", code).formField("code_verifier", verifier)
+                .formField("redirect_uri", "http://localhost:8080/login/oauth2/code/donatrack");
+    }
+    @Test void authorizationCodeIssuesShortJwtAndRotatesRefreshTokens() throws Exception {
+        String id = account(email(), "DONANTE"); String verifier = "a".repeat(64); String code = code(id, verifier);
+        var response = mvc.perform(exchange(code, verifier)).andExpect(status().isOk()).andReturn().getResponse();
+        var body = json.readTree(response.getContentAsString());
+        var jwt = decoder.decode(body.get("access_token").asText());
+        assertThat(jwt.getSubject()).isEqualTo(id); assertThat(jwt.getAudience()).containsExactly("donatrack-api");
+        assertThat(jwt.getClaimAsString("role")).isEqualTo("DONANTE");
+        assertThat(jwt.getClaimAsString("business_id")).isEqualTo("42");
+        assertThat(jwt.getExpiresAt().getEpochSecond() - jwt.getIssuedAt().getEpochSecond()).isEqualTo(300);
+        var idToken = decoder.decode(body.get("id_token").asText());
+        assertThat(idToken.getAudience()).contains("donatrack-web"); assertThat(idToken.getClaimAsString("nonce")).isEqualTo("test-nonce");
+        mvc.perform(exchange(code, verifier)).andExpect(status().isBadRequest());
+        // Usar una autorización nueva: el replay de un código invalida sus tokens asociados.
+        var fresh = json.readTree(mvc.perform(exchange(code(id, verifier), verifier)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        String refresh = fresh.get("refresh_token").asText();
+        var renewed = json.readTree(mvc.perform(post("/oauth2/token").with(httpBasic("donatrack-web", SECRET))
+                .formField("grant_type", "refresh_token").formField("refresh_token", refresh)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertThat(renewed.get("refresh_token").asText()).isNotEqualTo(refresh);
+        mvc.perform(post("/oauth2/token").with(httpBasic("donatrack-web", SECRET))
+                .formField("grant_type", "refresh_token").formField("refresh_token", refresh)).andExpect(status().isBadRequest());
+        String rotated = renewed.get("refresh_token").asText();
+        mvc.perform(post("/oauth2/revoke").with(httpBasic("donatrack-web", SECRET)).formField("token", rotated))
+                .andExpect(status().isOk());
+        mvc.perform(post("/oauth2/token").with(httpBasic("donatrack-web", SECRET))
+                .formField("grant_type", "refresh_token").formField("refresh_token", rotated)).andExpect(status().isBadRequest());
+    }
+    @Test void wrongPkceVerifierIsRejected() throws Exception {
+        String id = account(email(), "DONANTE"); String code = code(id, "a".repeat(64));
+        mvc.perform(exchange(code, "b".repeat(64))).andExpect(status().isBadRequest());
+    }
+    @Test void expiredSignedJwtIsRejected() throws Exception {
+        SignedJWT token = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.getKeyID()).build(),
+                new JWTClaimsSet.Builder().subject("user").issuer("http://localhost:8085")
+                        .audience("donatrack-api").issueTime(Date.from(Instant.now().minusSeconds(600)))
+                        .expirationTime(Date.from(Instant.now().minusSeconds(300))).build());
+        token.sign(new RSASSASigner(key));
+        assertThatThrownBy(() -> decoder.decode(token.serialize())).isInstanceOf(org.springframework.security.oauth2.jwt.JwtValidationException.class);
+    }
+}

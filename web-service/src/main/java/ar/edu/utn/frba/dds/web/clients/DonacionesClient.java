@@ -1,0 +1,100 @@
+package ar.edu.utn.frba.dds.web.clients;
+
+import ar.edu.utn.frba.dds.web.dto.DonacionesDtos.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+@Component
+public class DonacionesClient {
+    private final RestClient http;
+
+    public DonacionesClient(ApiClientFactory factory, @Value("${web.apis.donaciones}") String url) {
+        http = factory.create(url);
+    }
+
+    public List<Donacion> donaciones(Long donanteId, String estado, String subcategoria) {
+        return ApiCalls.execute("Donaciones", () -> list(http.get().uri(uri -> uri.path("/donaciones")
+                .queryParamIfPresent("donanteId", Optional.ofNullable(donanteId))
+                .queryParamIfPresent("estado", nonBlank(estado))
+                .queryParamIfPresent("subcategoria", nonBlank(subcategoria)).build())
+                .retrieve().body(Donacion[].class)));
+    }
+
+    public Donacion donacion(long id) {
+        return ApiCalls.execute("Donaciones", () -> http.get().uri("/donaciones/{id}", id)
+                .retrieve().body(Donacion.class));
+    }
+
+    public List<Cambio> historial(long id) {
+        return ApiCalls.execute("Donaciones", () -> list(http.get().uri("/donaciones/{id}/historial", id)
+                .retrieve().body(Cambio[].class)));
+    }
+
+    public List<Entidad> entidades() {
+        return ApiCalls.execute("Donaciones", () -> list(http.get().uri("/entidades-beneficiarias")
+                .retrieve().body(Entidad[].class)));
+    }
+
+    public Entidad entidad(long id) {
+        return ApiCalls.execute("Donaciones", () -> http.get().uri("/entidades-beneficiarias/{id}", id)
+                .retrieve().body(Entidad.class));
+    }
+
+    public List<Donante> donantes() {
+        return ApiCalls.execute("Donaciones", () -> list(http.get().uri("/donantes")
+                .retrieve().body(Donante[].class)));
+    }
+
+    public void registrarDonante(long adminId, Object request) {
+        post("/administradores/{id}/registrar-donante", request, adminId);
+    }
+
+    public void cargar(long adminId, long donanteId, Object request) {
+        post("/administradores/{id}/carga-donacion/{donanteId}", request, adminId, donanteId);
+    }
+
+    public void cambiarEstado(long id, String accion, String justificacion) {
+        post("/donaciones/{id}/{accion}", Map.of("justificacion", justificacion), id, accion);
+    }
+
+    public Ranking ejecutarMatchmaking(long id) {
+        return ApiCalls.execute("Donaciones", () -> http.post()
+                .uri("/donaciones/{id}/ejecutar-matchmaking", id).retrieve().body(Ranking.class));
+    }
+
+    public Ranking ranking(long id) {
+        return ApiCalls.execute("Donaciones", () -> http.get().uri("/donaciones/{id}/ranking", id)
+                .retrieve().body(Ranking.class));
+    }
+
+    public void asignar(long id, long necesidadId) {
+        post("/donaciones/{id}/confirmar-asignacion/{necesidadId}", Map.of(), id, necesidadId);
+    }
+
+    public void crearNecesidad(long entidadId, String tipo, Object request) {
+        post("/necesidades/entidad/{id}/{tipo}", request, entidadId, tipo);
+    }
+
+    public void eliminarNecesidad(long id) {
+        ApiCalls.execute("Donaciones", () -> http.delete().uri("/necesidades/{id}", id)
+                .retrieve().toBodilessEntity());
+    }
+
+    private void post(String path, Object body, Object... variables) {
+        ApiCalls.execute("Donaciones", () -> http.post().uri(path, variables).body(body)
+                .retrieve().toBodilessEntity());
+    }
+
+    private static Optional<String> nonBlank(String value) {
+        return Optional.ofNullable(value).filter(v -> !v.isBlank());
+    }
+
+    private static <T> List<T> list(T[] values) {
+        return values == null ? List.of() : Arrays.asList(values);
+    }
+}

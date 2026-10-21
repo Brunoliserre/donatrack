@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' — DonaTrack'">DonaTrack</title>
+  <link rel="stylesheet" th:href="@{/css/styles.css}">
+  <link rel="stylesheet" th:href="@{/css/mvc.css}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap"
+    rel="stylesheet">
+  <script defer th:src="@{/js/app.js}"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="app-header">
+    <a th:href="${usuario != null ? usuario.home() : '/'}" class="logo">Dona<span>Track</span></a>
+    <div class="app-user" th:if="${usuario != null}">
+      <button class="notif-btn" id="notifBtn" type="button" aria-label="Notificaciones" aria-controls="notifPanel"
+        aria-expanded="false">🔔</button>
+      <div class="avatar" th:classappend="${usuario.role.name() == 'ADMIN' ? 'amber' : ''}"
+        th:text="${usuario.role.name() == 'ADMIN' ? 'AD' : (usuario.role.name() == 'DONANTE' ? 'DO' : 'EB')}"></div>
+      <div class="user-meta">
+        <div class="name" th:text="${usuario.nombre}"></div>
+        <div class="role" th:text="${usuario.role}"></div>
+      </div>
+      <form th:action="@{/auth/logout}" method="post"><button class="btn btn-outline btn-sm">Cerrar sesión</button>
+      </form>
+    </div>
+    <nav th:unless="${usuario != null}" aria-label="Acceso"><a class="btn btn-outline"
+        th:href="@{/auth/login}">Ingresar</a></nav>
+  </header>
+  <div class="notif-panel" id="notifPanel">
+    <h3>Notificaciones</h3>
+    <div class="notif-item"><span class="dot"></span>
+      <p>La consulta de notificaciones todavía no está disponible.</p>
+    </div>
+  </div>
+  <div class="app-shell">
+    <nav class="sidebar" th:if="${usuario != null}" aria-label="Menú principal">
+      <th:block th:if="${usuario.role.name() == 'ADMIN'}">
+        <a class="sidebar-link" th:href="@{/admin/registrar-donante}">Registrar donante y donación</a>
+        <a class="sidebar-link" th:href="@{/admin/estado-donaciones}">Estado donaciones</a>
+        <a class="sidebar-link" th:href="@{/admin/asignar-beneficiaria}">Asignar beneficiaria</a>
+        <a class="sidebar-link" th:href="@{/admin/camiones}">Camiones</a>
+        <a class="sidebar-link" th:href="@{/admin/ranking}">Ranking donantes</a>
+        <a class="sidebar-link" th:href="@{/admin/importar-csv}">Importar CSV</a>
+      </th:block>
+      <th:block th:if="${usuario.role.name() == 'DONANTE'}">
+        <a class="sidebar-link" th:href="@{/donante/donaciones}">Mis donaciones</a>
+        <a class="sidebar-link" th:href="@{/donante/entidades}">Entidades beneficiarias</a>
+        <a class="sidebar-link" th:href="@{/donante/incentivos}">Incentivos</a>
+        <a class="sidebar-link" th:href="@{/donante/seguimiento}">Seguimiento</a>
+      </th:block>
+      <th:block th:if="${usuario.role.name() == 'ENTIDAD'}">
+        <a class="sidebar-link" th:href="@{/entidad/necesidades}">Necesidades</a>
+        <a class="sidebar-link" th:href="@{/entidad/donaciones}">Donaciones asignadas</a>
+        <a class="sidebar-link" th:href="@{/entidad/seguimiento}">Seguimiento entrega</a>
+      </th:block>
+    </nav>
+    <main id="contenido" class="main">
+      <p th:if="${exito != null}" th:text="${exito}" class="message success" role="status"></p>
+      <p th:if="${error != null}" th:text="${error}" class="message error" role="alert"></p>
+      <th:block th:replace="${content}" />
+    </main>
+  </div>
+</body>
+
+</html>

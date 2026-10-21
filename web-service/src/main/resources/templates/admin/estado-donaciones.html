@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/layout :: page('Estado de donaciones', ~{::content})}">
+
+<body>
+  <section th:fragment="content">
+    <h1>Estado de donaciones</h1>
+    <form th:replace="~{fragments/donaciones :: filters(@{/admin/estado-donaciones})}"></form>
+    <p>Las transiciones permitidas son validadas por el servicio de donaciones.</p>
+    <div th:replace="~{fragments/donaciones :: table(true)}"></div>
+  </section>
+</body>
+
+</html>

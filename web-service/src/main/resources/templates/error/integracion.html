@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/layout :: page('Solicitud no completada', ~{::content})}">
+
+<body>
+  <section th:fragment="content" class="panel panel-pad">
+    <h1>No pudimos completar la solicitud</h1>
+    <p class="message error" role="alert" th:text="${mensaje}"></p>
+    <a class="btn btn-outline" th:href="${usuario != null ? usuario.home() : '/'}">Volver al panel</a>
+  </section>
+</body>
+
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/layout :: page('Registrar donante y donación', ~{::content})}">
+
+<body>
+  <section th:fragment="content">
+    <h1>Registrar donante y donación</h1>
+    <div class="panel panel-pad">
+      <h3>Datos del donante</h3>
+      <div class="role-tabs" style="max-width:340px" aria-label="Tipo de persona"><button type="button" class="tab-btn"
+          data-donor-type="HUMANO">Persona humana</button><button type="button" class="tab-btn"
+          data-donor-type="JURIDICO">Persona jurídica</button></div>
+      <p class="pending-note">Este registro crea el perfil de negocio, no una cuenta de acceso.</p>
+      <form th:action="@{/admin/registrar-donante}" method="post" th:object="${donanteForm}">
+        <div th:replace="~{fragments/forms :: errors}"></div>
+        <div class="form-row">
+          <div th:replace="~{fragments/forms :: input('nombreRazonSocial', 'Nombre completo / Razón social', 'text')}">
+          </div>
+          <div th:replace="~{fragments/forms :: input('apellido', 'Apellido (persona humana)', 'text')}"></div>
+          <div class="form-field"><label for="tipoDonante">Tipo de donante</label><select th:field="*{tipoDonante}">
+              <option value="HUMANO">Persona humana</option>
+              <option value="JURIDICO">Persona jurídica</option>
+            </select></div>
+          <div th:replace="~{fragments/forms :: input('documento', 'Documento', 'number')}"></div>
+          <div class="form-field"><label for="tipoDocumento">Tipo de documento</label><select
+              th:field="*{tipoDocumento}">
+              <option value="DNI">DNI</option>
+              <option value="CUIL">CUIL</option>
+              <option value="CUIT">CUIT</option>
+            </select></div>
+          <div th:replace="~{fragments/forms :: input('fechaNacimiento', 'Nacimiento (persona humana)', 'date')}"></div>
+          <div th:replace="~{fragments/forms :: input('genero', 'Género (opcional)', 'text')}"></div>
+          <div class="form-field"><label for="tipoJuridico">Tipo jurídico</label><select th:field="*{tipoJuridico}">
+              <option value="">No corresponde</option>
+              <option value="GUBERNAMENTAL">GUBERNAMENTAL</option>
+              <option value="ONG">ONG</option>
+              <option value="EMPRESA">EMPRESA</option>
+              <option value="INSTITUCION">INSTITUCION</option>
+            </select></div>
+          <div th:replace="~{fragments/forms :: input('rubro', 'Rubro (persona jurídica)', 'text')}"></div>
+          <div th:replace="~{fragments/forms :: input('direccion', 'Dirección', 'text')}"></div>
+          <div th:replace="~{fragments/forms :: input('email', 'Correo electrónico de contacto', 'email')}"></div>
+          <div th:replace="~{fragments/forms :: input('telefono', 'Teléfono', 'tel')}"></div>
+        </div>
+        <button class="btn btn-primary">Registrar donante</button>
+      </form>
+    </div>
+    <div class="panel panel-pad">
+      <h3>Datos de la donación</h3>
+      <form th:action="@{/admin/cargar-donacion}" method="post" th:object="${cargaForm}">
+        <div th:replace="~{fragments/forms :: errors}"></div>
+        <div class="form-field"><label for="donanteId">Donante</label><select th:field="*{donanteId}">
+            <option value="">Seleccionar donante</option>
+            <option th:each="d : ${donantes}" th:value="${d.id}" th:text="${d.nombreRazonSocial}"></option>
+          </select><small class="field-error" th:errors="*{donanteId}"></small></div>
+        <div th:replace="~{fragments/forms :: input('descripcion', 'Descripción general', 'text')}"></div>
+        <p class="section-label">Bienes</p>
+        <div id="goods">
+          <div class="bien-row" data-bien th:each="bien, s : *{bienes}">
+            <div class="form-row">
+              <div class="form-field"><label th:for="'bien-' + ${s.index} + '-descripcion'">Descripción</label><input
+                  th:id="'bien-' + ${s.index} + '-descripcion'" th:field="*{bienes[__${s.index}__].descripcion}"
+                  placeholder="Sillas de oficina"><small class="field-error"
+                  th:errors="*{bienes[__${s.index}__].descripcion}"></small></div>
+              <div class="form-field"><label th:for="'bien-' + ${s.index} + '-subcategoria'">Subcategoría</label><input
+                  th:id="'bien-' + ${s.index} + '-subcategoria'" th:field="*{bienes[__${s.index}__].subcategoria}"
+                  placeholder="Sillas"><small class="field-error"
+                  th:errors="*{bienes[__${s.index}__].subcategoria}"></small></div>
+              <div class="form-field"><label th:for="'bien-' + ${s.index} + '-cantidad'">Cantidad</label><input
+                  type="number" min="1" step="1" th:id="'bien-' + ${s.index} + '-cantidad'"
+                  th:field="*{bienes[__${s.index}__].cantidad}"><small class="field-error"
+                  th:errors="*{bienes[__${s.index}__].cantidad}"></small></div>
+              <label class="check"><input type="checkbox" th:field="*{bienes[__${s.index}__].usado}"> Bien usado</label>
+              <div class="form-field"><label th:for="'bien-' + ${s.index} + '-categoria'">Categoría</label><input
+                  th:id="'bien-' + ${s.index} + '-categoria'" th:field="*{bienes[__${s.index}__].categoria}"><small
+                  class="field-error" th:errors="*{bienes[__${s.index}__].categoria}"></small></div>
+              <div class="form-field"><label th:for="'bien-' + ${s.index} + '-unidad'">Unidad de medida</label><input
+                  th:id="'bien-' + ${s.index} + '-unidad'" th:field="*{bienes[__${s.index}__].unidadMedida}"><small
+                  class="field-error" th:errors="*{bienes[__${s.index}__].unidadMedida}"></small></div>
+              <label class="check"><input type="checkbox" th:field="*{bienes[__${s.index}__].perecedera}"> Es
+                perecedero</label>
+              <div class="form-field"><label th:for="'bien-' + ${s.index} + '-vencimiento'">Vencimiento
+                  (perecederos)</label><input type="date" th:id="'bien-' + ${s.index} + '-vencimiento'"
+                  th:field="*{bienes[__${s.index}__].fechaDeVencimiento}"><small class="field-error"
+                  th:errors="*{bienes[__${s.index}__].fechaDeVencimiento}"></small></div>
+              <div class="form-field"><label th:for="'bien-' + ${s.index} + '-archivo'">Foto (opcional)</label><input
+                  type="file" accept="image/*" th:id="'bien-' + ${s.index} + '-archivo'" data-photo><small
+                  class="pending-note">La API acepta una URL, no archivos. Esta selección es local.</small></div>
+              <div class="form-field"><label th:for="'bien-' + ${s.index} + '-foto'">URL de foto ya publicada
+                  (opcional)</label><input type="url" th:id="'bien-' + ${s.index} + '-foto'"
+                  th:field="*{bienes[__${s.index}__].foto}" placeholder="https://..."><small class="field-error"
+                  th:errors="*{bienes[__${s.index}__].foto}"></small></div>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="dashed-btn" id="addGood">+ Agregar otro bien</button>
+        <p class="message info">La API recibe categorías y unidades embebidas. El catálogo compartido por ID está
+          pendiente.</p>
+        <button class="btn btn-primary" th:disabled="${#lists.isEmpty(donantes)}">Registrar donación</button>
+      </form>
+    </div>
+  </section>
+</body>
+
+</html>

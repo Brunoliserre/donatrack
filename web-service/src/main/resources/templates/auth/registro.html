@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/auth :: page('Crear cuenta', ~{::content})}">
+
+<body>
+  <section th:fragment="content" class="auth-form-side registration-side">
+    <div class="auth-panel wide">
+      <h1>Crear cuenta</h1>
+      <p class="sub">Registrate para empezar a usar DonaTrack</p>
+      <div class="role-tabs" role="tablist" aria-label="Tipo de cuenta" data-role-tabs="registerForm">
+        <button type="button" class="tab-btn" role="tab" data-role="DONANTE"
+          th:classappend="${selectedRole == 'DONANTE' ? 'active' : ''}">Persona donante</button>
+        <button type="button" class="tab-btn" role="tab" data-role="ENTIDAD"
+          th:classappend="${selectedRole == 'ENTIDAD' ? 'active' : ''}">Entidad beneficiaria</button>
+      </div>
+      <div class="role-tabs" role="tablist" aria-label="Tipo de persona"><button type="button" class="tab-btn active"
+          role="tab" data-persona="humana" aria-selected="true">Persona humana</button><button type="button"
+          class="tab-btn" role="tab" data-persona="juridica" aria-selected="false">Persona jurídica</button></div>
+      <!-- auth-service valida, hashea la contraseña y vincula la cuenta al perfil creado por la API. -->
+      <form id="registerForm" th:action="@{/auth/registro}" th:object="${registrationForm}" method="post" novalidate>
+        <input type="hidden" name="role" th:value="${selectedRole}"><input type="hidden" th:field="*{persona}">
+        <div class="message error" role="alert" th:if="${#fields.hasAnyErrors()}">
+          <p>Revisá los datos del formulario:</p>
+          <ul>
+            <li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li>
+          </ul>
+        </div>
+        <p class="section-label">Datos personales</p>
+        <div data-persona-panel="humana">
+          <div class="form-row">
+            <div class="form-field"><label for="nombre">Nombre <span class="req">*</span></label><input
+                th:field="*{nombre}" placeholder="Ana"></div>
+            <div class="form-field"><label for="apellido">Apellido <span class="req">*</span></label><input
+                th:field="*{apellido}" placeholder="Pérez"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-field"><label for="dni">DNI <span class="req">*</span></label><input id="dni"
+                th:field="*{documento}" placeholder="12345678"></div>
+            <div class="form-field"><label for="edad">Edad <span class="req">*</span></label><input th:field="*{edad}"
+                type="number" placeholder="30"></div>
+          </div>
+          <div class="form-field"><label for="genero">Género</label><select th:field="*{genero}">
+              <option value="">Seleccionar</option>
+              <option value="Femenino">Femenino</option>
+              <option value="Masculino">Masculino</option>
+              <option value="Otro / prefiero no decir">Otro / prefiero no decir</option>
+            </select></div>
+        </div>
+        <div data-persona-panel="juridica" hidden>
+          <div class="form-field"><label for="razonSocial">Razón social</label><input th:field="*{razonSocial}"></div>
+          <div class="form-row">
+            <div class="form-field"><label for="cuit">CUIT</label><input th:field="*{cuit}"></div>
+            <div class="form-field"><label for="rubro">Rubro</label><input th:field="*{rubro}"></div>
+          </div>
+        </div>
+        <div class="form-field"><label for="direccion">Dirección <span class="req">*</span></label><input
+            th:field="*{direccion}" placeholder="Av. Medrano 951, CABA"></div>
+        <p class="section-label">Medios de contacto <span class="form-hint">(mínimo 1, email obligatorio)</span></p>
+        <div id="contacts">
+          <div class="contact-row" th:each="contact, s : *{contacts}">
+            <div class="form-field"><label th:for="'contactType-' + ${s.index}">Tipo</label><select
+                th:id="'contactType-' + ${s.index}" th:field="*{contacts[__${s.index}__].tipo}">
+                <option value="EMAIL">Email</option>
+                <option value="TELEFONO">Teléfono</option>
+              </select></div>
+            <div class="form-field"><label th:for="'contactDetail-' + ${s.index}">Detalle</label><input
+                th:id="'contactDetail-' + ${s.index}" th:field="*{contacts[__${s.index}__].detalle}"
+                placeholder="tu@email.com"></div><label class="radio-inline"><input type="radio" class="contact-default"
+                th:field="*{defaultContact}" th:value="${s.index}"> Predeterminado</label>
+          </div>
+        </div>
+        <button id="addContact" type="button" class="dashed-btn">+ Agregar otro medio de contacto</button>
+        <p class="section-label">Credenciales de acceso</p>
+        <div class="form-field"><label for="email2">Correo electrónico <span class="req">*</span></label><input
+            id="email2" th:field="*{email}" type="email" placeholder="tu@email.com" autocomplete="username"></div>
+        <div class="form-row">
+          <div class="form-field"><label for="pass1">Contraseña <span class="req">*</span></label><input id="pass1"
+              name="password" type="password" placeholder="••••••••" autocomplete="new-password"></div>
+          <div class="form-field"><label for="pass2">Confirmar contraseña <span class="req">*</span></label><input
+              id="pass2" name="confirmPassword" type="password" placeholder="••••••••" autocomplete="new-password">
+          </div>
+        </div>
+        <p class="pending-note">Usá una contraseña de al menos 8 caracteres.</p>
+        <button class="btn btn-primary btn-block">Crear cuenta</button>
+      </form>
+      <template id="contactTemplate">
+        <div class="contact-row">
+          <div class="form-field"><label>Tipo<select data-contact-type>
+                <option value="EMAIL">Email</option>
+                <option value="TELEFONO">Teléfono</option>
+              </select></label></div>
+          <div class="form-field"><label>Detalle<input data-contact-detail type="text" placeholder="Contacto"></label>
+          </div><label class="radio-inline"><input type="radio" class="contact-default" name="defaultContact">
+            Predeterminado</label>
+        </div>
+      </template>
+      <p class="foot-note">¿Ya tenés cuenta? <a th:href="@{/auth/login(role=${selectedRole})}">Iniciar sesión</a></p>
+    </div>
+  </section>
+</body>
+
+</html>

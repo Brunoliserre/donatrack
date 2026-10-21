@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Error', ~{::content})}">
+
+<body>
+  <section th:fragment="content" class="panel panel-pad">
+    <h1>No se pudo procesar la solicitud</h1>
+    <p th:text="'Código HTTP: ' + ${status}"></p>
+    <p>Verificá la dirección, los permisos de tu perfil o volvé a abrir el formulario si la sesión venció.</p>
+    <a class="btn btn-primary" th:href="@{/}">Volver al inicio</a>
+  </section>
+</body>
+
+</html>

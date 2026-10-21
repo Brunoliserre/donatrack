@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+
+<head th:replace="~{fragments/layout :: head(${title})}"></head>
+
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="topbar">
+    <a th:href="@{/}" class="logo">Dona<span>Track</span></a>
+    <nav class="topbar-nav"><a class="nav-link" href="#donaciones-recientes">Donaciones entregadas</a><a
+        class="nav-link" href="#mapa">Galería de fotos</a><a class="nav-link" href="#como-funciona">Sobre nosotros</a>
+    </nav>
+    <div class="topbar-actions"><a th:href="@{/auth/login}" class="btn btn-outline">Iniciar sesión</a><a
+        th:href="@{/auth/registro}" class="btn btn-primary">Registrarse</a></div>
+  </header>
+  <main id="contenido">
+    <th:block th:replace="${content}" />
+  </main>
+  <footer class="site-footer">
+    <a th:href="@{/}" class="logo">Dona<span>Track</span></a>
+    <div class="footer-links"><a href="#mapa">Galería de fotos</a><a href="#"
+        data-unavailable="La información legal aún no está publicada.">Información legal</a><a href="#"
+        data-unavailable="La política de privacidad aún no está publicada.">Política de privacidad</a><a href="#"
+        data-unavailable="Los datos de contacto aún no están publicados.">Contacto</a></div>
+    <span class="footer-note">© 2026 DonaTrack — UTN Solidaria</span>
+  </footer>
+  <p class="message info interaction-message" id="interactionMessage" role="status" hidden></p>
+</body>
+
+</html>

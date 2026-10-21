@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/layout :: page('Incentivos', ~{::content})}">
+
+<body>
+  <section th:fragment="content">
+    <h1>Incentivos</h1>
+    <div class="panel panel-pad">
+      <h3 style="display:inline">Tu categoría</h3><span class="badge badge-lilac" style="margin-left:10px"
+        th:text="${metricas != null ? metricas.categoriaActual : 'No disponible'}"></span>
+      <div th:replace="~{fragments/status :: failure(${metricasError})}"></div>
+      <div class="category-tracker">
+        <th:block th:each="cat, s : ${ {'COLABORADOR','SOSTENEDOR','TRANSFORMADOR'} }">
+          <div class="cat-line" th:unless="${s.first}"></div>
+          <div class="cat-step">
+            <div class="cat-circle"
+              th:classappend="${metricas != null and metricas.categoriaActual == cat ? 'done' : 'future'}"
+              th:text="${s.count}"></div>
+            <div class="cat-label" th:text="${#strings.capitalize(#strings.toLowerCase(cat))}"></div>
+          </div>
+        </th:block>
+      </div>
+      <p class="pending-note" th:if="${metricas != null}"
+        th:text="${metricas.totalDonacionesHistorico} + ' donaciones históricas · ' + ${metricas.totalOrganizacionesAyudadas} + ' organizaciones ayudadas'">
+      </p>
+    </div>
+    <h3 style="margin-top:32px">Misiones</h3>
+    <p style="margin-top:6px">Completá las misiones en orden para subir de categoría. Cada misión otorga una insignia.
+    </p>
+    <div th:replace="~{fragments/status :: failure(${misionesError})}"></div>
+    <th:block th:each="cat : ${ {'COLABORADOR','SOSTENEDOR','TRANSFORMADOR'} }">
+      <div class="mission-group-tag" th:text="${#strings.capitalize(#strings.toLowerCase(cat))}"></div>
+      <article class="mission-card" th:each="m : ${misiones}" th:if="${m.categoriaDonante == cat}">
+        <div class="mission-icon">✓</div>
+        <div>
+          <h4 th:text="${m.nombre}"></h4>
+          <p th:text="'Objetivo: ' + ${m.objetivo} + ' · Cumplida: ' + ${m.fechaCumplimiento}"></p><span
+            class="badge-insignia" th:text="'Insignia: ' + ${m.insigniaOtorgada}"></span><span
+            class="badge badge-green">Completada</span>
+        </div>
+      </article>
+    </th:block>
+    <article class="mission-card" th:each="m : ${misiones}"
+      th:if="${!#lists.contains({'COLABORADOR','SOSTENEDOR','TRANSFORMADOR'}, m.categoriaDonante)}">
+      <div class="mission-icon">✓</div>
+      <div>
+        <h4 th:text="${m.nombre}"></h4>
+        <p th:text="${m.categoriaDonante}"></p><span class="badge-insignia" th:text="${m.insigniaOtorgada}"></span>
+      </div>
+    </article>
+    <p th:if="${#lists.isEmpty(misiones) and misionesError == null}" class="empty">Todavía no hay misiones completadas.
+    </p>
+    <div class="mission-card">
+      <div class="mission-icon pending">…</div>
+      <div>
+        <h4>Misiones en curso</h4>
+        <p>El progreso y las misiones pendientes aún no están disponibles.</p>
+        <div class="progress-track" aria-label="Progreso no disponible"></div>
+      </div>
+    </div>
+    <h3>Insignias obtenidas</h3>
+    <div th:replace="~{fragments/status :: failure(${insigniasError})}"></div>
+    <p th:if="${#lists.isEmpty(insignias) and insigniasError == null}" class="empty">Todavía no hay insignias.</p>
+    <div class="card-grid-2">
+      <article class="entity-card" th:each="i : ${insignias}">
+        <h3 th:text="${i.nombre}"></h3>
+        <p th:text="${i.textoDescriptivo}"></p>
+        <p th:text="${i.fechaObtencion}"></p>
+      </article>
+    </div>
+  </section>
+</body>
+
+</html>

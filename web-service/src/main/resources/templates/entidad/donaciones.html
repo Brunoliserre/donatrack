@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/layout :: page('Donaciones asignadas', ~{::content})}">
+
+<body>
+  <section th:fragment="content">
+    <h1>Donaciones asignadas</h1>
+    <p class="message info">Vista parcial: se muestran donaciones con entregas planificadas para tu entidad. La API de
+      donaciones aún no permite consultar todas las asignaciones por ID de entidad.</p>
+    <div class="panel table-scroll">
+      <div th:replace="~{fragments/status :: failure(${asignadasError})}"></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Descripción</th>
+            <th>Subcategoría</th>
+            <th>Donante</th>
+            <th>Estado</th>
+            <th>Fecha</th>
+            <th>Confirmar recepción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="a : ${asignadas}">
+            <td><span
+                th:text="${a.donacion != null and a.donacion.primerBien != null ? a.donacion.primerBien.descripcion : 'Donación #' + a.envio.entrega.donacionId}"></span><small
+                class="metric-note" th:text="${a.envio.entrega.codigoEntrega}"></small><small class="field-error"
+                th:if="${a.error != null}" th:text="${a.error}"></small></td>
+            <td
+              th:text="${a.donacion != null and a.donacion.subcategoria != null ? a.donacion.subcategoria.nombre : '—'}">
+            </td>
+            <td
+              th:text="${a.donacion != null and a.donacion.donante != null ? a.donacion.donante.nombreRazonSocial : '—'}">
+            </td>
+            <td><span class="badge badge-green" th:text="${a.envio.entrega.estado}"></span></td>
+            <td th:text="${a.envio.entrega.fechaProgramada ?: '—'}"></td>
+            <td><span th:if="${a.envio.entrega.estado == 'ENTREGADA'}">✅ Confirmada</span>
+              <div class="actions" th:unless="${a.envio.entrega.estado == 'ENTREGADA'}">
+                <button type="button" class="btn btn-outline btn-sm"
+                  data-unavailable="La carga de fotos requiere un endpoint HTTP de archivos. La foto no fue enviada.">📷
+                  Subir foto</button>
+                <form th:action="@{/entidad/recepcion}" method="post"><input type="hidden" name="rutaId"
+                    th:value="${a.envio.rutaId}"><input type="hidden" name="entregaId"
+                    th:value="${a.envio.entrega.id}"><button class="btn btn-primary btn-sm" name="recibida"
+                    value="true">Confirmar</button></form>
+              </div>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(asignadas) and asignadasError == null}">
+            <td colspan="6" class="empty">No hay donaciones con entregas planificadas para esta entidad.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</body>
+
+</html>

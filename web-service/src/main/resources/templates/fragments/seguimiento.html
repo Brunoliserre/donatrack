@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+  <section th:fragment="entregas(recepcion)">
+    <div class="panel">
+      <div class="map-mini"><span class="map-note" style="top:44%">📖 Mapa de seguimiento en tiempo
+          real<br><small>Ubicación GPS no disponible.</small></span></div>
+      <div th:replace="~{fragments/status :: failure(${entregasError})}"></div>
+      <div class="info-strip" th:if="${#lists.isEmpty(entregas)}">
+        <div>
+          <div class="k">Donación</div>
+          <div class="v">—</div>
+        </div>
+        <div>
+          <div class="k" th:text="${recepcion ? 'Origen' : 'Destino'}"></div>
+          <div class="v">—</div>
+        </div>
+        <div>
+          <div class="k">Camión</div>
+          <div class="v">—</div>
+        </div>
+        <div>
+          <div class="k">Última actualización</div>
+          <div class="v">No disponible</div>
+        </div>
+      </div>
+      <p th:if="${#lists.isEmpty(entregas) and entregasError == null}" class="empty">Todavía no hay entregas en rutas
+        para este perfil.</p>
+      <article th:each="item : ${entregas}">
+        <div class="info-strip">
+          <div>
+            <div class="k">Donación / Entrega</div>
+            <div class="v"
+              th:text="${item.entrega.donacionId ?: '—'} + ' · ' + ${item.entrega.codigoEntrega ?: item.entrega.id}">
+            </div>
+          </div>
+          <div>
+            <div class="k">Destino</div>
+            <div class="v" th:text="${item.entrega.entidadBeneficiariaNombre ?: item.entrega.direccionDestino}"></div>
+          </div>
+          <div>
+            <div class="k">Camión</div>
+            <div class="v" th:text="${item.camionId ?: 'Sin asignar'}"></div>
+          </div>
+          <div>
+            <div class="k">Última actualización</div>
+            <div class="v" th:text="${item.entrega.fechaHoraEntrega ?: 'No informada'}"></div>
+          </div>
+        </div>
+        <div class="panel-pad"><span class="badge badge-green" th:text="${item.entrega.estado}"></span>
+          <p
+            th:text="'Ruta: ' + ${item.rutaId} + ' · Fecha programada: ' + ${item.entrega.fechaProgramada ?: 'Sin programar'}">
+          </p>
+          <p th:if="${item.entrega.motivoDeIncidencia != null}" th:text="${item.entrega.motivoDeIncidencia}"></p>
+          <form th:if="${recepcion and item.entrega.id != null}" th:action="@{/entidad/recepcion}" method="post"
+            class="stack">
+            <input type="hidden" name="rutaId" th:value="${item.rutaId}"><input type="hidden" name="entregaId"
+              th:value="${item.entrega.id}">
+            <label th:for="'motivo-' + ${item.entrega.id}">Motivo si no recibiste la entrega</label>
+            <input name="motivo" th:id="'motivo-' + ${item.entrega.id}" maxlength="500">
+            <div class="actions"><button class="btn btn-primary btn-sm" name="recibida" value="true">Confirmar
+                recepción</button>
+              <button class="btn btn-outline btn-sm" name="recibida" value="false">No recibida</button>
+            </div>
+          </form>
+        </div>
+      </article>
+    </div>
+  </section>
+</body>
+
+</html>

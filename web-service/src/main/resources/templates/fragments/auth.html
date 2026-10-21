@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+
+<head th:replace="~{fragments/layout :: head(${title})}"></head>
+
+<body>
+    <header class="auth-topbar"><a th:href="${webBaseUrl + '/'}" class="logo">Dona<span>Track</span></a><a
+            th:href="${webBaseUrl + '/'}" class="back-link">← Volver al inicio</a></header>
+    <p th:if="${exito != null}" th:text="${exito}" class="message success" role="status"></p>
+    <main>
+        <th:block th:replace="${content}" />
+    </main>
+    <p class="message info interaction-message" id="interactionMessage" role="status" hidden></p>
+</body>
+
+</html>

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/layout :: page('Mis donaciones', ~{::content})}">
+
+<body>
+  <section th:fragment="content">
+    <h1>Mis donaciones</h1>
+    <form th:replace="~{fragments/donaciones :: filters(@{/donante/donaciones})}"></form>
+    <div th:replace="~{fragments/donaciones :: table(false)}"></div>
+  </section>
+</body>
+
+</html>

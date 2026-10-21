@@ -1,0 +1,170 @@
+document.querySelectorAll('.sidebar a').forEach(link => {
+  if (link.pathname === window.location.pathname) {
+    link.classList.add('active');
+    link.setAttribute('aria-current', 'page');
+  }
+});
+document.querySelectorAll('form[data-confirm]').forEach(form => {
+  form.addEventListener('submit', event => {
+    if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+  });
+});
+
+// Comportamiento de la campana original, con estado accesible y sin notificaciones inventadas.
+const notifButton = document.getElementById('notifBtn');
+const notifPanel = document.getElementById('notifPanel');
+if (notifButton && notifPanel) {
+  const close = () => { notifPanel.classList.remove('open'); notifButton.setAttribute('aria-expanded', 'false'); };
+  notifButton.addEventListener('click', event => {
+    event.stopPropagation();
+    notifButton.setAttribute('aria-expanded', String(notifPanel.classList.toggle('open')));
+  });
+  document.addEventListener('click', event => { if (!notifPanel.contains(event.target)) close(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+}
+
+document.querySelectorAll('[data-unavailable]').forEach(element => {
+  element.addEventListener('click', event => {
+    event.preventDefault();
+    let message = document.getElementById('interactionMessage');
+    if (!message) {
+      message = document.createElement('p');
+      message.id = 'interactionMessage';
+      message.className = 'message info interaction-message';
+      message.setAttribute('role', 'status');
+      document.body.append(message);
+    }
+    message.textContent = element.dataset.unavailable;
+    message.hidden = false;
+  });
+});
+
+// Las pestañas son presentación. auth-service determina el rol real a partir de la cuenta autenticada.
+document.querySelectorAll('[data-role-tabs]').forEach(tabs => {
+  const form = document.getElementById(tabs.dataset.roleTabs);
+  if (!form) return;
+  const update = role => {
+    form.querySelector('[name=role]').value = role;
+    tabs.querySelectorAll('[data-role]').forEach(button => {
+      const active = button.dataset.role === role;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    const labels = {DONANTE: 'donante', ENTIDAD: 'entidad beneficiaria', ADMIN: 'administrador/a'};
+    const submit = form.querySelector('[data-login-submit]');
+    if (submit) submit.textContent = 'Ingresar como ' + labels[role];
+    const register = document.getElementById('registerLink');
+    if (register) {
+      register.textContent = role === 'ADMIN' ? 'Solicitar acceso de administrador' : 'Registrate como ' + labels[role];
+      register.href = '/auth/registro?role=' + (role === 'ENTIDAD' ? 'ENTIDAD' : 'DONANTE');
+    }
+  };
+  tabs.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => update(button.dataset.role)));
+  tabs.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const buttons = [...tabs.querySelectorAll('[data-role]')];
+    const index = buttons.indexOf(document.activeElement);
+    const next = buttons[(index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length];
+    update(next.dataset.role); next.focus();
+  });
+  update(form.querySelector('[name=role]').value);
+});
+
+document.querySelectorAll('[data-persona]').forEach(button => {
+  button.addEventListener('click', () => {
+    const persona = document.querySelector('#registerForm [name=persona]');
+    if (persona) persona.value = button.dataset.persona;
+    document.querySelectorAll('[data-persona]').forEach(tab => {
+      tab.classList.toggle('active', tab === button);
+      tab.setAttribute('aria-selected', String(tab === button));
+    });
+    document.querySelectorAll('[data-persona-panel]').forEach(panel => {
+      panel.hidden = panel.dataset.personaPanel !== button.dataset.persona;
+    });
+  });
+});
+const selectedPersona = document.querySelector('#registerForm [name=persona]');
+if (selectedPersona) document.querySelector('[data-persona="' + selectedPersona.value + '"]')?.click();
+
+const addContact = document.getElementById('addContact');
+if (addContact) addContact.addEventListener('click', () => {
+  const index = document.querySelectorAll('#contacts .contact-row').length;
+  if (index >= 10) return;
+  const template = document.getElementById('contactTemplate');
+  const copy = template.content.cloneNode(true);
+  copy.querySelector('[data-contact-type]').name = 'contacts[' + index + '].tipo';
+  copy.querySelector('[data-contact-detail]').name = 'contacts[' + index + '].detalle';
+  copy.querySelector('.contact-default').value = String(index);
+  document.getElementById('contacts').append(copy);
+});
+document.addEventListener('change', event => {
+  if (event.target.matches('.contact-default')) {
+    document.querySelectorAll('.contact-default').forEach(radio => { radio.checked = radio === event.target; });
+  }
+});
+
+const csv = document.getElementById('csvfile');
+const drop = document.getElementById('csvDrop');
+if (csv && drop) {
+  const describe = file => {
+    document.getElementById('csvSelection').textContent = !file ? 'Seleccioná un archivo .csv'
+      : /\.csv$/i.test(file.name) ? file.name + ' · Seleccionado localmente, no enviado' : 'El archivo debe tener extensión .csv';
+  };
+  csv.addEventListener('change', () => describe(csv.files[0]));
+  drop.addEventListener('dragover', event => event.preventDefault());
+  drop.addEventListener('drop', event => { event.preventDefault(); describe(event.dataTransfer.files[0]); });
+}
+
+document.querySelectorAll('[data-need-type]').forEach(button => button.addEventListener('click', () => {
+  const select = document.getElementById('tipo');
+  if (select) { select.value = button.dataset.needType; select.dispatchEvent(new Event('change')); }
+}));
+const needType = document.getElementById('tipo');
+if (needType) {
+  const update = () => {
+    document.querySelectorAll('[data-need-type]').forEach(button => {
+      button.classList.toggle('active', button.dataset.needType === needType.value);
+      button.setAttribute('aria-selected', String(button.dataset.needType === needType.value));
+    });
+    document.querySelectorAll('[data-recurring]').forEach(element => { element.hidden = needType.value !== 'recurrente'; });
+  };
+  needType.addEventListener('change', update); update();
+}
+
+const donorType = document.getElementById('tipoDonante');
+if (donorType) {
+  const sync = () => document.querySelectorAll('[data-donor-type]').forEach(button => {
+    button.classList.toggle('active', button.dataset.donorType === donorType.value);
+    button.setAttribute('aria-pressed', String(button.dataset.donorType === donorType.value));
+  });
+  document.querySelectorAll('[data-donor-type]').forEach(button => button.addEventListener('click', () => {
+    donorType.value = button.dataset.donorType; sync();
+  }));
+  donorType.addEventListener('change', sync); sync();
+}
+const addGood = document.getElementById('addGood');
+if (addGood) addGood.addEventListener('click', () => {
+  const goods = document.getElementById('goods');
+  const index = goods.querySelectorAll('[data-bien]').length;
+  if (index >= 50) return;
+  const row = goods.querySelector('[data-bien]').cloneNode(true);
+  row.querySelectorAll('[id],[for],[name]').forEach(element => {
+    ['id', 'for', 'name'].forEach(attr => {
+      if (element.hasAttribute(attr)) element.setAttribute(attr, element.getAttribute(attr)
+        .replace(/bienes\[\d+\]/g, 'bienes[' + index + ']')
+        .replace(/bienes\d+/g, 'bienes' + index)
+        .replace(/bien-\d+-/g, 'bien-' + index + '-'));
+    });
+  });
+  row.querySelectorAll('input').forEach(input => {
+    if (input.type === 'checkbox') input.checked = false;
+    else if (input.type !== 'hidden') input.value = input.name.endsWith('.unidadMedida') ? 'unidades' : '';
+    input.removeAttribute('aria-invalid');
+  });
+  row.querySelectorAll('.field-error').forEach(error => error.remove());
+  goods.append(row);
+  row.querySelector('input').focus();
+  addGood.disabled = index + 1 >= 50;
+});

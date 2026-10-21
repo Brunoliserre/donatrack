@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/layout :: page('Ranking mensual', ~{::content})}">
+
+<body>
+  <section th:fragment="content">
+    <h1>Ranking mensual de donantes</h1>
+    <form class="filter-row" th:action="@{/admin/ranking}" method="get">
+      <div class="form-field"><label for="periodo">Período</label><input type="month" id="periodo" name="periodo"
+          th:value="${param.periodo != null ? param.periodo[0] : #temporals.format(#temporals.createNow(), 'yyyy-MM')}">
+      </div><button class="btn btn-outline">Consultar</button>
+    </form>
+    <div class="panel table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Pos</th>
+            <th>Donante</th>
+            <th>Tipo</th>
+            <th>Donaciones</th>
+            <th>Total bienes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="5" class="empty">Consulta pendiente de integración: incentivos todavía no publica el ranking
+              mensual.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="pending-note">Se conserva la tabla del diseño. El criterio y las columnas se confirmarán con el contrato
+      de ranking.</p>
+  </section>
+</body>
+
+</html>

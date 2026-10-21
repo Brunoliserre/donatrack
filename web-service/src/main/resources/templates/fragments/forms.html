@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+  <div th:fragment="input(field, label, type)" class="form-field">
+    <label th:for="${field}" th:text="${label}"></label>
+    <input th:type="${type}" th:field="*{__${field}__}"
+      th:attr="aria-describedby=${field} + '-error',aria-invalid=${#fields.hasErrors(field)}"
+      th:step="${type == 'number' ? 'any' : null}">
+    <small class="field-error" th:id="${field} + '-error'" th:if="${#fields.hasErrors(field)}"
+      th:errors="*{__${field}__}"></small>
+  </div>
+  <div th:fragment="errors" th:if="${#fields.hasAnyErrors()}" class="message error" role="alert">
+    <p>Revisá los datos del formulario:</p>
+    <ul>
+      <li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li>
+    </ul>
+  </div>
+</body>
+
+</html>

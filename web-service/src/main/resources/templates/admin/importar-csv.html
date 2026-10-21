@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/layout :: page('Importar CSV', ~{::content})}">
+
+<body>
+  <section th:fragment="content">
+    <h1>Importar donantes (CSV)</h1>
+    <div class="panel panel-pad">
+      <h3>Subir archivo</h3>
+      <p>Formato previsto: TipoPersona, TipoDoc, Documento, Nombre/RazónSocial, Email, Teléfono.</p>
+      <label class="upload-box" for="csvfile" id="csvDrop" style="display:block;cursor:pointer">
+        <div class="icon">📄</div>
+        <div>Arrastrá tu archivo CSV acá o hacé clic para seleccionar</div>
+        <div class="small" id="csvSelection">Seleccioná un archivo .csv</div>
+      </label>
+      <input id="csvfile" type="file" accept=".csv,text/csv" class="file-accessible">
+      <button type="button" class="btn btn-primary btn-block" style="margin-top:22px"
+        data-unavailable="Importación pendiente: la API necesita admitir archivos por HTTP. El archivo seleccionado no fue enviado.">Importar
+        archivo</button>
+      <p class="pending-note">Importación pendiente. La API actual recibe una ruta local de su servidor; seleccionar el
+        archivo no lo sube ni crea usuarios.</p>
+    </div>
+  </section>
+</body>
+
+</html>

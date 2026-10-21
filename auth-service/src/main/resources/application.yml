@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: ${AUTH_DB_URL:jdbc:h2:file:~/.donatrack/auth/accounts;DB_CLOSE_ON_EXIT=FALSE}
+    username: ${AUTH_DB_USERNAME:sa}
+    password: ${AUTH_DB_PASSWORD:}
+  sql:
+    init:
+      mode: always
+server:
+  port: ${AUTH_PORT:8085}
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        name: DONATRACK_AUTH_SESSION
+        http-only: true
+        same-site: lax
+        secure: ${SESSION_COOKIE_SECURE:false}
+  error:
+    include-message: never
+    include-stacktrace: never
+auth:
+  issuer: ${AUTH_ISSUER:http://localhost:8085}
+  web-base-url: ${WEB_BASE_URL:http://localhost:8080}
+  client-secret: ${AUTH_WEB_CLIENT_SECRET}
+  signing-key-path: ${AUTH_SIGNING_KEY_PATH:${user.home}/.donatrack/auth/signing.jwk}
+  access-token-ttl: ${AUTH_ACCESS_TOKEN_TTL:5m}
+  refresh-token-ttl: ${AUTH_REFRESH_TOKEN_TTL:8h}
+  donaciones-url: ${DONACIONES_SERVICE_URL:http://localhost:8081}
+  bootstrap:
+    email: ${AUTH_ADMIN_EMAIL:}
+    password: ${AUTH_ADMIN_PASSWORD:}
+    business-id: ${AUTH_ADMIN_BUSINESS_ID:0}

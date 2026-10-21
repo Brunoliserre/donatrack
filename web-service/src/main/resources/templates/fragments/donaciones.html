@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+  <form th:fragment="filters(action)" th:action="${action}" method="get" class="filter-row">
+    <div class="form-field"><label for="estado">Estado</label><select name="estado" id="estado">
+        <option value="">Todos los estados</option>
+        <option th:each="value : ${estados}" th:value="${value}" th:text="${#strings.replace(value, '_', ' ')}"
+          th:selected="${value == estado}"></option>
+      </select></div>
+    <div class="form-field" th:if="${categorias != null}"><label for="categoriaFiltro">Categoría</label><select
+        name="categoria" id="categoriaFiltro">
+        <option value="">Todas las categorías</option>
+        <option th:each="c : ${categorias}" th:value="${c}" th:text="${c}"
+          th:selected="${#strings.equalsIgnoreCase(c, categoria)}"></option>
+      </select></div>
+    <div class="form-field"><label for="subcategoria">Subcategoría</label><input id="subcategoria" name="subcategoria"
+        th:value="${subcategoria}" maxlength="100"></div>
+    <button class="btn btn-primary">Filtrar</button><a class="btn btn-outline" th:href="${action}">Limpiar</a>
+  </form>
+  <div th:fragment="table(admin)" class="panel table-scroll">
+    <div th:replace="~{fragments/status :: failure(${donacionesError})}"></div>
+    <table>
+      <caption>Donaciones consultadas</caption>
+      <thead>
+        <tr>
+          <th>Descripción</th>
+          <th>Subcategoría</th>
+          <th th:text="${admin ? 'Donante' : 'Categoría'}"></th>
+          <th>Estado</th>
+          <th th:unless="${admin}">Beneficiaria</th>
+          <th>Fecha de asignación</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="d : ${donaciones}">
+          <td><span th:text="${d.primerBien != null ? d.primerBien.descripcion : 'Sin descripción'}"></span><small
+              class="metric-note" th:text="'#' + ${d.id} + ' · Cantidad: ' + ${d.cantidad}"></small></td>
+          <td th:text="${d.subcategoria != null ? d.subcategoria.nombre : 'Sin subcategoría'}"></td>
+          <td th:if="${admin}" th:text="${d.donante != null ? d.donante.nombreRazonSocial : '—'}"></td>
+          <td th:unless="${admin}"
+            th:text="${d.subcategoria != null and d.subcategoria.categoria != null ? d.subcategoria.categoria.nombre : '—'}">
+          </td>
+          <td><span class="badge badge-green"
+              th:text="${d.estado != null ? #strings.replace(d.estado.tipo, '_', ' ') : 'Sin estado'}"></span></td>
+          <td th:unless="${admin}" th:text="${d.entidadBeneficiariaDestino ?: 'Sin asignación'}"></td>
+          <td th:text="${d.fechaDeAsignacion ?: '—'}"></td>
+          <td>
+            <a th:unless="${admin}" class="btn btn-outline btn-sm"
+              th:href="@{/donante/donaciones/{id}/historial(id=${d.id})}">Historial</a>
+            <details th:if="${admin}">
+              <summary class="text-link">Cambiar estado / Marcar vencida</summary>
+              <form th:action="@{/admin/donaciones/{id}/estado(id=${d.id})}" method="post" class="stack">
+                <label th:for="'accion-' + ${d.id}">Acción</label>
+                <select name="accion" th:id="'accion-' + ${d.id}">
+                  <option value="lista-para-entregar">Lista para entregar</option>
+                  <option value="iniciar-traslado">Iniciar traslado</option>
+                  <option value="confirmar-entrega">Confirmar entrega</option>
+                  <option value="reportar-entrega-fallida">Entrega fallida</option>
+                  <option value="marcar-vencida">Marcar vencida</option>
+                </select>
+                <label th:for="'justificacion-' + ${d.id}">Justificación (obligatoria para vencida o fallida)</label>
+                <input name="justificacion" th:id="'justificacion-' + ${d.id}" maxlength="500">
+                <button class="btn btn-primary btn-sm">Aplicar</button>
+              </form>
+            </details>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(donaciones) and donacionesError == null}">
+          <td colspan="7" class="empty">No hay donaciones para estos filtros.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+
+</html>

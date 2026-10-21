@@ -1,0 +1,243 @@
+package ar.edu.utn.frba.dds.web;
+
+import ar.edu.utn.frba.dds.web.security.WebIdentity;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("dev")
+class MvcIntegrationTest {
+    private static final ApiFixture API = new ApiFixture();
+    @Autowired MockMvc mvc;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    ar.edu.utn.frba.dds.web.security.AccessTokenProvider tokens;
+
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry registry) {
+        registry.add("web.apis.donaciones", API::url);
+        registry.add("web.apis.incentivos", API::url);
+        registry.add("web.apis.logistica", API::url);
+    }
+
+    @AfterAll static void stop() { API.close(); }
+    @BeforeEach void reset() {
+        API.requests.clear();
+        org.mockito.Mockito.when(tokens.accessToken()).thenReturn(java.util.Optional.empty());
+    }
+
+    private RequestPostProcessor as(String role) { return as(role, 1L); }
+    private RequestPostProcessor as(String role, long id) {
+        return oidcLogin().idToken(token -> token.subject("test").claim("name", "Usuario de prueba")
+                .claim("role", role).claim("business_id", id))
+                .authorities(AuthorityUtils.createAuthorityList("ROLE_" + role));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "/,Inicio"
+    })
+    void publicPagesRender(String path, String title) throws Exception {
+        mvc.perform(get(path)).andExpect(status().isOk()).andExpect(content().string(containsString(title)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "DONANTE,/donante/donaciones,Mis donaciones",
+            "DONANTE,/donante/donaciones/10/historial,Validada",
+            "DONANTE,/donante/entidades,Escuela real",
+            "DONANTE,/donante/incentivos,Primera ayuda",
+            "DONANTE,/donante/seguimiento,ENT-001",
+            "ADMIN,/admin/estado-donaciones,Donante real",
+            "ADMIN,/admin/registrar-donante,Donante real",
+            "ADMIN,/admin/asignar-beneficiaria?donacionId=10,Sillas para aula",
+            "ADMIN,/admin/camiones,AA123BB",
+            "ADMIN,/admin/ranking,Consulta pendiente",
+            "ADMIN,/admin/importar-csv,Importación pendiente",
+            "ENTIDAD,/entidad/necesidades,Sillas para aula",
+            "ENTIDAD,/entidad/donaciones,ENT-001",
+            "ENTIDAD,/entidad/seguimiento,ENT-001"
+    })
+    void allPrivateTemplatesRenderWithApiData(String role, String path, String expected) throws Exception {
+        mvc.perform(get(path).with(as(role))).andExpect(status().isOk())
+                .andExpect(content().string(containsString(expected)))
+                .andExpect(content().string(not(containsString("ENT-AJENA"))));
+    }
+
+    @Test
+    void filtersUseIdentityAndEscapeApiContent() throws Exception {
+        mvc.perform(get("/donante/donaciones").with(as("DONANTE"))
+                .param("donanteId", "2").param("estado", "EN_DEPOSITO").param("subcategoria", "Sillas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("&lt;script&gt;")))
+                .andExpect(content().string(not(containsString("<script>alert"))));
+        assertThat(API.requests).anySatisfy(r -> {
+            assertThat(r.query()).contains("donanteId=1", "estado=EN_DEPOSITO", "subcategoria=Sillas");
+            assertThat(r.authorization()).isNull();
+        });
+    }
+
+    @Test
+    void categoryFilterKeepsOriginalSelectorAndFiltersPresentationData() throws Exception {
+        mvc.perform(get("/donante/donaciones").with(as("DONANTE")).param("categoria", "Mobiliario"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Todas las categorías")))
+                .andExpect(content().string(containsString("&lt;script&gt;")));
+        mvc.perform(get("/donante/donaciones").with(as("DONANTE")).param("categoria", "Vestimenta"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("No hay donaciones para estos filtros")));
+    }
+
+    @Test
+    void rejectsForeignDonationBeforeLoadingHistory() throws Exception {
+        mvc.perform(get("/donante/donaciones/20/historial").with(as("DONANTE")))
+                .andExpect(status().isForbidden());
+        assertThat(API.requests).noneMatch(r -> r.path().endsWith("/historial"));
+    }
+
+    @Test
+    void enforcesRoleAndCsrf() throws Exception {
+        mvc.perform(get("/admin/camiones")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/admin/camiones").with(as("DONANTE"))).andExpect(status().isForbidden());
+        mvc.perform(post("/admin/camiones").with(as("ADMIN"))).andExpect(status().isForbidden());
+        assertThat(API.requests).isEmpty();
+    }
+
+    @Test
+    void invalidTruckPreservesInputWithoutWriting() throws Exception {
+        mvc.perform(post("/admin/camiones").with(as("ADMIN")).with(csrf())
+                .param("patente", "PATENTE-PRUEBA").param("capacidadVolumen", "-1")
+                .param("altura", "3").param("capacidadCarga", "1000"))
+                .andExpect(status().isOk()).andExpect(model().attributeHasFieldErrors("camionForm", "capacidadVolumen"))
+                .andExpect(content().string(containsString("PATENTE-PRUEBA")));
+        assertThat(API.requests).noneMatch(r -> r.method().equals("POST"));
+    }
+
+    @Test
+    void validTruckUsesPostRedirectGet() throws Exception {
+        mvc.perform(post("/admin/camiones").with(as("ADMIN")).with(csrf())
+                .param("patente", "AA123BB").param("capacidadVolumen", "20")
+                .param("altura", "3").param("capacidadCarga", "1000"))
+                .andExpect(redirectedUrl("/admin/camiones"));
+        assertThat(API.requests).anySatisfy(r -> {
+            assertThat(r.method()).isEqualTo("POST");
+            assertThat(r.path()).isEqualTo("/camiones");
+            assertThat(r.body()).contains("\"patente\":\"AA123BB\"", "\"capacidadCarga\":1000.0");
+        });
+    }
+
+    @Test
+    void invalidDonorAndRecurringNeedKeepForms() throws Exception {
+        mvc.perform(post("/admin/registrar-donante").with(as("ADMIN")).with(csrf())
+                .param("nombreRazonSocial", "Conservar nombre").param("tipoDonante", "HUMANO"))
+                .andExpect(status().isOk()).andExpect(model().attributeHasErrors("donanteForm"))
+                .andExpect(content().string(containsString("Conservar nombre")));
+        mvc.perform(post("/entidad/necesidades").with(as("ENTIDAD")).with(csrf())
+                .param("tipo", "recurrente").param("descripcion", "Sillas").param("categoria", "Muebles")
+                .param("subcategoria", "Sillas").param("cantidadRequerida", "10"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("necesidadForm", "duracionDiasPeriodo", "fechaInicioPeriodo"));
+        assertThat(API.requests).noneMatch(r -> r.method().equals("POST"));
+    }
+
+    @Test
+    void validDonorBindsIsoDateAndUsesBusinessContract() throws Exception {
+        mvc.perform(post("/admin/registrar-donante").with(as("ADMIN")).with(csrf())
+                .param("nombreRazonSocial", "Persona de prueba").param("documento", "12345678")
+                .param("tipoDocumento", "DNI").param("tipoDonante", "HUMANO")
+                .param("fechaNacimiento", "1990-05-20").param("direccion", "Medrano 951")
+                .param("email", "persona@example.org"))
+                .andExpect(redirectedUrl("/admin/registrar-donante"));
+        assertThat(API.requests).anySatisfy(r -> {
+            assertThat(r.path()).isEqualTo("/administradores/1/registrar-donante");
+            assertThat(r.body()).contains("\"fechaNacimiento\":\"1990-05-20\"", "\"mediosContactos\"");
+        });
+    }
+
+    @Test
+    void recurringNeedUsesIdentityAndIsoDate() throws Exception {
+        mvc.perform(post("/entidad/necesidades").with(as("ENTIDAD")).with(csrf())
+                .param("entidadId", "2").param("tipo", "recurrente").param("descripcion", "Sillas")
+                .param("categoria", "Mobiliario").param("subcategoria", "Sillas")
+                .param("cantidadRequerida", "10").param("duracionDiasPeriodo", "7")
+                .param("fechaInicioPeriodo", "2026-10-20"))
+                .andExpect(redirectedUrl("/entidad/necesidades"));
+        assertThat(API.requests).anySatisfy(r -> {
+            assertThat(r.path()).isEqualTo("/necesidades/entidad/1/recurrente");
+            assertThat(r.body()).contains("\"duracionDiasPeriodo\":7", "\"fechaInicioPeriodo\":\"2026-10-20\"");
+        });
+    }
+
+    @Test
+    void donationLoadSendsEmbeddedGoodsContract() throws Exception {
+        mvc.perform(post("/admin/cargar-donacion").with(as("ADMIN")).with(csrf())
+                .param("donanteId", "1").param("descripcion", "Seis sillas")
+                .param("bienes[0].descripcion", "Seis sillas")
+                .param("bienes[0].categoria", "Mobiliario").param("bienes[0].subcategoria", "Sillas")
+                .param("bienes[0].cantidad", "6").param("bienes[0].unidadMedida", "unidades").param("bienes[0].usado", "true")
+                .param("bienes[1].descripcion", "Una mesa").param("bienes[1].categoria", "Mobiliario")
+                .param("bienes[1].subcategoria", "Mesas").param("bienes[1].cantidad", "1")
+                .param("bienes[1].unidadMedida", "unidades"))
+                .andExpect(redirectedUrl("/admin/registrar-donante"));
+        assertThat(API.requests).anySatisfy(r -> {
+            assertThat(r.path()).isEqualTo("/administradores/1/carga-donacion/1");
+            assertThat(r.body()).contains("\"bienes\":[", "\"cantidad\":6", "\"usado\":true", "Una mesa");
+        });
+    }
+
+    @Test
+    void malformedQuantityPreservesOtherFieldsAndIsoDate() throws Exception {
+        mvc.perform(post("/entidad/necesidades").with(as("ENTIDAD")).with(csrf())
+                .param("tipo", "recurrente").param("descripcion", "Conservar necesidad")
+                .param("categoria", "Mobiliario").param("subcategoria", "Sillas")
+                .param("cantidadRequerida", "texto").param("duracionDiasPeriodo", "7")
+                .param("fechaInicioPeriodo", "2026-10-20"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("necesidadForm", "cantidadRequerida"))
+                .andExpect(content().string(containsString("value=\"2026-10-20\"")))
+                .andExpect(content().string(containsString("Conservar necesidad")));
+        assertThat(API.requests).noneMatch(r -> r.method().equals("POST"));
+    }
+
+    @Test
+    void foreignDeliveryCannotBeConfirmed() throws Exception {
+        mvc.perform(post("/entidad/recepcion").with(as("ENTIDAD")).with(csrf())
+                .param("rutaId", "ruta1").param("entregaId", "ent2").param("recibida", "true"))
+                .andExpect(status().isForbidden());
+        assertThat(API.requests).noneMatch(r -> r.method().equals("POST"));
+    }
+
+    @Test
+    void ownDeliveryIsConfirmedThroughLogistics() throws Exception {
+        mvc.perform(post("/entidad/recepcion").with(as("ENTIDAD")).with(csrf())
+                .param("rutaId", "ruta1").param("entregaId", "ent1").param("recibida", "true"))
+                .andExpect(redirectedUrl("/entidad/seguimiento"));
+        assertThat(API.requests).anyMatch(r -> r.method().equals("POST")
+                && r.path().equals("/rutas/ruta1/entregas/ent1/confirmar-recepcion"));
+    }
+
+    @Test
+    void upstreamErrorIsExplicitAndDoesNotExposeBody() throws Exception {
+        mvc.perform(get("/donante/incentivos").with(as("DONANTE", 999)))
+                .andExpect(status().isOk()).andExpect(view().name("donante/incentivos"))
+                .andExpect(content().string(containsString("HTTP 503")))
+                .andExpect(content().string(not(containsString("must-not-be-rendered"))));
+    }
+}

@@ -1,0 +1,10 @@
+/target/
+/data/
+*.jwk
+*.jks
+*.p12
+*.pem
+*.crt
+*.mv.db
+*.trace.db
+.env

@@ -3,27 +3,39 @@ services:
   mysql:
     image: mysql:8.0
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Definir MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_USER: ${MYSQL_USER:?Definir MYSQL_USER en .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Definir MYSQL_PASSWORD en .env}
     ports:
       - "3306:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
       interval: 5s
       timeout: 5s
       retries: 10
 
   mysql-init:
     image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Definir MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_USER: ${MYSQL_USER:?Definir MYSQL_USER en .env}
     depends_on:
       mysql:
         condition: service_healthy
-    command: >
-      mysql -h mysql -uroot -prootpassword
-      -e "CREATE DATABASE IF NOT EXISTS donaciones_db;
-          CREATE DATABASE IF NOT EXISTS incentivos_db;
-          CREATE DATABASE IF NOT EXISTS notificaciones_db;"
+    command:
+      - sh
+      - -c
+      - >
+        MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql -h mysql -uroot
+        -e "CREATE DATABASE IF NOT EXISTS donaciones_db;
+            CREATE DATABASE IF NOT EXISTS incentivos_db;
+            CREATE DATABASE IF NOT EXISTS notificaciones_db;
+            GRANT ALL PRIVILEGES ON donaciones_db.* TO '$$MYSQL_USER'@'%';
+            GRANT ALL PRIVILEGES ON incentivos_db.* TO '$$MYSQL_USER'@'%';
+            GRANT ALL PRIVILEGES ON notificaciones_db.* TO '$$MYSQL_USER'@'%';
+            FLUSH PRIVILEGES;"
 
   mongo:
     image: mongo:8.0
@@ -44,8 +56,8 @@ services:
     environment:
       DB_HOST: mysql
       DB_PORT: 3306
-      DB_USERNAME: root
-      DB_PASSWORD: rootpassword
+      DB_USERNAME: ${MYSQL_USER:?Definir MYSQL_USER en .env}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Definir MYSQL_PASSWORD en .env}
       DB_NAME: donaciones_db
       NOTIFICACIONES_SERVICE_URL: http://notificaciones-service:8082
     depends_on:
@@ -61,8 +73,8 @@ services:
     environment:
       DB_HOST: mysql
       DB_PORT: 3306
-      DB_USERNAME: root
-      DB_PASSWORD: rootpassword
+      DB_USERNAME: ${MYSQL_USER:?Definir MYSQL_USER en .env}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Definir MYSQL_PASSWORD en .env}
       DB_NAME: notificaciones_db
     depends_on:
       mysql-init:
@@ -77,8 +89,8 @@ services:
     environment:
       DB_HOST: mysql
       DB_PORT: 3306
-      DB_USERNAME: root
-      DB_PASSWORD: rootpassword
+      DB_USERNAME: ${MYSQL_USER:?Definir MYSQL_USER en .env}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Definir MYSQL_PASSWORD en .env}
       DB_NAME: incentivos_db
       DONACIONES_SERVICE_URL: http://donaciones-service:8081
     depends_on:
@@ -103,6 +115,54 @@ services:
       mongo:
         condition: service_healthy
 
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    ports:
+      - "8085:8085"
+    environment:
+      AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8085}
+      WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:8080}
+      AUTH_WEB_CLIENT_SECRET: ${AUTH_WEB_CLIENT_SECRET:?Definir AUTH_WEB_CLIENT_SECRET en .env}
+      AUTH_ADMIN_EMAIL: ${AUTH_ADMIN_EMAIL:-}
+      AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:-}
+      AUTH_ADMIN_BUSINESS_ID: ${AUTH_ADMIN_BUSINESS_ID:-0}
+      DONACIONES_SERVICE_URL: http://donaciones-service:8081
+      AUTH_DB_URL: jdbc:h2:file:/data/accounts;DB_CLOSE_ON_EXIT=FALSE
+      AUTH_SIGNING_KEY_PATH: /data/signing.jwk
+    volumes:
+      - auth-data:/data
+    depends_on:
+      donaciones-service:
+        condition: service_started
+
+  web-service:
+    build:
+      context: .
+      dockerfile: web-service/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      # El navegador accede al issuer público; la aplicación resuelve Auth por la red Docker.
+      AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8085}
+      AUTH_INTERNAL_URL: http://auth-service:8085
+      WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:8080}
+      AUTH_WEB_CLIENT_SECRET: ${AUTH_WEB_CLIENT_SECRET:?Definir AUTH_WEB_CLIENT_SECRET en .env}
+      DONACIONES_SERVICE_URL: http://donaciones-service:8081
+      INCENTIVOS_SERVICE_URL: http://incentivos-service:8083
+      LOGISTICA_SERVICE_URL: http://logistica-service:8084
+    depends_on:
+      auth-service:
+        condition: service_started
+      donaciones-service:
+        condition: service_started
+      incentivos-service:
+        condition: service_started
+      logistica-service:
+        condition: service_started
+
 volumes:
   mysql-data:
   mongo-data:
+  auth-data:

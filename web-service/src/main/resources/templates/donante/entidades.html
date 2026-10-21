@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/layout :: page('Entidades beneficiarias', ~{::content})}">
+
+<body>
+  <section th:fragment="content">
+    <h1>Entidades beneficiarias</h1>
+    <div th:replace="~{fragments/status :: failure(${entidadesError})}"></div>
+    <p th:if="${#lists.isEmpty(entidades) and entidadesError == null}" class="panel empty">No hay entidades registradas.
+    </p>
+    <div class="card-grid-2">
+      <article th:each="e : ${entidades}" class="entity-card">
+        <h3 th:text="${e.razonSocial}"></h3>
+        <span class="badge badge-green">Entidad beneficiaria</span>
+        <div class="meta-line" th:text="'📍 ' + ${e.direccion}"></div>
+        <div class="meta-line" th:text="'📄 ' + ${#lists.size(e.necesidades)} + ' necesidades registradas'"></div>
+        <details th:unless="${#lists.isEmpty(e.necesidades)}" style="margin-top:14px">
+          <summary>Ver necesidades</summary>
+          <ul>
+            <li th:each="n : ${e.necesidades}"
+              th:text="${n.descripcion} + ' · Cantidad requerida: ' + ${n.cantidadRequerida}"></li>
+          </ul>
+        </details>
+      </article>
+    </div>
+  </section>
+</body>
+
+</html>

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+    th:replace="~{fragments/layout :: page('Seguimiento de entregas', ~{::content})}">
+
+<body>
+    <section th:fragment="content">
+        <h1>Seguimiento de entregas</h1>
+        <div th:replace="~{fragments/seguimiento :: entregas(true)}"></div>
+    </section>
+</body>
+
+</html>

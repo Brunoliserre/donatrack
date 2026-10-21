@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/public :: page('Inicio — Gestioná y trazá tus donaciones', ~{::content})}">
+
+<body>
+  <div th:fragment="content">
+    <section class="hero">
+      <span class="eyebrow">🎓 Una iniciativa de UTN Solidaria</span>
+      <h1>Gestioná y trazá tus <em>donaciones</em></h1>
+      <p class="hero-sub">Conectamos personas donantes con entidades beneficiarias. Transparencia total desde la
+        recepción hasta la entrega de cada bien.</p>
+      <div class="hero-actions"><a th:href="@{/auth/registro(role='DONANTE')}" class="btn btn-primary">Quiero
+          donar</a><a th:href="@{/auth/registro(role='ENTIDAD')}" class="btn btn-outline">Soy entidad beneficiaria</a>
+      </div>
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="num" th:text="${totalEntregadas != null ? totalEntregadas : '—'}"></div>
+          <div class="label">DONACIONES ENTREGADAS</div><small th:if="${entregadasError != null}"
+            class="metric-note">Sin conexión con donaciones</small>
+        </div>
+        <div class="stat-card">
+          <div class="num" th:text="${totalEntidades != null ? totalEntidades : '—'}"></div>
+          <div class="label">ENTIDADES BENEFICIADAS</div><small class="metric-note"
+            th:text="${entidadesConEntregaError != null ? 'No se pudo consultar logística' : 'Con entregas confirmadas en logística'}"></small>
+        </div>
+        <div class="stat-card">
+          <div class="num" th:text="${totalDonantes != null ? totalDonantes : '—'}"></div>
+          <div class="label">DONANTES REGISTRADOS</div><small class="metric-note"
+            th:text="${totalDonantesError != null ? 'Sin conexión con el padrón de donantes' : 'Donantes registrados en el sistema'}"></small>
+        </div>
+        <div class="stat-card">
+          <div class="num" th:text="${totalBienes != null ? totalBienes : '—'}"></div>
+          <div class="label">BIENES DISTRIBUIDOS</div><small th:if="${totalBienes == null}" class="metric-note">Dato no
+            disponible</small>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="donaciones-recientes">
+      <div class="section-head">
+        <h2>Donaciones del último mes</h2>
+        <p>Estas son algunas de las donaciones que ya llegaron a destino</p>
+      </div>
+      <div class="public-error">
+        <div th:replace="~{fragments/status :: failure(${entregadasError})}"></div>
+      </div>
+      <div class="grid-4">
+        <article class="simple-card donation-card" th:each="d : ${recientes}">
+          <div class="icon-wrap">📦</div><span class="tag" th:text="${d.categoria}"></span>
+          <h3 th:text="${d.descripcion}"></h3>
+          <p class="meta" th:text="'Para: ' + ${d.destino ?: 'Entidad no informada'}"></p>
+          <p class="date" th:text="${#temporals.format(d.fecha, 'dd/MM/yyyy')}"></p>
+        </article>
+      </div>
+      <p class="empty" th:if="${entregadasError == null and #lists.isEmpty(recientes) and !fechasIncompletas}">Todavía
+        no hay donaciones entregadas en el último mes.</p>
+      <p class="empty" th:if="${entregadasError == null and fechasIncompletas}">Algunas entregas no tienen fecha en su
+        historial; no podemos ubicarlas en el último mes.</p>
+    </section>
+    <section class="section section-alt" id="mapa">
+      <div class="section-head">
+        <h2>Mapa de donaciones entregadas</h2>
+        <p>Explorá las entregas realizadas en todo el país</p>
+      </div>
+      <div class="map-panel">
+        <div class="map-note">🗺️ Mapa de entregas · No se encuentran coordenadas disponible.</div>
+      </div>
+      <p class="map-status pending-note">La galería de fotos se habilitará cuando estén disponibles las imágenes de las
+        entregas.</p>
+    </section>
+    <section class="section" id="como-funciona">
+      <div class="section-head">
+        <h2>¿Cómo funciona?</h2>
+        <p>Tres pasos simples para hacer llegar tu donación</p>
+      </div>
+      <div class="grid-3">
+        <div class="simple-card step-card">
+          <div class="icon-wrap">📦</div>
+          <h3>Registrá tu donación</h3>
+          <p>Acercate al depósito con tus bienes. Un administrador los registrará en el sistema.</p>
+        </div>
+        <div class="simple-card step-card">
+          <div class="icon-wrap">🔍</div>
+          <h3>Seguimiento en tiempo real</h3>
+          <p>Seguí el estado de tu donación desde el depósito hasta la entidad beneficiaria.</p>
+        </div>
+        <div class="simple-card step-card">
+          <div class="icon-wrap">🤝</div>
+          <h3>Impacto transparente</h3>
+          <p>Recibí notificaciones cuando tu donación llegue a destino con fotos de confirmación.</p>
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="cta-banner">
+        <h2>Sumate a DonaTrack</h2>
+        <p>Registrate como donante o como entidad beneficiaria y empezá a generar impacto</p>
+        <div class="hero-actions"><a th:href="@{/auth/registro(role='DONANTE')}" class="btn btn-primary">Registrarme
+            como donante</a><a th:href="@{/auth/registro(role='ENTIDAD')}" class="btn btn-outline-invert">Registrarme
+            como beneficiaria</a></div>
+      </div>
+    </section>
+  </div>
+</body>
+
+</html>
