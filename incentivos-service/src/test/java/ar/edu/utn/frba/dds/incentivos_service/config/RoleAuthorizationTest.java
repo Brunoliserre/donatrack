@@ -76,6 +76,33 @@ class RoleAuthorizationTest {
         }));
     }
 
+    /** Propiedad: el id de la ruta tiene que ser el del token. Los ids de otros dan 403, aunque el rol sea el correcto. */
+    @Test
+    void donorOnlySeesItsOwnIncentives() throws Exception {
+        for (String recurso : List.of("metricas", "misiones", "insignias")) {
+            String propio = tokens.token("DONANTE", "7");
+            assertNotEquals(403, status("GET", "/donantes/7/" + recurso, propio), "propio " + recurso);
+            assertEquals(403, status("GET", "/donantes/8/" + recurso, propio), "ajeno " + recurso);
+        }
+    }
+
+    @Test
+    void adminSeesAnyDonorsIncentives() throws Exception {
+        assertNotEquals(403, status("GET", "/donantes/8/metricas", tokens.token("ADMIN", "1")));
+    }
+
+    @Test
+    void donorWithoutBusinessIdOrWithNonNumericIdIsForbidden() throws Exception {
+        assertEquals(403, status("GET", "/donantes/7/metricas", tokens.token("DONANTE", null)));
+        assertEquals(403, status("GET", "/donantes/abc/metricas", tokens.token("DONANTE", "7")));
+        assertEquals(403, status("GET", "/donantes/7/metricas", tokens.token("DONANTE", "no-es-un-numero")));
+    }
+
+    @Test
+    void entityCannotSeeDonorIncentivesEvenWithTheSameId() throws Exception {
+        assertEquals(403, status("GET", "/donantes/7/metricas", tokens.token("ENTIDAD", "7")));
+    }
+
     @Test
     void tokenWithoutRoleIsForbiddenEverywhere() throws Exception {
         for (Rule rule : RULES) {

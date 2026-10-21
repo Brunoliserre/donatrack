@@ -46,12 +46,17 @@ final class TestTokens {
     void stop() { jwks.stop(0); }
 
     /** Token firmado con la clave publicada en el JWKS. */
-    String token(String role) { return token(key, ISSUER, AUDIENCE, role, Instant.now().plusSeconds(300)); }
+    /** Las personas llevan business_id (por defecto 1); los servicios no tienen perfil de negocio. */
+    String token(String role) { return token(role, role == null || role.equals("SERVICE") ? null : "1"); }
+
+    String token(String role, String businessId) {
+        return token(key, ISSUER, AUDIENCE, role, businessId, Instant.now().plusSeconds(300));
+    }
 
     /** Mismo kid pero otra clave: simula un token falsificado. */
     String forged(String role) {
         try {
-            return token(new RSAKeyGenerator(2048).keyID(key.getKeyID()).generate(), ISSUER, AUDIENCE, role,
+            return token(new RSAKeyGenerator(2048).keyID(key.getKeyID()).generate(), ISSUER, AUDIENCE, role, "1",
                     Instant.now().plusSeconds(300));
         } catch (JOSEException e) {
             throw new IllegalStateException(e);
@@ -59,14 +64,17 @@ final class TestTokens {
     }
 
     String token(String issuer, String audience, String role, Instant expiresAt) {
-        return token(key, issuer, audience, role, expiresAt);
+        return token(key, issuer, audience, role, "1", expiresAt);
     }
 
-    private static String token(RSAKey signer, String issuer, String audience, String role, Instant expiresAt) {
+    private static String token(RSAKey signer, String issuer, String audience, String role, String businessId,
+                                Instant expiresAt) {
         try {
-            JWTClaimsSet claims = new JWTClaimsSet.Builder().subject("test").issuer(issuer).audience(audience)
+            JWTClaimsSet.Builder builder = new JWTClaimsSet.Builder().subject("test").issuer(issuer).audience(audience)
                     .claim("role", role).issueTime(Date.from(Instant.now().minusSeconds(5)))
-                    .expirationTime(Date.from(expiresAt)).build();
+                    .expirationTime(Date.from(expiresAt));
+            if (businessId != null) builder.claim("business_id", businessId);
+            JWTClaimsSet claims = builder.build();
             SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(signer.getKeyID()).build(), claims);
             jwt.sign(new RSASSASigner(signer));
             return jwt.serialize();
