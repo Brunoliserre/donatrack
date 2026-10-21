@@ -1,6 +1,8 @@
 package ar.edu.utn.frba.dds.donaciones;
 
+import ar.edu.utn.frba.dds.donaciones.config.ServiceTokenInterceptor;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Administrador;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CargaDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadosDonacion;
@@ -86,7 +88,8 @@ public class AdministradorServiceTest {
         CargaDonacionRepository cargaDonacionRepo = mock(CargaDonacionRepository.class);
         when(cargaDonacionRepo.guardar(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        NotificacionesClient notificacionesClient = new NotificacionesClient("http://localhost:8082");
+        NotificacionesClient notificacionesClient = new NotificacionesClient("http://localhost:8082",
+                new ServiceTokenInterceptor(mock(OAuth2AuthorizedClientManager.class)));
         ImportadorDonantesCSV importadorDonantesCSV = mock(ImportadorDonantesCSV.class);
 
         DonacionService donacionService = new DonacionService(donacionRepo, donanteRepo, cargaDonacionRepo, notificacionesClient);
