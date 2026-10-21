@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.dds.incentivos_service;
 
 import ar.edu.utn.frba.dds.incentivos_service.config.OpenApiConfig;
+import ar.edu.utn.frba.dds.incentivos_service.config.ResourceServerConfig;
 import ar.edu.utn.frba.dds.incentivos_service.config.ServiceTokenConfig;
 import ar.edu.utn.frba.dds.incentivos_service.controllers.IncentivosController;
 import ar.edu.utn.frba.dds.incentivos_service.services.IncentivosService;
@@ -25,7 +26,7 @@ class SwaggerIntegrationTest {
 
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration(excludeName = "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration")
-    @Import({OpenApiConfig.class, ServiceTokenConfig.class, IncentivosController.class})
+    @Import({OpenApiConfig.class, ResourceServerConfig.class, ServiceTokenConfig.class, IncentivosController.class})
     static class TestConfig {
     }
 
