@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.dds.logistica;
 
 import ar.edu.utn.frba.dds.logistica.config.OpenApiConfig;
+import ar.edu.utn.frba.dds.logistica.config.ResourceServerConfig;
 import ar.edu.utn.frba.dds.logistica.config.ServiceTokenConfig;
 import ar.edu.utn.frba.dds.logistica.controllers.GpsController;
 import ar.edu.utn.frba.dds.logistica.services.GpsService;
@@ -29,7 +30,7 @@ class SwaggerIntegrationTest {
             "org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration",
             "org.springframework.boot.autoconfigure.data.mongo.MongoRepositoriesAutoConfiguration"
     })
-    @Import({OpenApiConfig.class, ServiceTokenConfig.class, GpsController.class})
+    @Import({OpenApiConfig.class, ResourceServerConfig.class, ServiceTokenConfig.class, GpsController.class})
     static class TestConfig {
     }
 

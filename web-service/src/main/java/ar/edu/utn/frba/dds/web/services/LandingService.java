@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.ui.Model;
 
@@ -14,13 +15,24 @@ import org.springframework.ui.Model;
 public class LandingService {
     private final DonacionesClient donaciones;
     private final LogisticaClient logistica;
+    // Mientras no existan endpoints públicos acotados, los backends exigen token y la landing es anónima.
+    private final boolean datosEnVivo;
 
-    public LandingService(DonacionesClient donaciones, LogisticaClient logistica) {
+    public LandingService(DonacionesClient donaciones, LogisticaClient logistica,
+            @Value("${web.landing.datos-en-vivo:false}") boolean datosEnVivo) {
         this.donaciones = donaciones;
         this.logistica = logistica;
+        this.datosEnVivo = datosEnVivo;
     }
 
     public void populate(Model model) {
+        model.addAttribute("datosEnVivo", datosEnVivo);
+        if (!datosEnVivo) {
+            // Sin llamadas a las APIs: la plantilla muestra "Disponible próximamente" en vez de números inventados.
+            model.addAttribute("recientes", List.of());
+            model.addAttribute("fechasIncompletas", false);
+            return;
+        }
         List<Donacion> delivered = PageData.load(model, "entregadas",
                 () -> donaciones.donaciones(null, "ENTREGADA", null).stream()
                         .filter(d -> d.estado() != null && "ENTREGADA".equals(d.estado().tipo())).toList(), List.of());
