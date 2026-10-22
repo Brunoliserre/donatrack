@@ -68,16 +68,19 @@ public class MatchmakingService {
         }
 
         double score = ranking.getResultados().stream()
-                .filter(r -> r.getNecesidad() == necesidad)
+                .filter(r -> esLaMisma(r.getNecesidad(), necesidad))
                 .mapToDouble(r -> r.getScore())
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("La necesidad no figura en el ranking de esta donacion"));
 
         AsignacionDonacion asignacion = new AsignacionDonacion(donacion, necesidad, score, LocalDate.now());
         donacion.asignar(LocalDate.now());
-        necesidad.registrarAsignacionParcial(asignacion);
         donacion.marcarAsignacionRealizada(asignacion);
-        donacionRepository.guardar(donacion);
+        Donacion guardada = donacionRepository.guardar(donacion);
+        // La asignación cuelga de la donación y de la necesidad, las dos con cascade. Se persiste por la donación y la
+        // necesidad recibe la ya persistida: agregarle antes el objeto original lo insertaba por segunda vez, y con dos
+        // filas la relación uno a uno impedía volver a leer la donación.
+        necesidad.registrarAsignacionParcial(guardada.getAsignacion());
 
         rankingsPendientes.remove(donacionId);
 
@@ -86,7 +89,7 @@ public class MatchmakingService {
             notificacionesClient.notificarAsignacionADonante(donacion.getDonante());
         }
 
-        return donacion;
+        return guardada;
     }
 
     public void ejecutarParaTodas() {
@@ -96,6 +99,14 @@ public class MatchmakingService {
                     RankingNecesidades ranking = generarRanking(d);
                     rankingsPendientes.put(d.getId(), ranking);
                 });
+    }
+
+    /**
+     * El ranking se generó en otro pedido y la necesidad se volvió a cargar de la base: es otro objeto con el
+     * mismo id, así que no se puede comparar por identidad. Dos necesidades sin id (sin guardar) no son la misma.
+     */
+    private static boolean esLaMisma(Necesidad delRanking, Necesidad confirmada) {
+        return delRanking.getId() != null && delRanking.getId().equals(confirmada.getId());
     }
 
     private RankingNecesidades generarRanking(Donacion donacion) {
