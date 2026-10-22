@@ -80,8 +80,10 @@ api() {
     [ -n "$SERVICIO" ] || SERVICIO=$(bash scripts/token.sh servicio)
     token=$SERVICIO
   fi
-  [ -z "$cuerpo" ] || args=(-d "$cuerpo")
-  resp=$(curl -s -w '\n%{http_code}' -X "$metodo" -H "Authorization: Bearer $token" \
+  # El cuerpo va por stdin y no como argumento: en Windows curl.exe recodifica los argumentos y las tildes
+  # llegan como bytes inválidos (la API responde 400). Por stdin pasan intactos.
+  [ -z "$cuerpo" ] || args=(--data-binary @-)
+  resp=$(printf '%s' "$cuerpo" | curl -s -w '\n%{http_code}' -X "$metodo" -H "Authorization: Bearer $token" \
     -H 'Content-Type: application/json' ${args[@]+"${args[@]}"} "$DONACIONES$ruta") \
     || die "No se pudo conectar con $DONACIONES (¿está levantado el stack?)."
   codigo=${resp##*$'\n'}; resp=${resp%$'\n'*}

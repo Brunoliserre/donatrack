@@ -49,7 +49,8 @@ admin() {
   # 2) Formulario de login: de ahí sale el token CSRF.
   csrf=$(curl -s -c "$jar" -b "$jar" "$AUTH/auth/login?role=ADMIN" \
     | sed -n 's/.*name="_csrf" value="\([^"]*\)".*/\1/p' | head -1) || true
-  [ -n "$csrf" ] || { echo "No se pudo abrir el login del auth-service en $AUTH." >&2; exit 1; }
+  [ -n "$csrf" ] || { echo "No se pudo abrir el login del auth-service en $AUTH." \
+    "¿Está levantado el stack? El auth tarda cerca de 30 segundos en arrancar: esperá y reintentá." >&2; exit 1; }
   # 3) Login. Si sale bien redirige al pedido guardado.
   siguiente=$(curl -s -c "$jar" -b "$jar" -o /dev/null -w '%{redirect_url}' -X POST "$AUTH/auth/login" \
     --data-urlencode "_csrf=$csrf" --data-urlencode "email=$AUTH_ADMIN_EMAIL" \

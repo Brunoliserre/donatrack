@@ -56,7 +56,7 @@ ID_ADMIN=1                               # AUTH_ADMIN_BUSINESS_ID del .env
 ```bash
 # 1) Cargar la donación en el depósito (solo una persona administradora, y solo con su propio id)
 curl -s "${H[@]}" -X POST $API/administradores/$ID_ADMIN/carga-donacion/1 -d '{
-  "descripcion": "Donación de prueba",
+  "descripcion": "Donacion de prueba",
   "bienes": [{ "descripcion": "Sillas", "foto": "", "cantidad": 3, "unidadMedida": { "nombre": "UNIDAD" },
     "subcategoria": { "nombre": "Mobiliario de prueba", "categoria": { "nombre": "Muebles", "sabeEstado": true }, "esPerecedera": false },
     "usado": false }]
@@ -82,6 +82,15 @@ curl -s "${H[@]}" -X POST $API/donaciones/ID_DONACION/confirmar-entrega
 # Marcar vencida desde el depósito
 curl -s "${H[@]}" -X POST $API/administradores/$ID_ADMIN/marcar-vencida/ID_DONACION -d '{"justificacion":"Vencida"}'
 ```
+
+**En Windows (Git Bash) no pongas tildes ni eñes en los `curl` con `-d`:** `curl.exe` recodifica los argumentos y la
+API responde `400 Bad Request` (con el mismo texto sin tilde da 200). Para texto con acentos mandá el cuerpo por stdin:
+
+```bash
+printf '%s' '{"descripcion":"Donación de prueba", ...}' | curl -s "${H[@]}" -X POST $API/... --data-binary @-
+```
+
+`scripts/crear-donacion.sh` ya lo hace así, por eso acepta `--descripcion "Sillón para niños"` sin problemas.
 
 Qué rol puede cada cosa (ver `ResourceServerConfig` de donaciones): cargar, asignar y marcar vencida son de la
 persona administradora; **crear donantes y entidades por la API es solo del token de servicio**
