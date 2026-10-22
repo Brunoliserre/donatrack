@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 @Document(collection = "rutas")
 public class RutaReparto {
@@ -27,6 +28,26 @@ public class RutaReparto {
         this.identificadorChofer = identificadorChofer;
         this.fechaHoraInicio = LocalDateTime.now();
         this.estado = EstadoRuta.INICIADA;
+    }
+
+    /**
+     * Copia de esta ruta recortada a las entregas que cumplen el filtro: los destinos que quedan sin entregas se
+     * descartan y el original no se modifica (se usa para mostrarle a cada persona solo lo suyo).
+     */
+    public RutaReparto soloEntregas(Predicate<Entrega> visible) {
+        RutaReparto copia = new RutaReparto();
+        copia.id = id;
+        copia.fechaOperativa = fechaOperativa;
+        copia.camionId = camionId;
+        copia.identificadorChofer = identificadorChofer;
+        copia.estado = estado;
+        copia.fechaHoraInicio = fechaHoraInicio;
+        copia.seguimientoRuta = seguimientoRuta;
+        for (DestinoRuta destino : destinos) {
+            DestinoRuta recortado = destino.soloEntregas(visible);
+            if (!recortado.getEntregas().isEmpty()) copia.destinos.add(recortado);
+        }
+        return copia;
     }
 
     public List<Entrega> obtenerEntregas() {

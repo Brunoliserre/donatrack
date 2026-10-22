@@ -4,11 +4,20 @@ import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.entidades.EntidadBeneficiaria;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 public class DestinoRuta {
 
     private int orden;
     private List<Entrega> entregas = new ArrayList<>();
+
+    /** Copia de este destino con solo las entregas que cumplen el filtro; el original no se modifica. */
+    public DestinoRuta soloEntregas(Predicate<Entrega> visible) {
+        DestinoRuta copia = new DestinoRuta();
+        copia.orden = orden;
+        entregas.stream().filter(visible).forEach(copia.entregas::add);
+        return copia;
+    }
 
     public boolean aceptaEntrega(Entrega entrega) {
         return entrega != null;
