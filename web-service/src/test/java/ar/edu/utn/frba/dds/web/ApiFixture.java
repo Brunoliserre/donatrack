@@ -15,13 +15,16 @@ final class ApiFixture implements AutoCloseable {
         private final String query;
         private final String body;
         private final String authorization;
+        private final String contentType;
 
-        Request(String method, String path, String query, String body, String authorization) {
+        Request(String method, String path, String query, String body, String authorization,
+                String contentType) {
             this.method = method;
             this.path = path;
             this.query = query;
             this.body = body;
             this.authorization = authorization;
+            this.contentType = contentType;
         }
 
         String method() { return method; }
@@ -29,7 +32,10 @@ final class ApiFixture implements AutoCloseable {
         String query() { return query; }
         String body() { return body; }
         String authorization() { return authorization; }
+        String contentType() { return contentType; }
     }
+    static final String IMPORT_JOB_ID = "11111111-1111-1111-1111-111111111111";
+    static final String IMPORT_PENDING_JOB_ID = "22222222-2222-2222-2222-222222222222";
     final List<Request> requests = new CopyOnWriteArrayList<>();
     volatile boolean unavailable;
     volatile boolean empty;
@@ -46,8 +52,10 @@ final class ApiFixture implements AutoCloseable {
             String method = exchange.getRequestMethod();
             requests.add(new Request(method, path, exchange.getRequestURI().getQuery(),
                     new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8),
-                    exchange.getRequestHeaders().getFirst("Authorization")));
-            int status = unavailable || path.contains("/999/") ? 503 : 200;
+                    exchange.getRequestHeaders().getFirst("Authorization"),
+                    exchange.getRequestHeaders().getFirst("Content-Type")));
+            int status = unavailable || path.contains("/999/") ? 503
+                    : isImportStart(method, path) ? 202 : 200;
             String body = status == 503 ? "{\"internalSecret\":\"must-not-be-rendered\"}"
                     : empty ? (path.equals("/public/landing") ? "{}" : "[]") : response(method, path);
             if (status == 200 && !empty && path.equals("/donaciones")
@@ -68,7 +76,19 @@ final class ApiFixture implements AutoCloseable {
     String url() { return "http://127.0.0.1:" + server.getAddress().getPort(); }
     @Override public void close() { server.stop(0); }
 
+    private static boolean isImportStart(String method, String path) {
+        return method.equals("POST") && path.matches("/administradores/\\d+/importar-donantes");
+    }
+
+    private static boolean isImportStatus(String method, String path) {
+        return method.equals("GET") && path.matches("/administradores/\\d+/importar-donantes/[0-9a-fA-F-]+");
+    }
+
     private String response(String method, String path) {
+        if (isImportStart(method, path)) return importStart();
+        if (isImportStatus(method, path)) {
+            return path.endsWith(IMPORT_PENDING_JOB_ID) ? importPending() : importCompleted();
+        }
         if (!method.equals("GET")) return "{}";
         return switch (path) {
             case "/donaciones" -> "[" + DONACION + "]";
@@ -102,6 +122,28 @@ final class ApiFixture implements AutoCloseable {
                     """;
             default -> "[]";
         };
+    }
+
+    private static String importStart() {
+        return """
+                {"id":"%s","estado":"EN_COLA","nombreArchivo":"donantes.csv","totalFilas":2,
+                 "filasLeidas":0,"resultado":null,"error":null}
+                """.formatted(IMPORT_JOB_ID);
+    }
+
+    private static String importPending() {
+        return """
+                {"id":"%s","estado":"EN_COLA","nombreArchivo":"donantes.csv","totalFilas":2,
+                 "filasLeidas":0,"resultado":null,"error":null}
+                """.formatted(IMPORT_PENDING_JOB_ID);
+    }
+
+    private static String importCompleted() {
+        return """
+                {"id":"%s","estado":"COMPLETADA","nombreArchivo":"donantes.csv","totalFilas":2,
+                 "filasLeidas":2,"resultado":{"procesados":2,"creados":1,"actualizados":1,
+                 "omitidos":0,"errores":[]},"error":null}
+                """.formatted(IMPORT_JOB_ID);
     }
 
     private static String landing() {

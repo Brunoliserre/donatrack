@@ -1,15 +1,18 @@
 package ar.edu.utn.frba.dds.donaciones.services;
 
+import ar.edu.utn.frba.dds.donaciones.dto.ImportacionDonantesResponse;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Administrador;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CargaDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
-import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.Necesidad;
 import ar.edu.utn.frba.dds.donaciones.repositories.AdministradorRepository;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonanteRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.io.InputStream;
 import java.util.List;
+import java.util.function.IntConsumer;
 
 @Service
 public class AdministradorService {
@@ -61,8 +64,12 @@ public class AdministradorService {
         return donacionService.procesarCarga(donanteId, carga);
     }
 
-    public List<Donante> importarDonantes(String rutaArchivo) {
-        return importadorDonantesCSV.importar(rutaArchivo);
+    @Transactional
+    public ImportacionDonantesResponse importarDonantes(InputStream entrada, String nombreArchivo,
+                                                        IntConsumer progreso) {
+        var resumen = importadorDonantesCSV.importar(entrada, nombreArchivo, progreso);
+        return new ImportacionDonantesResponse(resumen.procesados(), resumen.creados(),
+                resumen.actualizados(), resumen.omitidos(), resumen.errores());
     }
 
     public Donacion marcarDonacionVencida(Long donacionId, String justificacion) {

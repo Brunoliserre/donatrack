@@ -72,6 +72,8 @@ public class ResourceServerConfig {
                         .requestMatchers(HttpMethod.POST, "/administradores/{adminId}/registrar-donante",
                                 "/administradores/{adminId}/carga-donacion/*", "/administradores/{adminId}/importar-donantes",
                                 "/administradores/{adminId}/marcar-vencida/*").access(Propiedad.adminPropio("adminId"))
+                        .requestMatchers(HttpMethod.GET, "/administradores/{adminId}/importar-donantes/*")
+                                .access(Propiedad.adminPropio("adminId"))
                         // Donantes: el alta la hace el auth-service al registrarse; el padrón es de administración.
                         .requestMatchers(HttpMethod.GET, "/donantes", "/donantes/*").hasAnyRole(ADMIN, SERVICE)
                         .requestMatchers(HttpMethod.POST, "/donantes").hasRole(SERVICE)

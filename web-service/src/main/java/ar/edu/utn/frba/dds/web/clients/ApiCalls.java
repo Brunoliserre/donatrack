@@ -12,7 +12,8 @@ final class ApiCalls {
             return call.get();
         } catch (RestClientResponseException exception) {
             throw new ApiException(service + " rechazó la solicitud (HTTP "
-                    + exception.getStatusCode().value() + "). No se confirmó la operación.", exception);
+                    + exception.getStatusCode().value() + "). No se confirmó la operación.",
+                    exception.getStatusCode().value(), exception);
         } catch (RestClientException exception) {
             //
             throw new ApiException("No se pudo completar la comunicación. Si estabas guardando, consultá el listado antes de reintentar.", exception);

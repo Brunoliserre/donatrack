@@ -5,20 +5,73 @@
 <body>
   <section th:fragment="content">
     <h1>Importar donantes (CSV)</h1>
-    <div class="panel panel-pad">
+
+    <div class="panel panel-pad" th:if="${job == null}">
       <h3>Subir archivo</h3>
-      <p>Formato previsto: TipoPersona, TipoDoc, Documento, Nombre/RazónSocial, Email, Teléfono.</p>
-      <label class="upload-box" for="csvfile" id="csvDrop" style="display:block;cursor:pointer">
-        <div class="icon">📄</div>
-        <div>Arrastrá tu archivo CSV acá o hacé clic para seleccionar</div>
-        <div class="small" id="csvSelection">Seleccioná un archivo .csv</div>
-      </label>
-      <input id="csvfile" type="file" accept=".csv,text/csv" class="file-accessible">
-      <button type="button" class="btn btn-primary btn-block" style="margin-top:22px"
-        data-unavailable="Importación pendiente: la API necesita admitir archivos por HTTP. El archivo seleccionado no fue enviado.">Importar
-        archivo</button>
-      <p class="pending-note">Importación pendiente. La API actual recibe una ruta local de su servidor; seleccionar el
-        archivo no lo sube ni crea usuarios.</p>
+      <p>Formato esperado: TipoPersona, TipoDoc, Documento, Nombre/Razón Social, Email, Teléfono.</p>
+      <form id="csvImportForm" th:action="@{/admin/importar-csv}" method="post" enctype="multipart/form-data">
+        <label class="upload-box" for="csvfile" id="csvDrop" style="display:block;cursor:pointer">
+          <div class="icon">📄</div>
+          <div>Arrastrá tu archivo CSV acá o hacé clic para seleccionar</div>
+          <div class="small" id="csvSelection">Seleccioná un archivo .csv</div>
+        </label>
+        <input id="csvfile" name="archivo" type="file" accept=".csv,text/csv" class="file-accessible" required>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top:22px" id="csvSubmit">Importar archivo</button>
+        <p class="pending-note">La importación se procesa en segundo plano. Podés seguir el avance en esta pantalla.</p>
+      </form>
+    </div>
+
+    <div class="panel panel-pad" id="csvStatus" th:if="${job != null}" aria-live="polite"
+      th:attr="data-job-id=${job.id()},data-status-url=@{/admin/importar-csv/{jobId}(jobId=${job.id()})},data-estado=${job.estado()},data-total=${job.totalFilas()},data-leidas=${job.filasLeidas()}">
+      <h3 id="csvStatusTitle"
+        th:text="${job.estado() == 'COMPLETADA' ? 'Importación completada' : (job.estado() == 'FALLIDA' ? 'No se pudo completar la importación' : 'Importación en curso')}">
+        Importación en curso</h3>
+      <p id="csvStatusText" class="pending-note"
+        th:text="${job.estado() == 'EN_COLA' ? 'La importación está en cola.'
+          : (job.estado() == 'EN_PROCESO' ? 'Procesando ' + job.filasLeidas() + ' de ' + job.totalFilas() + ' filas...'
+          : (job.estado() == 'COMPLETADA' ? 'Se procesaron ' + (job.resultado() != null ? job.resultado().procesados() : job.filasLeidas()) + ' filas.'
+          : (job.error() != null ? job.error() : 'No se pudo completar la importación.')))}">
+        Consultando el estado de la importación...</p>
+
+      <div class="progress-track" id="csvProgressTrack" role="progressbar" aria-label="Progreso de importación"
+        aria-valuemin="0" aria-valuemax="100"
+        th:attr="aria-valuenow=${job.totalFilas() > 0 ? (job.filasLeidas() * 100 / job.totalFilas()) : (job.estado() == 'COMPLETADA' ? 100 : 0)}">
+        <div class="progress-fill" id="csvProgress"
+          th:style="|width:${job.totalFilas() > 0 ? (job.filasLeidas() * 100 / job.totalFilas()) : (job.estado() == 'COMPLETADA' ? 100 : 0)}%|">
+        </div>
+      </div>
+
+      <div class="info-strip" id="csvResult" th:hidden="${job.resultado() == null}">
+        <div>
+          <div class="k">Procesadas</div>
+          <div class="v" id="csvProcesados" th:text="${job.resultado()?.procesados()}">0</div>
+        </div>
+        <div>
+          <div class="k">Creadas</div>
+          <div class="v" id="csvCreados" th:text="${job.resultado()?.creados()}">0</div>
+        </div>
+        <div>
+          <div class="k">Actualizadas</div>
+          <div class="v" id="csvActualizados" th:text="${job.resultado()?.actualizados()}">0</div>
+        </div>
+        <div>
+          <div class="k">Omitidas</div>
+          <div class="v" id="csvOmitidos" th:text="${job.resultado()?.omitidos()}">0</div>
+        </div>
+      </div>
+
+      <div id="csvErrors"
+        th:hidden="${job.resultado() == null || job.resultado().errores().isEmpty()}">
+        <p class="pending-note">Filas omitidas (se muestran hasta 20):</p>
+        <ul id="csvErrorList">
+          <th:block th:if="${job.resultado() != null}">
+            <li th:each="error : ${job.resultado().errores()}" th:text="${error}"></li>
+          </th:block>
+        </ul>
+      </div>
+
+      <p class="message error" th:if="${job.error() != null}" th:text="${job.error()}" role="alert"></p>
+      <a class="btn btn-outline" th:href="@{/admin/importar-csv}">Importar otro archivo</a>
     </div>
   </section>
 </body>

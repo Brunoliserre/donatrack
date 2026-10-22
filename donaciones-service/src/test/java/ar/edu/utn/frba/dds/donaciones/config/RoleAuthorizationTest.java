@@ -74,6 +74,7 @@ class RoleAuthorizationTest {
             new Rule("POST", "/administradores/1/registrar-donante", "ADMIN"),
             new Rule("POST", "/administradores/1/carga-donacion/2", "ADMIN"),
             new Rule("POST", "/administradores/1/importar-donantes", "ADMIN"),
+            new Rule("GET", "/administradores/1/importar-donantes/1", "ADMIN"),
             new Rule("POST", "/administradores/1/marcar-vencida/2", "ADMIN"),
             // donantes
             new Rule("GET", "/donantes", "ADMIN", "SERVICE"),
@@ -139,6 +140,14 @@ class RoleAuthorizationTest {
             assertNotEquals(403, status("POST", "/administradores/1/" + accion, tokens.token("ADMIN", "1")), "como si mismo " + accion);
             assertEquals(403, status("POST", "/administradores/2/" + accion, tokens.token("ADMIN", "1")), "como otro admin " + accion);
         }
+    }
+
+    @Test
+    void adminOnlyReadsItsOwnImportJobs() throws Exception {
+        assertNotEquals(403, status("GET", "/administradores/1/importar-donantes/1",
+                tokens.token("ADMIN", "1")));
+        assertEquals(403, status("GET", "/administradores/2/importar-donantes/1",
+                tokens.token("ADMIN", "1")));
     }
 
     @Test

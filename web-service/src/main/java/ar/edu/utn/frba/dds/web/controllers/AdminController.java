@@ -2,18 +2,25 @@ package ar.edu.utn.frba.dds.web.controllers;
 
 import ar.edu.utn.frba.dds.web.clients.ApiException;
 import ar.edu.utn.frba.dds.web.clients.DonacionesClient;
+import ar.edu.utn.frba.dds.web.dto.DonacionesDtos.ImportJob;
 import ar.edu.utn.frba.dds.web.forms.CargaForm;
 import ar.edu.utn.frba.dds.web.forms.DonanteForm;
 import ar.edu.utn.frba.dds.web.security.CurrentIdentity;
 import ar.edu.utn.frba.dds.web.services.PageData;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.util.StringUtils;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -146,5 +153,57 @@ public class AdminController {
     public String ranking() { return "admin/ranking"; }
 
     @GetMapping("/importar-csv")
-    public String csv() { return "admin/importar-csv"; }
+    public String csv(@RequestParam(required = false) String jobId, Model model) {
+        if (jobId != null && !jobId.isBlank()) {
+            try {
+                model.addAttribute("job", client.estadoImportacion(identity.require().businessId(),
+                        UUID.fromString(jobId)));
+            } catch (IllegalArgumentException exception) {
+                model.addAttribute("error", "La importación solicitada no es válida.");
+            } catch (ApiException exception) {
+                model.addAttribute("error", exception.getMessage());
+            }
+        }
+        return "admin/importar-csv";
+    }
+
+    @PostMapping("/importar-csv")
+    public String importarCsv(@RequestParam(value = "archivo", required = false) MultipartFile archivo,
+            RedirectAttributes flash) throws IOException {
+        if (archivo == null || archivo.isEmpty()) {
+            flash.addFlashAttribute("error", "Seleccioná un archivo CSV.");
+            return "redirect:/admin/importar-csv";
+        }
+        String original = archivo.getOriginalFilename();
+        String nombre = StringUtils.hasText(original) ? StringUtils.cleanPath(original) : "donantes.csv";
+        if (!nombre.toLowerCase(Locale.ROOT).endsWith(".csv")) {
+            flash.addFlashAttribute("error", "El archivo debe tener extensión .csv.");
+            return "redirect:/admin/importar-csv";
+        }
+        ImportJob job = client.iniciarImportacion(identity.require().businessId(), archivo.getBytes(), nombre);
+        if (job == null || job.id() == null) {
+            flash.addFlashAttribute("error", "No se pudo iniciar la importación.");
+            return "redirect:/admin/importar-csv";
+        }
+        return "redirect:/admin/importar-csv?jobId=" + job.id();
+    }
+
+    @GetMapping("/importar-csv/{jobId}")
+    @ResponseBody
+    public ResponseEntity<ImportJob> estadoCsv(@PathVariable String jobId) {
+        UUID id;
+        try {
+            id = UUID.fromString(jobId);
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().build();
+        }
+        try {
+            ImportJob job = client.estadoImportacion(identity.require().businessId(), id);
+            return job == null ? ResponseEntity.status(HttpStatus.BAD_GATEWAY).build()
+                    : ResponseEntity.ok(job);
+        } catch (ApiException exception) {
+            return ResponseEntity.status(exception.status() == 404
+                    ? HttpStatus.NOT_FOUND : HttpStatus.BAD_GATEWAY).build();
+        }
+    }
 }

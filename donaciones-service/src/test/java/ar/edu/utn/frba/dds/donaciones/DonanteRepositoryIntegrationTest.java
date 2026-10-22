@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -61,5 +62,30 @@ class DonanteRepositoryIntegrationTest {
 
         Optional<Donante> inexistente = donanteRepository.buscarPorEmail("no-existe@mail.com");
         assertTrue(inexistente.isEmpty());
+    }
+
+    @Test
+    @DisplayName("buscarDonantesPorEmails recupera varios donantes en una sola consulta")
+    void buscaDonantesPorEmailsEnLote() {
+        Donante ana = Donante.humano("Ana Lote", 11111111L, TipoDocumento.DNI,
+                LocalDate.of(1990, 1, 1), "", "");
+        ana.agregarMedioContactoPredeterminado(new MedioContacto(TipoContacto.EMAIL, "ana.lote@mail.com"));
+        donanteRepository.guardar(ana);
+
+        Donante beto = Donante.humano("Beto Lote", 22222222L, TipoDocumento.DNI,
+                LocalDate.of(1991, 2, 2), "", "");
+        beto.agregarMedioContactoPredeterminado(new MedioContacto(TipoContacto.EMAIL, "beto.lote@mail.com"));
+        donanteRepository.guardar(beto);
+
+        var encontrados = donanteRepository.buscarDonantesPorEmails(
+                List.of("ana.lote@mail.com", "beto.lote@mail.com", "nadie@mail.com"), TipoContacto.EMAIL);
+
+        assertEquals(2, encontrados.size());
+        assertTrue(encontrados.stream().anyMatch(par ->
+                par.getEmail().equals("ana.lote@mail.com")
+                        && par.getDonante().getNombreRazonSocial().equals("Ana Lote")));
+        assertTrue(encontrados.stream().anyMatch(par ->
+                par.getEmail().equals("beto.lote@mail.com")
+                        && par.getDonante().getNombreRazonSocial().equals("Beto Lote")));
     }
 }

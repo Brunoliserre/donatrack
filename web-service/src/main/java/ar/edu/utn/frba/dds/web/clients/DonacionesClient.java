@@ -5,8 +5,16 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
 @Component
@@ -88,6 +96,34 @@ public class DonacionesClient {
     public void eliminarNecesidad(long id) {
         ApiCalls.execute("Donaciones", () -> http.delete().uri("/necesidades/{id}", id)
                 .retrieve().toBodilessEntity());
+    }
+
+    public ImportJob iniciarImportacion(long adminId, byte[] contenido, String nombreArchivo) {
+        ByteArrayResource archivo = new ByteArrayResource(contenido) {
+            @Override
+            public String getFilename() {
+                return nombreArchivo;
+            }
+        };
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("text/csv"));
+        headers.setContentDisposition(ContentDisposition.formData()
+                .name("archivo")
+                .filename(nombreArchivo)
+                .build());
+        MultiValueMap<String, HttpEntity<?>> partes = new LinkedMultiValueMap<>();
+        partes.add("archivo", new HttpEntity<>(archivo, headers));
+        return ApiCalls.execute("Donaciones", () -> http.post()
+                .uri("/administradores/{id}/importar-donantes", adminId)
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(partes)
+                .retrieve().body(ImportJob.class));
+    }
+
+    public ImportJob estadoImportacion(long adminId, UUID jobId) {
+        return ApiCalls.execute("Donaciones", () -> http.get()
+                .uri("/administradores/{id}/importar-donantes/{jobId}", adminId, jobId)
+                .retrieve().body(ImportJob.class));
     }
 
     private void post(String path, Object body, Object... variables) {

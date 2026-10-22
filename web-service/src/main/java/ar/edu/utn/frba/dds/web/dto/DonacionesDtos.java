@@ -1,9 +1,11 @@
 package ar.edu.utn.frba.dds.web.dto;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 /** Proyecciones del contrato REST; no son entidades persistentes. */
 public final class DonacionesDtos {
@@ -50,5 +52,21 @@ public final class DonacionesDtos {
     public static final class Landing { private final Long donacionesEntregadas; private final Long bienesDistribuidos; private final Long donantesRegistrados; private final Boolean fechasIncompletas; private final List<EntregaReciente> recientes;
         @java.beans.ConstructorProperties({"donacionesEntregadas", "bienesDistribuidos", "donantesRegistrados", "fechasIncompletas", "recientes"}) @JsonCreator public Landing(Long donacionesEntregadas, Long bienesDistribuidos, Long donantesRegistrados, Boolean fechasIncompletas, List<EntregaReciente> recientes) { this.donacionesEntregadas = donacionesEntregadas; this.bienesDistribuidos = bienesDistribuidos; this.donantesRegistrados = donantesRegistrados; this.fechasIncompletas = fechasIncompletas; this.recientes = recientes == null ? List.of() : List.copyOf(recientes); }
         public Long donacionesEntregadas() { return donacionesEntregadas; } public Long bienesDistribuidos() { return bienesDistribuidos; } public Long donantesRegistrados() { return donantesRegistrados; } public Boolean fechasIncompletas() { return fechasIncompletas; } public List<EntregaReciente> recientes() { return recientes; }
+    }
+    @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY,
+            getterVisibility = JsonAutoDetect.Visibility.NONE,
+            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static final class ImportacionDonantes { private final int procesados; private final int creados; private final int actualizados; private final int omitidos; private final List<String> errores;
+        @java.beans.ConstructorProperties({"procesados", "creados", "actualizados", "omitidos", "errores"}) @JsonCreator public ImportacionDonantes(int procesados, int creados, int actualizados, int omitidos, List<String> errores) { this.procesados = procesados; this.creados = creados; this.actualizados = actualizados; this.omitidos = omitidos; this.errores = errores == null ? List.of() : List.copyOf(errores); }
+        public int procesados() { return procesados; } public int creados() { return creados; } public int actualizados() { return actualizados; } public int omitidos() { return omitidos; } public List<String> errores() { return errores; }
+    }
+    @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY,
+            getterVisibility = JsonAutoDetect.Visibility.NONE,
+            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static final class ImportJob { private final UUID id; private final String estado; private final String nombreArchivo; private final int totalFilas; private final int filasLeidas; private final ImportacionDonantes resultado; private final String error;
+        @java.beans.ConstructorProperties({"id", "estado", "nombreArchivo", "totalFilas", "filasLeidas", "resultado", "error"}) @JsonCreator public ImportJob(UUID id, String estado, String nombreArchivo, int totalFilas, int filasLeidas, ImportacionDonantes resultado, String error) { this.id = id; this.estado = estado; this.nombreArchivo = nombreArchivo; this.totalFilas = totalFilas; this.filasLeidas = filasLeidas; this.resultado = resultado; this.error = error; }
+        public UUID id() { return id; } public String estado() { return estado; } public String nombreArchivo() { return nombreArchivo; } public int totalFilas() { return totalFilas; } public int filasLeidas() { return filasLeidas; } public ImportacionDonantes resultado() { return resultado; } public String error() { return error; }
     }
 }

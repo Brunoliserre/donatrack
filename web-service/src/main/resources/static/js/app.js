@@ -108,13 +108,126 @@ document.addEventListener('change', event => {
 const csv = document.getElementById('csvfile');
 const drop = document.getElementById('csvDrop');
 if (csv && drop) {
+  const selection = document.getElementById('csvSelection');
   const describe = file => {
-    document.getElementById('csvSelection').textContent = !file ? 'Seleccioná un archivo .csv'
-      : /\.csv$/i.test(file.name) ? file.name + ' · Seleccionado localmente, no enviado' : 'El archivo debe tener extensión .csv';
+    selection.textContent = !file ? 'Seleccioná un archivo .csv'
+      : /\.csv$/i.test(file.name) ? file.name + ' · Listo para importar' : 'El archivo debe tener extensión .csv';
+  };
+  const select = file => {
+    if (!file) return;
+    if (!/\.csv$/i.test(file.name)) { describe(file); return; }
+    try {
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      csv.files = transfer.files;
+    } catch (error) {
+      // Si el navegador no permite asignar archivos, se conserva la selección nativa.
+    }
+    describe(file);
   };
   csv.addEventListener('change', () => describe(csv.files[0]));
-  drop.addEventListener('dragover', event => event.preventDefault());
-  drop.addEventListener('drop', event => { event.preventDefault(); describe(event.dataTransfer.files[0]); });
+  drop.addEventListener('dragover', event => { event.preventDefault(); drop.classList.add('dragging'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('dragging'));
+  drop.addEventListener('drop', event => {
+    event.preventDefault();
+    drop.classList.remove('dragging');
+    select(event.dataTransfer.files[0]);
+  });
+  const form = document.getElementById('csvImportForm');
+  form?.addEventListener('submit', event => {
+    const file = csv.files[0];
+    if (!file || !/\.csv$/i.test(file.name)) {
+      event.preventDefault();
+      selection.textContent = 'Seleccioná un archivo .csv';
+      return;
+    }
+    const submit = document.getElementById('csvSubmit');
+    if (submit) { submit.disabled = true; submit.textContent = 'Subiendo...'; }
+  });
+}
+
+const csvStatus = document.getElementById('csvStatus');
+if (csvStatus && csvStatus.dataset.jobId) {
+  const jobId = csvStatus.dataset.jobId;
+  const statusUrl = csvStatus.dataset.statusUrl || '/admin/importar-csv/' + encodeURIComponent(jobId);
+  const progress = document.getElementById('csvProgress');
+  const track = document.getElementById('csvProgressTrack');
+  const title = document.getElementById('csvStatusTitle');
+  const text = document.getElementById('csvStatusText');
+  const result = document.getElementById('csvResult');
+  const errors = document.getElementById('csvErrors');
+  const errorList = document.getElementById('csvErrorList');
+  let timer = null;
+
+  const setNumber = (id, value) => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = String(value ?? 0);
+  };
+
+  const render = job => {
+    const total = Number(job.totalFilas) || 0;
+    const leidas = Number(job.filasLeidas) || 0;
+    const percent = total > 0 ? Math.min(100, Math.round(leidas * 100 / total))
+      : job.estado === 'COMPLETADA' ? 100 : 0;
+    if (progress) progress.style.width = percent + '%';
+    if (track) track.setAttribute('aria-valuenow', String(percent));
+
+    if (job.estado === 'COMPLETADA') {
+      title.textContent = 'Importación completada';
+      text.textContent = 'Se procesaron ' + (job.resultado ? job.resultado.procesados : leidas) + ' filas.';
+    } else if (job.estado === 'FALLIDA') {
+      title.textContent = 'No se pudo completar la importación';
+      text.textContent = job.error || 'No se pudo completar la importación.';
+    } else if (job.estado === 'EN_PROCESO') {
+      title.textContent = 'Importación en curso';
+      text.textContent = 'Procesando ' + leidas + ' de ' + total + ' filas...';
+    } else {
+      title.textContent = 'Importación en curso';
+      text.textContent = 'La importación está en cola.';
+    }
+
+    if (job.resultado) {
+      if (result) result.hidden = false;
+      setNumber('csvProcesados', job.resultado.procesados);
+      setNumber('csvCreados', job.resultado.creados);
+      setNumber('csvActualizados', job.resultado.actualizados);
+      setNumber('csvOmitidos', job.resultado.omitidos);
+      if (errorList) {
+        errorList.replaceChildren(...(job.resultado.errores || []).map(error => {
+          const item = document.createElement('li');
+          item.textContent = error;
+          return item;
+        }));
+      }
+      if (errors) errors.hidden = !(job.resultado.errores || []).length;
+    } else {
+      if (result) result.hidden = true;
+      if (errors) errors.hidden = true;
+    }
+  };
+
+  const schedule = delay => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(poll, delay);
+  };
+
+  const poll = async () => {
+    try {
+      const response = await fetch(statusUrl, {
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin'
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const job = await response.json();
+      render(job);
+      if (job.estado === 'EN_COLA' || job.estado === 'EN_PROCESO') schedule(2000);
+    } catch (error) {
+      if (text) text.textContent = 'No se pudo consultar el estado. Reintentando...';
+      schedule(5000);
+    }
+  };
+
+  poll();
 }
 
 document.querySelectorAll('[data-need-type]').forEach(button => button.addEventListener('click', () => {

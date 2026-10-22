@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -48,6 +49,7 @@ public class PageAdvice {
         if (request.getMethod().equals("POST")) {
             String path = request.getRequestURI().substring(request.getContextPath().length());
             String target = path.startsWith("/admin/asignar-beneficiaria") ? "/admin/asignar-beneficiaria"
+                    : path.startsWith("/admin/importar-csv") ? "/admin/importar-csv"
                     : path.startsWith("/admin/camiones") ? "/admin/camiones"
                     : path.startsWith("/entidad/necesidades") ? "/entidad/necesidades"
                     : path.startsWith("/entidad/") ? "/entidad/seguimiento" : "/admin/estado-donaciones";
@@ -57,6 +59,12 @@ public class PageAdvice {
         response.setStatus(HttpStatus.BAD_GATEWAY.value());
         model.addAttribute("mensaje", exception.getMessage());
         return "error/integracion";
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public String uploadTooLarge(RedirectAttributes flash) {
+        flash.addFlashAttribute("error", "El archivo supera el límite de 10 MB.");
+        return "redirect:/admin/importar-csv";
     }
 
     @ExceptionHandler(AccessDeniedException.class)

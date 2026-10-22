@@ -14,8 +14,10 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import java.nio.charset.StandardCharsets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -72,7 +74,7 @@ class MvcIntegrationTest {
             "ADMIN,/admin/asignar-beneficiaria?donacionId=10,Sillas para aula",
             "ADMIN,/admin/camiones,AA123BB",
             "ADMIN,/admin/ranking,Consulta pendiente",
-            "ADMIN,/admin/importar-csv,Importación pendiente",
+            "ADMIN,/admin/importar-csv,Subir archivo",
             "ENTIDAD,/entidad/necesidades,Sillas para aula",
             "ENTIDAD,/entidad/donaciones,ENT-001",
             "ENTIDAD,/entidad/seguimiento,ENT-001"
@@ -231,6 +233,91 @@ class MvcIntegrationTest {
                 .andExpect(redirectedUrl("/entidad/seguimiento"));
         assertThat(API.requests).anyMatch(r -> r.method().equals("POST")
                 && r.path().equals("/rutas/ruta1/entregas/ent1/confirmar-recepcion"));
+    }
+
+    @Test
+    void csvUploadStartsBackgroundImportAndRedirectsToStatus() throws Exception {
+        mvc.perform(multipart("/admin/importar-csv")
+                .file(csvFile("donantes.csv", "TipoPersona,TipoDoc,Documento,Nombre,Email,Telefono\n"
+                        + "HUMANA,DNI,12345678,Ana Perez,ana@mail.com,\n"))
+                .with(as("ADMIN")).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/importar-csv?jobId=" + ApiFixture.IMPORT_JOB_ID));
+
+        assertThat(API.requests).anySatisfy(request -> {
+            assertThat(request.method()).isEqualTo("POST");
+            assertThat(request.path()).isEqualTo("/administradores/1/importar-donantes");
+            assertThat(request.contentType()).startsWith("multipart/form-data");
+            assertThat(request.body()).contains("filename=\"donantes.csv\"", "HUMANA,DNI,12345678");
+        });
+    }
+
+    @Test
+    void csvUploadRejectsNonCsvWithoutCallingTheApi() throws Exception {
+        mvc.perform(multipart("/admin/importar-csv")
+                .file(csvFile("donantes.txt", "contenido"))
+                .with(as("ADMIN")).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/importar-csv"));
+
+        assertThat(API.requests).noneMatch(request -> request.method().equals("POST"));
+    }
+
+    @Test
+    void csvUploadRejectsMissingFileWithoutCallingTheApi() throws Exception {
+        mvc.perform(multipart("/admin/importar-csv").with(as("ADMIN")).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/importar-csv"));
+
+        assertThat(API.requests).noneMatch(request -> request.method().equals("POST"));
+    }
+
+    @Test
+    void csvUploadShowsApiFailureWithoutConfirmingTheImport() throws Exception {
+        API.unavailable = true;
+        try {
+            mvc.perform(multipart("/admin/importar-csv")
+                    .file(csvFile("donantes.csv", "HUMANA,DNI,12345678,Ana Perez,ana@mail.com,\n"))
+                    .with(as("ADMIN")).with(csrf()))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/admin/importar-csv"))
+                    .andExpect(flash().attribute("error", containsString("HTTP 503")));
+        } finally {
+            API.unavailable = false;
+        }
+    }
+
+    @Test
+    void csvStatusPageRendersCompletedJob() throws Exception {
+        mvc.perform(get("/admin/importar-csv")
+                .param("jobId", ApiFixture.IMPORT_JOB_ID).with(as("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Importación completada")))
+                .andExpect(content().string(containsString("Se procesaron 2 filas.")))
+                .andExpect(content().string(containsString("Importar otro archivo")));
+    }
+
+    @Test
+    void csvStatusPageRendersPendingJobWithoutResult() throws Exception {
+        mvc.perform(get("/admin/importar-csv")
+                .param("jobId", ApiFixture.IMPORT_PENDING_JOB_ID).with(as("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Importación en curso")))
+                .andExpect(content().string(containsString("La importación está en cola.")));
+    }
+
+    @Test
+    void csvPollingEndpointReturnsJobJson() throws Exception {
+        mvc.perform(get("/admin/importar-csv/" + ApiFixture.IMPORT_JOB_ID).with(as("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("COMPLETADA"))
+                .andExpect(jsonPath("$.resultado.procesados").value(2))
+                .andExpect(jsonPath("$.resultado.creados").value(1));
+    }
+
+    private static MockMultipartFile csvFile(String name, String content) {
+        return new MockMultipartFile("archivo", name, "text/csv",
+                content.getBytes(StandardCharsets.UTF_8));
     }
 
     @Test
