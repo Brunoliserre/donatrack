@@ -26,6 +26,10 @@ public class DonanteService {
         return donanteRepository.listarTodos();
     }
 
+    public long contar() {
+        return donanteRepository.count();
+    }
+
     public Donante buscarPorId(Long id) {
         return donanteRepository.buscarPorId(id)
                 .orElseThrow(() -> new IllegalArgumentException("Donante no encontrado: " + id));

@@ -16,6 +16,11 @@ public class LogisticaClient {
         http = factory.create(url);
     }
 
+    public Landing landingPublico() {
+        return ApiCalls.execute("Logística", () -> http.get().uri("/public/landing")
+                .retrieve().body(Landing.class));
+    }
+
     public List<Camion> camiones() {
         return ApiCalls.execute("Logística", () -> {
             var result = http.get().uri("/camiones").retrieve().body(Camion[].class);

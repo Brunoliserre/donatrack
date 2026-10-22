@@ -59,6 +59,8 @@ public class ResourceServerConfig {
                         // controller se vería como 403 para cualquier rol que no sea ADMIN.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        // Agregados públicos de la landing: sin token y sin datos personales.
+                        .requestMatchers(HttpMethod.GET, "/public/landing").permitAll()
                         // Transitorio: no pueden exigir un JWT de persona (los llama el planificador externo y los camiones).
                         // Siguen abiertos como hasta ahora; se resuelven en la etapa de autorización.
                         .requestMatchers("/webhook", "/gps/reportes").permitAll()

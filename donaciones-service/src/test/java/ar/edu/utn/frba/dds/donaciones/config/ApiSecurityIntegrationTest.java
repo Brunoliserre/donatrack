@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.dds.donaciones.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import ar.edu.utn.frba.dds.donaciones.controllers.DonanteController;
 import ar.edu.utn.frba.dds.donaciones.services.DonacionService;
@@ -85,6 +86,13 @@ class ApiSecurityIntegrationTest {
     @Test
     void swaggerDocumentationStaysPublic() throws Exception {
         assertEquals(200, status("GET", "/v3/api-docs", null));
+    }
+
+    @Test
+    void publicLandingStaysOpenWithoutToken() throws Exception {
+        // La landing anónima no exige token: si security la cortara, devolvería 401 o 403.
+        assertNotEquals(401, status("GET", "/public/landing", null));
+        assertNotEquals(403, status("GET", "/public/landing", null));
     }
 
     private int status(String method, String path, String bearer) throws Exception {

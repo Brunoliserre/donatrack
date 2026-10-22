@@ -91,6 +91,12 @@ class ApiSecurityIntegrationTest {
         assertEquals(200, status("GET", "/v3/api-docs", null));
     }
 
+    @Test
+    void publicLandingStaysOpenWithoutToken() throws Exception {
+        // La landing anónima no exige token: si security la cortara, devolvería 401 o 403.
+        assertPasses(status("GET", "/public/landing", null));
+    }
+
     private static void assertPasses(int status) {
         assertNotEquals(401, status);
         assertNotEquals(403, status);

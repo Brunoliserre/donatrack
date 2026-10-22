@@ -41,4 +41,14 @@ public final class DonacionesDtos {
         @java.beans.ConstructorProperties({"resultados"}) @JsonCreator public Ranking(List<Resultado> resultados) { this.resultados = resultados == null ? List.of() : List.copyOf(resultados); }
         public List<Resultado> resultados() { return resultados; }
     }
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static final class EntregaReciente { private final String descripcion; private final String categoria; private final String destino; private final LocalDate fecha;
+        @java.beans.ConstructorProperties({"descripcion", "categoria", "destino", "fecha"}) @JsonCreator public EntregaReciente(String descripcion, String categoria, String destino, LocalDate fecha) { this.descripcion = descripcion; this.categoria = categoria; this.destino = destino; this.fecha = fecha; }
+        public String descripcion() { return descripcion; } public String categoria() { return categoria; } public String destino() { return destino; } public LocalDate fecha() { return fecha; }
+    }
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static final class Landing { private final Long donacionesEntregadas; private final Long bienesDistribuidos; private final Long donantesRegistrados; private final Boolean fechasIncompletas; private final List<EntregaReciente> recientes;
+        @java.beans.ConstructorProperties({"donacionesEntregadas", "bienesDistribuidos", "donantesRegistrados", "fechasIncompletas", "recientes"}) @JsonCreator public Landing(Long donacionesEntregadas, Long bienesDistribuidos, Long donantesRegistrados, Boolean fechasIncompletas, List<EntregaReciente> recientes) { this.donacionesEntregadas = donacionesEntregadas; this.bienesDistribuidos = bienesDistribuidos; this.donantesRegistrados = donantesRegistrados; this.fechasIncompletas = fechasIncompletas; this.recientes = recientes == null ? List.of() : List.copyOf(recientes); }
+        public Long donacionesEntregadas() { return donacionesEntregadas; } public Long bienesDistribuidos() { return bienesDistribuidos; } public Long donantesRegistrados() { return donantesRegistrados; } public Boolean fechasIncompletas() { return fechasIncompletas; } public List<EntregaReciente> recientes() { return recientes; }
+    }
 }

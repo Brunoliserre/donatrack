@@ -2,6 +2,7 @@ package ar.edu.utn.frba.dds.web;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,9 +16,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
+ * Modo offline DESACTIVADO (no eliminado): se conserva esta suite por si vuelve a encenderse la
+ * bandera web.landing.datos-en-vivo. Hoy la landing siempre consulta /public/landing, así que la
+ * suite queda deshabilitada; los textos "Disponible próximamente" siguen en index.html comentados.
+ *
  * Los backends exigen token y la landing es anónima: con la bandera apagada no consulta a nadie
  * y muestra "Disponible próximamente" en lugar de errores o de números que no pudo obtener.
  */
+@Disabled("Modo sin datos en vivo desactivado: la landing siempre consulta /public/landing")
 @SpringBootTest(properties = "web.landing.datos-en-vivo=false")
 @AutoConfigureMockMvc
 class LandingSinDatosEnVivoTest {

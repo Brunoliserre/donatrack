@@ -23,9 +23,10 @@ web:
     client-secret: ${AUTH_WEB_CLIENT_SECRET}
     base-url: ${WEB_BASE_URL:http://localhost:8080}
   landing:
-    # Apagada: la landing es anónima y los backends ahora exigen token. Se enciende cuando existan
-    # endpoints públicos acotados para sus datos (Fase 2: mapa y fotos).
-    datos-en-vivo: ${LANDING_DATOS_EN_VIVO:false}
+    # Desactivado (no eliminado): la landing ahora siempre consulta los endpoints públicos
+    # /public/landing, así que esta bandera ya no cambia el comportamiento. Se conserva por si
+    # hace falta volver al modo offline (descomentar la línea) sin reescribir el código.
+    # datos-en-vivo: ${LANDING_DATOS_EN_VIVO:false}
   apis:
     donaciones: ${DONACIONES_SERVICE_URL:http://localhost:8081}
     incentivos: ${INCENTIVOS_SERVICE_URL:http://localhost:8083}

@@ -22,4 +22,9 @@ public final class LogisticaDtos {
         @java.beans.ConstructorProperties({"id", "camionId", "estado", "fechaOperativa", "destinos"}) @JsonCreator public Ruta(String id, String camionId, String estado, LocalDate fechaOperativa, List<Destino> destinos) { this.id = id; this.camionId = camionId; this.estado = estado; this.fechaOperativa = fechaOperativa; this.destinos = destinos == null ? List.of() : List.copyOf(destinos); }
         public String id() { return id; } public String camionId() { return camionId; } public String estado() { return estado; } public LocalDate fechaOperativa() { return fechaOperativa; } public List<Destino> destinos() { return destinos; }
     }
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static final class Landing { private final Long entidadesBeneficiadas;
+        @java.beans.ConstructorProperties({"entidadesBeneficiadas"}) @JsonCreator public Landing(Long entidadesBeneficiadas) { this.entidadesBeneficiadas = entidadesBeneficiadas; }
+        public Long entidadesBeneficiadas() { return entidadesBeneficiadas; }
+    }
 }

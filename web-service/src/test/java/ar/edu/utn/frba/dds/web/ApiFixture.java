@@ -48,7 +48,8 @@ final class ApiFixture implements AutoCloseable {
                     new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8),
                     exchange.getRequestHeaders().getFirst("Authorization")));
             int status = unavailable || path.contains("/999/") ? 503 : 200;
-            String body = status == 503 ? "{\"internalSecret\":\"must-not-be-rendered\"}" : empty ? "[]" : response(method, path);
+            String body = status == 503 ? "{\"internalSecret\":\"must-not-be-rendered\"}"
+                    : empty ? (path.equals("/public/landing") ? "{}" : "[]") : response(method, path);
             if (status == 200 && !empty && path.equals("/donaciones")
                     && "estado=ENTREGADA".equals(exchange.getRequestURI().getQuery())) {
                 body = "[" + DONACION.replace("ASIGNACION_REALIZADA", "ENTREGADA")
@@ -79,6 +80,7 @@ final class ApiFixture implements AutoCloseable {
             case "/entidades-beneficiarias" -> "[" + ENTIDAD + "]";
             case "/entidades-beneficiarias/1" -> ENTIDAD;
             case "/donantes" -> "[{\"id\":1,\"nombreRazonSocial\":\"Donante real\",\"tipoDonante\":\"HUMANO\"}]";
+            case "/public/landing" -> landing();
             case "/donaciones/10/ranking" -> "{\"resultados\":[{\"necesidad\":" + NECESIDAD + ",\"score\":0.9,\"posicion\":1}]}";
             case "/donantes/1/metricas" -> """
                     {"categoriaActual":"BRONCE","totalDonacionesHistorico":5,"totalOrganizacionesAyudadas":2,"posicionRankingActivos":3,"actividadesMensuales":[]}
@@ -100,6 +102,15 @@ final class ApiFixture implements AutoCloseable {
                     """;
             default -> "[]";
         };
+    }
+
+    private static String landing() {
+        return """
+                {"donacionesEntregadas":1,"bienesDistribuidos":6,"donantesRegistrados":1,
+                 "fechasIncompletas":false,
+                 "recientes":[{"descripcion":"Sillas para aula","categoria":"Mobiliario","destino":"Escuela real","fecha":"%s"}],
+                 "entidadesBeneficiadas":1}
+                """.formatted(java.time.LocalDate.now());
     }
 
     private static final String NECESIDAD = """

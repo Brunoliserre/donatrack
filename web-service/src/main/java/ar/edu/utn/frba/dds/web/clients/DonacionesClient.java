@@ -17,6 +17,11 @@ public class DonacionesClient {
         http = factory.create(url);
     }
 
+    public Landing landingPublico() {
+        return ApiCalls.execute("Donaciones", () -> http.get().uri("/public/landing")
+                .retrieve().body(Landing.class));
+    }
+
     public List<Donacion> donaciones(Long donanteId, String estado, String subcategoria) {
         return ApiCalls.execute("Donaciones", () -> list(http.get().uri(uri -> uri.path("/donaciones")
                 .queryParamIfPresent("donanteId", Optional.ofNullable(donanteId))
