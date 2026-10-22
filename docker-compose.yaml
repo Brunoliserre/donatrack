@@ -63,6 +63,7 @@ services:
       AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8085}
       AUTH_INTERNAL_URL: http://auth-service:8085
       AUTH_SERVICE_CLIENT_SECRET: ${AUTH_SERVICE_CLIENT_SECRET:?Definir AUTH_SERVICE_CLIENT_SECRET en .env}
+      SEED_DEMO: ${SEED_DEMO:-false}
     depends_on:
       mysql-init:
         condition: service_completed_successfully
@@ -118,6 +119,7 @@ services:
       AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8085}
       AUTH_INTERNAL_URL: http://auth-service:8085
       AUTH_SERVICE_CLIENT_SECRET: ${AUTH_SERVICE_CLIENT_SECRET:?Definir AUTH_SERVICE_CLIENT_SECRET en .env}
+      SEED_DEMO: ${SEED_DEMO:-false}
       # Credenciales de la API externa de planificación: se leen del archivo .env
       PLANIFICADOR_BASE_URL: ${PLANIFICADOR_BASE_URL:-https://api-ddsi-route-generator.dds.apps.disilab.ar}
       PLANIFICADOR_API_KEY: ${PLANIFICADOR_API_KEY:?Definir PLANIFICADOR_API_KEY en .env}
