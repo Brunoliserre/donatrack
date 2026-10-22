@@ -66,6 +66,10 @@ public class ResourceServerConfig {
                         .requestMatchers(HttpMethod.POST, "/donaciones/*/lista-para-entregar", "/donaciones/*/iniciar-traslado",
                                 "/donaciones/*/confirmar-entrega", "/donaciones/*/reportar-entrega-fallida")
                                 .hasAnyRole(ADMIN, SERVICE)
+                        // Acciones de un administrador: solo puede actuar como él mismo (queda atribuida a su id).
+                        .requestMatchers(HttpMethod.POST, "/administradores/{adminId}/registrar-donante",
+                                "/administradores/{adminId}/carga-donacion/*", "/administradores/{adminId}/importar-donantes",
+                                "/administradores/{adminId}/marcar-vencida/*").access(Propiedad.adminPropio("adminId"))
                         // Donantes: el alta la hace el auth-service al registrarse; el padrón es de administración.
                         .requestMatchers(HttpMethod.GET, "/donantes", "/donantes/*").hasAnyRole(ADMIN, SERVICE)
                         .requestMatchers(HttpMethod.POST, "/donantes").hasRole(SERVICE)
@@ -75,6 +79,9 @@ public class ResourceServerConfig {
                         .requestMatchers(HttpMethod.POST, "/entidades-beneficiarias").hasRole(SERVICE)
                         // Necesidades: las ve cualquier persona; las gestiona la entidad (o un administrador).
                         .requestMatchers(HttpMethod.GET, "/necesidades", "/necesidades/*").hasAnyRole(ADMIN, DONANTE, ENTIDAD)
+                        // Alta de necesidades: cada entidad las crea para sí misma (un administrador, para cualquiera).
+                        .requestMatchers(HttpMethod.POST, "/necesidades/entidad/{entidadId}/extraordinaria",
+                                "/necesidades/entidad/{entidadId}/recurrente").access(Propiedad.adminOPropio(ENTIDAD, "entidadId"))
                         .requestMatchers(HttpMethod.POST, "/necesidades/**").hasAnyRole(ADMIN, ENTIDAD)
                         .requestMatchers(HttpMethod.PUT, "/necesidades/**").hasAnyRole(ADMIN, ENTIDAD)
                         .requestMatchers(HttpMethod.DELETE, "/necesidades/**").hasAnyRole(ADMIN, ENTIDAD)

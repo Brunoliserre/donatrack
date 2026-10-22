@@ -1,11 +1,13 @@
 package ar.edu.utn.frba.dds.donaciones.controllers;
 
+import ar.edu.utn.frba.dds.donaciones.config.AccesoPropio;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CambioEstado;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadosDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.matchmaking.RankingNecesidades;
 import ar.edu.utn.frba.dds.donaciones.services.DonacionService;
 import ar.edu.utn.frba.dds.donaciones.services.MatchmakingService;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,21 +20,28 @@ public class DonacionController {
     private final DonacionService donacionService;
     private final MatchmakingService matchmakingService;
 
-    public DonacionController(DonacionService donacionService, MatchmakingService matchmakingService) {
+    private final AccesoPropio acceso;
+
+    public DonacionController(DonacionService donacionService, MatchmakingService matchmakingService,
+                              AccesoPropio acceso) {
         this.donacionService = donacionService;
         this.matchmakingService = matchmakingService;
+        this.acceso = acceso;
     }
 
     @GetMapping
     public List<Donacion> listar(@RequestParam(required = false) EstadosDonacion estado,
                                  @RequestParam(required = false) String subcategoria,
-                                 @RequestParam(required = false) Long donanteId) {
-        return donacionService.listarFiltradas(estado, subcategoria, donanteId);
+                                 @RequestParam(required = false) Long donanteId, Authentication auth) {
+        // Cada persona ve solo lo suyo, sin importar qué filtros pida.
+        return acceso.visibles(donacionService.listarFiltradas(estado, subcategoria, donanteId), auth);
     }
 
     @GetMapping("/{id}")
-    public Donacion obtener(@PathVariable Long id) {
-        return donacionService.buscarPorId(id);
+    public Donacion obtener(@PathVariable Long id, Authentication auth) {
+        Donacion donacion = donacionService.buscarPorId(id);
+        acceso.exigirDonacion(donacion, auth);
+        return donacion;
     }
 
     @PutMapping("/{id}")
@@ -41,7 +50,8 @@ public class DonacionController {
     }
 
     @GetMapping("/{id}/historial")
-    public List<CambioEstado> historial(@PathVariable Long id) {
+    public List<CambioEstado> historial(@PathVariable Long id, Authentication auth) {
+        acceso.exigirDonacion(donacionService.buscarPorId(id), auth);
         return donacionService.obtenerHistorial(id);
     }
 

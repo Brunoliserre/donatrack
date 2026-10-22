@@ -117,6 +117,44 @@ class RoleAuthorizationTest {
         }));
     }
 
+    /** Propiedad: el id de la ruta tiene que ser el del token. Los ids de otros dan 403, aunque el rol sea el correcto. */
+    @Test
+    void entityOnlyCreatesNeedsForItself() throws Exception {
+        for (String tipo : List.of("extraordinaria", "recurrente")) {
+            String propia = tokens.token("ENTIDAD", "7");
+            assertNotEquals(403, status("POST", "/necesidades/entidad/7/" + tipo, propia), "propia " + tipo);
+            assertEquals(403, status("POST", "/necesidades/entidad/8/" + tipo, propia), "ajena " + tipo);
+        }
+    }
+
+    @Test
+    void adminCreatesNeedsForAnyEntityAndDonorNever() throws Exception {
+        assertNotEquals(403, status("POST", "/necesidades/entidad/8/extraordinaria", tokens.token("ADMIN", "1")));
+        assertEquals(403, status("POST", "/necesidades/entidad/7/extraordinaria", tokens.token("DONANTE", "7")));
+    }
+
+    @Test
+    void adminOnlyActsAsItself() throws Exception {
+        for (String accion : List.of("registrar-donante", "carga-donacion/9", "importar-donantes", "marcar-vencida/9")) {
+            assertNotEquals(403, status("POST", "/administradores/1/" + accion, tokens.token("ADMIN", "1")), "como si mismo " + accion);
+            assertEquals(403, status("POST", "/administradores/2/" + accion, tokens.token("ADMIN", "1")), "como otro admin " + accion);
+        }
+    }
+
+    @Test
+    void ownershipRulesDenyWhenTheTokenHasNoBusinessId() throws Exception {
+        assertEquals(403, status("POST", "/necesidades/entidad/7/extraordinaria", tokens.token("ENTIDAD", null)));
+        assertEquals(403, status("POST", "/administradores/1/registrar-donante", tokens.token("ADMIN", null)));
+        assertEquals(403, status("POST", "/necesidades/entidad/abc/extraordinaria", tokens.token("ENTIDAD", "7")));
+    }
+
+    @Test
+    void adminCrudOverAdministratorsIsNotTiedToTheOwnId() throws Exception {
+        // Solo las acciones atribuidas (registrar, cargar, importar, vencer) exigen ser uno mismo.
+        assertNotEquals(403, status("GET", "/administradores/2", tokens.token("ADMIN", "1")));
+        assertNotEquals(403, status("DELETE", "/administradores/2", tokens.token("ADMIN", "1")));
+    }
+
     @Test
     void tokenWithoutRoleIsForbiddenEverywhere() throws Exception {
         for (Rule rule : RULES) {

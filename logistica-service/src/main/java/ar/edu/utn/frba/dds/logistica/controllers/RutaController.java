@@ -1,5 +1,7 @@
 package ar.edu.utn.frba.dds.logistica.controllers;
 
+import ar.edu.utn.frba.dds.logistica.config.AccesoPropio;
+import org.springframework.security.core.Authentication;
 import ar.edu.utn.frba.dds.logistica.dto.EntregaResponseDTO;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.services.RutaService;
@@ -14,18 +16,22 @@ public class RutaController {
 
     private final RutaService rutaService;
 
-    public RutaController(RutaService rutaService) {
+    private final AccesoPropio acceso;
+
+    public RutaController(RutaService rutaService, AccesoPropio acceso) {
         this.rutaService = rutaService;
+        this.acceso = acceso;
     }
 
     @GetMapping
-    public List<RutaReparto> listar() {
-        return rutaService.listarTodas();
+    public List<RutaReparto> listar(Authentication auth) {
+        // Cada persona ve las rutas recortadas a sus entregas; un administrador, todo.
+        return acceso.visibles(rutaService.listarTodas(), auth);
     }
 
     @GetMapping("/{id}")
-    public RutaReparto obtener(@PathVariable String id) {
-        return rutaService.buscarPorId(id);
+    public RutaReparto obtener(@PathVariable String id, Authentication auth) {
+        return acceso.visible(rutaService.buscarPorId(id), auth);
     }
 
     @PostMapping
@@ -44,12 +50,16 @@ public class RutaController {
     }
 
     @PostMapping("/{rutaId}/entregas/{entregaId}/confirmar-recepcion")
-    public EntregaResponseDTO confirmarRecepcion(@PathVariable String rutaId, @PathVariable String entregaId) {
+    public EntregaResponseDTO confirmarRecepcion(@PathVariable String rutaId, @PathVariable String entregaId,
+                                                 Authentication auth) {
+        acceso.exigirEntrega(rutaService.buscarEntrega(entregaId), auth);
         return EntregaResponseDTO.desde(rutaService.confirmarRecepcion(entregaId));
     }
 
     @PostMapping("/{rutaId}/entregas/{entregaId}/no-recibida")
-    public EntregaResponseDTO informarNoRecibida(@PathVariable String rutaId, @PathVariable String entregaId, @RequestBody Map<String, String> body) {
+    public EntregaResponseDTO informarNoRecibida(@PathVariable String rutaId, @PathVariable String entregaId,
+                                                 @RequestBody Map<String, String> body, Authentication auth) {
+        acceso.exigirEntrega(rutaService.buscarEntrega(entregaId), auth);
         return EntregaResponseDTO.desde(rutaService.informarNoRecibida(entregaId, body.get("motivo")));
     }
 

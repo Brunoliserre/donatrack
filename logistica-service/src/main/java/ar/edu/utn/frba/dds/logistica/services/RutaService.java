@@ -68,6 +68,11 @@ public class RutaService {
         return guardada;
     }
 
+    /** La entrega con ese id, sin modificar nada (para comprobar de quién es antes de actuar sobre ella). */
+    public Entrega buscarEntrega(String entregaId) {
+        return buscarEntregaEnRuta(buscarRutaPorEntrega(entregaId), entregaId);
+    }
+
     public Entrega confirmarRecepcion(String entregaId) {
         RutaReparto ruta = buscarRutaPorEntrega(entregaId);
         Entrega entrega = buscarEntregaEnRuta(ruta, entregaId);

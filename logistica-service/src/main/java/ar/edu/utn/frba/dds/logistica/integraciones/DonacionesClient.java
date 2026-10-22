@@ -4,13 +4,18 @@ import ar.edu.utn.frba.dds.logistica.config.ServiceTokenInterceptor;
 import ar.edu.utn.frba.dds.logistica.dto.planificacion.DonacionLogisticaDTO;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Único punto de contacto con el Servicio de Donaciones.
@@ -22,7 +27,10 @@ public class DonacionesClient {
     private final RestClient restClient;
 
     public DonacionesClient(@Value("${donaciones.service.url}") String baseUrl, ServiceTokenInterceptor token) {
-        this.restClient = RestClient.builder().baseUrl(baseUrl).requestInterceptor(token).build();
+        // Con timeouts: sin ellos un donaciones caído deja colgado el hilo del pedido hasta que el sistema se rinde (~40 s).
+        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build());
+        factory.setReadTimeout(Duration.ofSeconds(8));
+        this.restClient = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).requestInterceptor(token).build();
     }
 
     public List<DonacionLogisticaDTO> obtenerDonacionesAsignadas() {
@@ -40,6 +48,19 @@ public class DonacionesClient {
             System.err.println("[DonacionesClient] Error al obtener donaciones asignadas: " + e.getMessage());
             return List.of();
         }
+    }
+
+    /**
+     * Ids de las donaciones de un donante. A diferencia del resto de los métodos no traga los errores: quien lo usa
+     * para decidir qué puede ver una persona tiene que poder negar el acceso si no se pudo averiguar.
+     */
+    public Set<String> idsDeDonacionesDelDonante(long donanteId) {
+        DonacionResponse[] respuestas = restClient.get()
+                .uri("/donaciones?donanteId={id}", donanteId)
+                .retrieve()
+                .body(DonacionResponse[].class);
+        if (respuestas == null) return Set.of();
+        return Arrays.stream(respuestas).filter(r -> r.id != null).map(r -> String.valueOf(r.id)).collect(Collectors.toSet());
     }
 
     public InfoNotificacionDonacion obtenerInfoNotificacion(String donacionId) {
