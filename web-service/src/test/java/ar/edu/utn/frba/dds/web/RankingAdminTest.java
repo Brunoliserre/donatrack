@@ -60,7 +60,9 @@ class RankingAdminTest {
                 .authorities(AuthorityUtils.createAuthorityList("ROLE_" + role));
     }
 
-    private static Donante donante(long id, String nombre, String tipo) { return new Donante(id, nombre, tipo); }
+    private static Donante donante(long id, String nombre, String tipo) {
+        return new Donante(id, nombre, tipo, null, null);
+    }
 
     // ---- la página
     @Test void thePageShowsTheRankingWithTheNameAndTypeOfEachDonor() throws Exception {

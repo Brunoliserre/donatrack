@@ -3,6 +3,7 @@ package ar.edu.utn.frba.dds.donaciones.services;
 import ar.edu.utn.frba.dds.donaciones.dto.DonanteSelectorPage;
 import ar.edu.utn.frba.dds.donaciones.dto.DonanteSelectorDto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoContacto;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonanteRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
@@ -38,7 +39,7 @@ public class DonanteService {
         var pageable = PageRequest.of(Math.max(0, pagina), Math.min(Math.max(1, tamano), 20));
         var resultado = busqueda.chars().allMatch(Character::isDigit)
                 ? buscarPorDocumento(busqueda, pageable)
-                : donanteRepository.buscarParaSelectorPorNombre(busqueda, pageable);
+                : donanteRepository.buscarParaSelectorPorNombreOEmail(busqueda, TipoContacto.EMAIL, pageable);
         return new DonanteSelectorPage(resultado.getContent(), resultado.hasNext());
     }
 
@@ -46,7 +47,7 @@ public class DonanteService {
         try {
             return donanteRepository.buscarParaSelectorPorDocumento(Long.parseLong(documento), pageable);
         } catch (NumberFormatException exception) {
-            return donanteRepository.buscarParaSelectorPorNombre(documento, pageable);
+            return donanteRepository.buscarParaSelectorPorNombreOEmail(documento, TipoContacto.EMAIL, pageable);
         }
     }
 

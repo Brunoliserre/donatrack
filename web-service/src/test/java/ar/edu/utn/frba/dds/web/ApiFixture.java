@@ -103,8 +103,8 @@ final class ApiFixture implements AutoCloseable {
                     """;
             case "/entidades-beneficiarias" -> "[" + ENTIDAD + "]";
             case "/entidades-beneficiarias/1" -> ENTIDAD;
-            case "/donantes" -> "[{\"id\":1,\"nombreRazonSocial\":\"Donante real\",\"tipoDonante\":\"HUMANO\"}]";
-            case "/donantes/selector" -> "{\"donantes\":[{\"id\":1,\"nombreRazonSocial\":\"Donante real\",\"tipoDonante\":\"HUMANO\"}],\"hayMas\":false}";
+            case "/donantes" -> "[{\"id\":1,\"nombreRazonSocial\":\"Donante real\",\"tipoDonante\":\"HUMANO\",\"tipoDocumento\":\"DNI\",\"documento\":12345678}]";
+            case "/donantes/selector" -> "{\"donantes\":[{\"id\":1,\"nombreRazonSocial\":\"Donante real\",\"tipoDonante\":\"HUMANO\",\"tipoDocumento\":\"DNI\",\"documento\":12345678}],\"hayMas\":false}";
             case "/public/landing" -> landing();
             case "/donaciones/10/ranking" -> "{\"resultados\":[{\"necesidad\":" + NECESIDAD + ",\"score\":0.9,\"posicion\":1}]}";
             case "/rankings/mensual" -> """
