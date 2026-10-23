@@ -78,6 +78,7 @@ class RoleAuthorizationTest {
             new Rule("POST", "/administradores/1/marcar-vencida/2", "ADMIN"),
             // donantes
             new Rule("GET", "/donantes", "ADMIN", "SERVICE"),
+            new Rule("GET", "/donantes/selector?texto=ana", "ADMIN", "SERVICE"),
             new Rule("GET", "/donantes/1", "ADMIN", "SERVICE"),
             new Rule("POST", "/donantes", "SERVICE"),
             new Rule("PUT", "/donantes/1", "ADMIN"),

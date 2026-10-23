@@ -281,3 +281,126 @@ if (addGood) addGood.addEventListener('click', () => {
   row.querySelector('input').focus();
   addGood.disabled = index + 1 >= 50;
 });
+
+const donorSearch = document.querySelector('[data-donor-search]');
+const donorResults = document.querySelector('[data-donor-results]');
+if (donorSearch && donorResults) {
+  const donorId = document.querySelector('[data-donor-id]');
+  const status = document.querySelector('[data-donor-search-status]');
+  let timer = null;
+  let request = 0;
+  let donors = [];
+  let active = -1;
+  const close = () => {
+    donorResults.hidden = true;
+    donorSearch.setAttribute('aria-expanded', 'false');
+    donorSearch.removeAttribute('aria-activedescendant');
+    active = -1;
+  };
+  const showMessage = message => {
+    donors = [];
+    active = -1;
+    donorResults.replaceChildren();
+    const item = document.createElement('li');
+    item.className = 'donor-results-message';
+    item.textContent = message;
+    donorResults.append(item);
+    donorResults.hidden = false;
+    donorSearch.setAttribute('aria-expanded', 'true');
+  };
+  const setActive = index => {
+    active = index;
+    [...donorResults.querySelectorAll('[role=option]')].forEach((option, optionIndex) => {
+      const selected = optionIndex === active;
+      option.classList.toggle('active', selected);
+      option.setAttribute('aria-selected', String(selected));
+      if (selected) donorSearch.setAttribute('aria-activedescendant', option.id);
+    });
+    if (active < 0) donorSearch.removeAttribute('aria-activedescendant');
+  };
+  const select = donor => {
+    donorId.value = donor.id;
+    donorSearch.value = donor.nombreRazonSocial;
+    if (status) status.textContent = 'Donante seleccionado: ' + donor.nombreRazonSocial + '.';
+    close();
+  };
+  const showResults = page => {
+    donors = page.donantes || [];
+    donorResults.replaceChildren();
+    if (!donors.length) {
+      showMessage('No se encontraron donantes.');
+      if (status) status.textContent = 'No se encontraron donantes.';
+      return;
+    }
+    donors.forEach((donor, index) => {
+      const option = document.createElement('li');
+      option.id = 'donante-resultado-' + index;
+      option.className = 'donor-result';
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', 'false');
+      const name = document.createElement('span');
+      name.className = 'donor-result-name';
+      name.textContent = donor.nombreRazonSocial;
+      const type = document.createElement('span');
+      type.className = 'donor-result-type';
+      type.textContent = donor.tipoDonante === 'JURIDICO' ? 'Persona jurídica' : 'Persona humana';
+      option.append(name, type);
+      option.addEventListener('mousedown', event => event.preventDefault());
+      option.addEventListener('click', () => select(donor));
+      donorResults.append(option);
+    });
+    donorResults.hidden = false;
+    donorSearch.setAttribute('aria-expanded', 'true');
+    if (status) status.textContent = page.hayMas
+      ? 'Mostrando los primeros 20 resultados.' : donors.length + ' resultados disponibles.';
+  };
+  donorSearch.addEventListener('input', () => {
+    window.clearTimeout(timer);
+    const texto = donorSearch.value.trim();
+    const current = ++request;
+    donorId.value = '';
+    if (texto.length < 3) {
+      close();
+      if (status) status.textContent = 'Ingresá al menos 3 caracteres para buscar.';
+      return;
+    }
+    timer = window.setTimeout(async () => {
+      showMessage('Buscando donantes...');
+      if (status) status.textContent = 'Buscando donantes...';
+      try {
+        const response = await fetch(donorSearch.dataset.url + '?texto=' + encodeURIComponent(texto), {
+          headers: { Accept: 'application/json' }, credentials: 'same-origin'
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const page = await response.json();
+        if (current !== request) return;
+        showResults(page);
+      } catch (error) {
+        if (current === request) {
+          showMessage('No se pudo buscar donantes.');
+          if (status) status.textContent = 'No se pudo buscar donantes.';
+        }
+      }
+    }, 250);
+  });
+  donorSearch.addEventListener('keydown', event => {
+    if (!donors.length || donorResults.hidden) {
+      if (event.key === 'Escape') close();
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      setActive((active + direction + donors.length) % donors.length);
+    } else if (event.key === 'Enter' && active >= 0) {
+      event.preventDefault();
+      select(donors[active]);
+    } else if (event.key === 'Escape') {
+      close();
+    }
+  });
+  donorSearch.addEventListener('blur', () => window.setTimeout(close, 150));
+  document.addEventListener('mousedown', event => {
+    if (!event.target.closest('.donor-combobox')) close();
+  });
+}

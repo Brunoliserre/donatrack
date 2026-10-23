@@ -25,6 +25,7 @@ caption{text-align:left;padding:var(--sp-12) var(--sp-24);color:var(--ink-500);f
 .auth-panel.wide{margin:0 auto}.registration-side{padding:var(--sp-48) var(--sp-32)}.need-card .progress-track{clear:both}
 .pending-note{font-size:.85rem;color:var(--ink-500);margin:var(--sp-12) 0}.info-strip .v{overflow-wrap:anywhere}
 .section-head .message{text-align:left}.form-row .form-field{min-width:0}
+.donor-combobox-control{position:relative}.donor-combobox-control input[type=search]{width:100%}.donor-results{position:absolute;z-index:20;top:calc(100% + var(--sp-4));left:0;right:0;max-height:240px;overflow-y:auto;list-style:none;margin:0;padding:var(--sp-4);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-s);box-shadow:var(--shadow-card)}.donor-result{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-12);padding:var(--sp-12);border-radius:calc(var(--radius-s) - 2px);cursor:pointer}.donor-result:hover,.donor-result.active{background:var(--green-100)}.donor-result-name{font-weight:600;overflow-wrap:anywhere}.donor-result-type{flex:none;font-size:.8rem;color:var(--ink-500)}.donor-results-message{padding:var(--sp-12);color:var(--ink-500)}
 @media(max-width:960px){.topbar{gap:14px;flex-wrap:wrap}.app-user{flex-wrap:wrap;gap:8px}.app-header{gap:10px;flex-wrap:wrap}.contact-row{grid-template-columns:1fr}.auth-panel{padding:24px}.filter-row{align-items:stretch}.match-card{flex-wrap:wrap}.hero-actions{flex-wrap:wrap}.hero-actions .btn{white-space:normal;max-width:100%}}
 
 

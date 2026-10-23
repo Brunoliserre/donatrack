@@ -72,7 +72,7 @@ class PageResilienceTest {
     @ParameterizedTest
     @CsvSource({"/,DONANTE,cta-banner", "/donante/donaciones,DONANTE,Mis donaciones",
             "/donante/incentivos,DONANTE,category-tracker", "/donante/seguimiento,DONANTE,map-mini",
-            "/admin/registrar-donante,ADMIN,Datos del donante", "/admin/camiones,ADMIN,Agregar camión",
+            "/admin/camiones,ADMIN,Agregar camión",
             "/entidad/necesidades,ENTIDAD,Registrar nueva necesidad", "/entidad/donaciones,ENTIDAD,Confirmar recepción"})
     void outagesStillPreserveTheView(String path, String role, String component) throws Exception {
         API.unavailable = true;

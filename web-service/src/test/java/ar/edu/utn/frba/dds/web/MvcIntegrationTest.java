@@ -70,7 +70,7 @@ class MvcIntegrationTest {
             "DONANTE,/donante/incentivos,Primera ayuda",
             "DONANTE,/donante/seguimiento,ENT-001",
             "ADMIN,/admin/estado-donaciones,Donante real",
-            "ADMIN,/admin/registrar-donante,Donante real",
+            "ADMIN,/admin/registrar-donante,Datos del donante",
             "ADMIN,/admin/asignar-beneficiaria?donacionId=10,Sillas para aula",
             "ADMIN,/admin/camiones,AA123BB",
             "ADMIN,/admin/ranking,Donante real",
@@ -120,6 +120,22 @@ class MvcIntegrationTest {
         mvc.perform(get("/admin/camiones").with(as("DONANTE"))).andExpect(status().isForbidden());
         mvc.perform(post("/admin/camiones").with(as("ADMIN"))).andExpect(status().isForbidden());
         assertThat(API.requests).isEmpty();
+    }
+
+    @Test
+    void donorRegistrationPageDefersDirectoryLoadingAndSearchesOnDemand() throws Exception {
+        mvc.perform(get("/admin/registrar-donante").with(as("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-donor-search")));
+        assertThat(API.requests).noneMatch(r -> r.path().equals("/donantes"));
+
+        mvc.perform(get("/admin/donantes/selector").with(as("ADMIN")).param("texto", "Donante"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.donantes[0].nombreRazonSocial").value("Donante real"));
+        assertThat(API.requests).anySatisfy(r -> {
+            assertThat(r.path()).isEqualTo("/donantes/selector");
+            assertThat(r.query()).contains("texto=Donante", "pagina=0", "tamano=20");
+        });
     }
 
     @Test
