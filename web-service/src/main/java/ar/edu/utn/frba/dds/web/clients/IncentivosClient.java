@@ -25,6 +25,12 @@ public class IncentivosClient {
                 .retrieve().body(RankingMensual.class));
     }
 
+    /** Cierra a mano el ranking de un mes (si ya estaba cerrado, lo reemplaza). */
+    public void cerrarMes(String periodo) {
+        ApiCalls.execute("Incentivos", () -> http.post().uri("/rankings/mensual/cierres?periodo={p}", periodo)
+                .retrieve().toBodilessEntity());
+    }
+
     public List<Mision> misiones(long id) {
         return ApiCalls.execute("Incentivos", () -> {
             var result = http.get().uri("/donantes/{id}/misiones", id).retrieve().body(Mision[].class);

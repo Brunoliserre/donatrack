@@ -169,6 +169,21 @@ public class AdminController {
         return "admin/ranking";
     }
 
+    /** Cierra el ranking del mes elegido: el podio pasa a mostrarse en la página principal. */
+    @PostMapping("/ranking/cerrar")
+    public String cerrarMes(@RequestParam(required = false) String periodo, RedirectAttributes flash) {
+        String mes = rankings.periodo(periodo).toString();
+        try {
+            incentivos.cerrarMes(mes);
+            flash.addFlashAttribute("exito", "Se cerró el ranking de " + mes
+                    + ". Los tres primeros ya se muestran en la página principal.");
+        } catch (ApiException exception) {
+            flash.addFlashAttribute("error", exception.getMessage());
+        }
+        flash.addAttribute("periodo", mes);
+        return "redirect:/admin/ranking";
+    }
+
     @GetMapping("/importar-csv")
     public String csv(@RequestParam(required = false) String jobId, Model model) {
         if (jobId != null && !jobId.isBlank()) {

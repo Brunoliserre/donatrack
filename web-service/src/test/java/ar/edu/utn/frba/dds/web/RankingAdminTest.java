@@ -4,7 +4,11 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -100,6 +104,42 @@ class RankingAdminTest {
         mvc.perform(get("/admin/ranking").with(as("DONANTE"))).andExpect(status().isForbidden());
         mvc.perform(get("/admin/ranking").with(as("ENTIDAD"))).andExpect(status().isForbidden());
         mvc.perform(get("/admin/ranking")).andExpect(status().is3xxRedirection());
+    }
+
+    // ---- cerrar el mes a mano
+    @Test void theAdminCanCloseTheMonthAndIsSentBackToTheRanking() throws Exception {
+        mvc.perform(get("/admin/ranking").with(as("ADMIN"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("action=\"/admin/ranking/cerrar\"")))
+                .andExpect(content().string(containsString("Cerrar el ranking de " + YearMonth.now())));
+
+        mvc.perform(post("/admin/ranking/cerrar").param("periodo", "2026-10").with(as("ADMIN")).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/ranking?periodo=2026-10"))
+                .andExpect(flash().attribute("exito", containsString("Se cerró el ranking de 2026-10")));
+        var cierre = API.requests.stream().filter(r -> r.path().equals("/rankings/mensual/cierres")).findFirst().orElseThrow();
+        assertEquals("POST", cierre.method());
+        assertEquals("periodo=2026-10", cierre.query());
+    }
+
+    @Test void aFailedCloseIsReportedWithoutInternals() throws Exception {
+        API.unavailable = true;
+        mvc.perform(post("/admin/ranking/cerrar").param("periodo", "2026-10").with(as("ADMIN")).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("error"))
+                .andExpect(flash().attribute("error", org.hamcrest.Matchers.not(containsString("must-not-be-rendered"))));
+    }
+
+    @Test void onlyAdministratorsCanCloseTheMonth() throws Exception {
+        mvc.perform(post("/admin/ranking/cerrar").with(as("DONANTE")).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/admin/ranking/cerrar").with(as("ADMIN"))).andExpect(status().isForbidden());   // sin CSRF
+        org.junit.jupiter.api.Assertions.assertTrue(API.requests.stream()
+                .noneMatch(r -> r.path().equals("/rankings/mensual/cierres")));
+    }
+
+    @Test void aFutureMonthHasNoCloseButton() throws Exception {
+        mvc.perform(get("/admin/ranking").param("periodo", YearMonth.now().plusMonths(1).toString()).with(as("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("action=\"/admin/ranking/cerrar\""))));
     }
 
     // ---- las filas

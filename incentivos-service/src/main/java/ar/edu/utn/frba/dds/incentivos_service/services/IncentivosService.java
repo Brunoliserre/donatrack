@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.dds.incentivos_service.services;
 
 import ar.edu.utn.frba.dds.incentivos_service.integracion.donaciones.DonacionesClient;
+import ar.edu.utn.frba.dds.incentivos_service.models.entities.insignias.InsigniaObtenida;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.PerfilIncentivosDonante;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.ResumenDonacion;
 import ar.edu.utn.frba.dds.incentivos_service.repositories.PerfilIncentivosDonanteRepository;
@@ -58,6 +59,23 @@ public class IncentivosService {
         guardado.ifPresent(perfil::conservarDe);
         perfil.publicarInsigniasPendientes(LocalDate.now());
         return perfilRepository.save(perfil);
+    }
+
+    /**
+     * Muestra u oculta en el perfil una insignia que el donante ya obtuvo ({@code insigniaId} es la del catálogo).
+     * Vacío si no la obtuvo.
+     */
+    @Transactional
+    public Optional<InsigniaObtenida> cambiarVisibilidad(Long donanteId, Long insigniaId, boolean visible) {
+        PerfilIncentivosDonante perfil = obtenerPerfil(donanteId);
+        Optional<InsigniaObtenida> obtenida = perfil.getInsigniasObtenidas().stream()
+                .filter(i -> i.getInsignia() != null && insigniaId.equals(i.getInsignia().getId()))
+                .findFirst();
+        obtenida.ifPresent(i -> {
+            if (visible) i.hacerVisible(); else i.ocultar();
+            perfilRepository.save(perfil);
+        });
+        return obtenida;
     }
 
     /** El nombre real del donante; si donaciones no responde, el que ya tenía guardado. */

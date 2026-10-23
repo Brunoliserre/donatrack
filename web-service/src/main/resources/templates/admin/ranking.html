@@ -10,6 +10,13 @@
           th:value="${periodo}">
       </div><button class="btn btn-outline">Consultar</button>
     </form>
+    <form class="actions" th:if="${ranking != null and !#strings.isEmpty(periodo) and periodo <= #temporals.format(#temporals.createNow(), 'yyyy-MM')}"
+      th:action="@{/admin/ranking/cerrar}" method="post">
+      <input type="hidden" name="periodo" th:value="${periodo}">
+      <button class="btn btn-primary btn-sm" th:text="${ranking.cerrado() ? 'Volver a cerrar ' + periodo : 'Cerrar el ranking de ' + periodo}"></button>
+      <span class="pending-note">Guarda el ranking del mes y publica el podio en la página principal. Si se cierra antes
+        de fin de mes, el cierre automático del día 1 lo vuelve a cerrar con toda la actividad.</span>
+    </form>
     <div th:replace="~{fragments/status :: failure(${rankingError})}"></div>
     <p class="pending-note" th:if="${ranking != null and !ranking.cerrado() and !#lists.isEmpty(filas)}">
       Mes en curso: el ranking se calcula en el momento y puede cambiar. Se cierra el día 1 del mes siguiente.</p>

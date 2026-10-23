@@ -20,6 +20,9 @@ public record RankingMensualResponse(String periodo, boolean cerrado, List<Entra
     }
 
     public static RankingMensualResponse de(YearMonth periodo, boolean cerrado, List<EntradaRankingMensual> entradas) {
-        return new RankingMensualResponse(periodo.toString(), cerrado, entradas.stream().map(Entrada::desde).toList());
+        // Leídas de la base, las entradas no vienen en ningún orden garantizado: se ordenan por posición.
+        return new RankingMensualResponse(periodo.toString(), cerrado, entradas.stream()
+                .sorted(java.util.Comparator.comparingInt(EntradaRankingMensual::getPosicion))
+                .map(Entrada::desde).toList());
     }
 }
