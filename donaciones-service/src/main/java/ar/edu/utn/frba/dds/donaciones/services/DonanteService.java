@@ -37,9 +37,12 @@ public class DonanteService {
             return new DonanteSelectorPage(List.of(), false);
         }
         var pageable = PageRequest.of(Math.max(0, pagina), Math.min(Math.max(1, tamano), 20));
-        var resultado = busqueda.chars().allMatch(Character::isDigit)
-                ? buscarPorDocumento(busqueda, pageable)
-                : donanteRepository.buscarParaSelectorPorNombreOEmail(busqueda, TipoContacto.EMAIL, pageable);
+        String documento = busqueda.replaceAll("[.\\-\\s]", "");
+        var resultado = !documento.isEmpty() && documento.chars().allMatch(Character::isDigit)
+                ? buscarPorDocumento(documento, pageable)
+                : busqueda.contains("@")
+                        ? donanteRepository.buscarParaSelectorPorEmail(busqueda, TipoContacto.EMAIL, pageable)
+                        : donanteRepository.buscarParaSelectorPorNombre(busqueda, pageable);
         return new DonanteSelectorPage(resultado.getContent(), resultado.hasNext());
     }
 
@@ -47,7 +50,7 @@ public class DonanteService {
         try {
             return donanteRepository.buscarParaSelectorPorDocumento(Long.parseLong(documento), pageable);
         } catch (NumberFormatException exception) {
-            return donanteRepository.buscarParaSelectorPorNombreOEmail(documento, TipoContacto.EMAIL, pageable);
+            return donanteRepository.buscarParaSelectorPorNombre(documento, pageable);
         }
     }
 

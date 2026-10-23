@@ -85,31 +85,31 @@ class DonanteServiceTest {
     }
 
     @Test
-    @DisplayName("buscarParaSelector busca un documento numerico de forma exacta")
+    @DisplayName("buscarParaSelector busca un documento numerico, aun formateado, de forma exacta")
     void buscaDocumentoExactoParaElSelector() {
         var donante = new DonanteSelectorDto(1L, "Juan Perez", TipoDonante.HUMANO,
                 TipoDocumento.DNI, 12345678L);
         when(donanteRepository.buscarParaSelectorPorDocumento(eq(12345678L), any()))
                 .thenReturn(new SliceImpl<>(List.of(donante)));
 
-        var resultado = donanteService.buscarParaSelector("12345678", 0, 20);
+        var resultado = donanteService.buscarParaSelector("12.345.678", 0, 20);
 
         assertTrue(resultado.donantes().contains(donante));
         verify(donanteRepository).buscarParaSelectorPorDocumento(eq(12345678L), any());
-        verify(donanteRepository, never()).buscarParaSelectorPorNombreOEmail(any(), any(), any());
+        verify(donanteRepository, never()).buscarParaSelectorPorEmail(any(), any(), any());
     }
 
     @Test
-    @DisplayName("buscarParaSelector consulta nombre y correo sin duplicar por medios de contacto")
-    void buscaNombreOCorreoParaElSelector() {
+    @DisplayName("buscarParaSelector consulta correo parcial sin duplicar por medios de contacto")
+    void buscaCorreoParcialParaElSelector() {
         var donante = new DonanteSelectorDto(2L, "Ana Lopez", TipoDonante.HUMANO,
                 TipoDocumento.DNI, 23456789L);
-        when(donanteRepository.buscarParaSelectorPorNombreOEmail(eq("ana@mail.com"), eq(TipoContacto.EMAIL), any()))
+        when(donanteRepository.buscarParaSelectorPorEmail(eq("ana@"), eq(TipoContacto.EMAIL), any()))
                 .thenReturn(new SliceImpl<>(List.of(donante)));
 
-        var resultado = donanteService.buscarParaSelector("ana@mail.com", 0, 20);
+        var resultado = donanteService.buscarParaSelector("ana@", 0, 20);
 
         assertTrue(resultado.donantes().contains(donante));
-        verify(donanteRepository).buscarParaSelectorPorNombreOEmail(eq("ana@mail.com"), eq(TipoContacto.EMAIL), any());
+        verify(donanteRepository).buscarParaSelectorPorEmail(eq("ana@"), eq(TipoContacto.EMAIL), any());
     }
 }

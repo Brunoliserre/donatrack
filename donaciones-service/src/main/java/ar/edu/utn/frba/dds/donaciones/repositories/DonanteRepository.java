@@ -16,12 +16,15 @@ public interface DonanteRepository extends RepositorioBase<Donante, Long> {
 
     @Query("SELECT new ar.edu.utn.frba.dds.donaciones.dto.DonanteSelectorDto(d.id, d.nombreRazonSocial, d.tipoDonante, d.tipoDocumento, d.documento) "
             + "FROM Donante d WHERE LOWER(d.nombreRazonSocial) LIKE LOWER(CONCAT('%', :texto, '%')) "
-            + "OR EXISTS (SELECT 1 FROM MedioContacto m WHERE m.donante = d AND m.tipo = :tipoContacto "
-            + "AND LOWER(m.detalle) LIKE LOWER(CONCAT('%', :texto, '%'))) "
             + "ORDER BY d.nombreRazonSocial, d.id")
-    Slice<DonanteSelectorDto> buscarParaSelectorPorNombreOEmail(@Param("texto") String texto,
-                                                                 @Param("tipoContacto") TipoContacto tipoContacto,
-                                                                 Pageable pageable);
+    Slice<DonanteSelectorDto> buscarParaSelectorPorNombre(@Param("texto") String texto, Pageable pageable);
+
+    @Query("SELECT DISTINCT new ar.edu.utn.frba.dds.donaciones.dto.DonanteSelectorDto(d.id, d.nombreRazonSocial, d.tipoDonante, d.tipoDocumento, d.documento) "
+            + "FROM Donante d JOIN d.mediosContactos m WHERE m.tipo = :tipoContacto "
+            + "AND LOWER(m.detalle) LIKE LOWER(CONCAT('%', :texto, '%')) ORDER BY d.nombreRazonSocial, d.id")
+    Slice<DonanteSelectorDto> buscarParaSelectorPorEmail(@Param("texto") String texto,
+                                                          @Param("tipoContacto") TipoContacto tipoContacto,
+                                                          Pageable pageable);
 
     @Query("SELECT new ar.edu.utn.frba.dds.donaciones.dto.DonanteSelectorDto(d.id, d.nombreRazonSocial, d.tipoDonante, d.tipoDocumento, d.documento) "
             + "FROM Donante d WHERE d.documento = :documento ORDER BY d.nombreRazonSocial, d.id")
