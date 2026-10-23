@@ -8,6 +8,7 @@ Para probar el sistema con datos sin pasar por la interfaz. Son `bash` (en Windo
 | `seed-admin.sh` | Crea la persona administradora (la primera no se puede crear por la API). |
 | `token.sh` | Imprime un token para usar en tus propios `curl`. |
 | `crear-donacion.sh` | Crea donaciones en el estado que pidas. |
+| `simular-camion.sh` | Pone un camión en camino y manda su GPS, para ver el mapa de seguimiento. |
 
 ## Primera vez
 
@@ -41,6 +42,36 @@ Cosas que conviene saber:
 - **Verifica el resultado:** al terminar vuelve a leer la donación y falla si no quedó en el estado pedido.
 - **La landing:** suben "donaciones entregadas" y "bienes distribuidos". "Entidades beneficiadas" sale de las rutas de
   logística, y este script no las crea.
+
+## Simular un camión (mapa de seguimiento)
+
+Las pantallas `/donante/seguimiento` y `/entidad/seguimiento` muestran en un mapa el camión que trae las entregas de
+la persona. Sin reportes GPS no hay nada que dibujar, y no hay otra forma práctica de generarlos:
+
+```bash
+scripts/simular-camion.sh                       # 24 posiciones, una cada 5 segundos
+scripts/simular-camion.sh --pasos 60 --cada 2   # más largo y más rápido
+scripts/simular-camion.sh --entidad 2           # hacia otra entidad
+scripts/simular-camion.sh --entregar            # al final, la entidad confirma la recepción
+```
+
+Hace, con la API real: crea una donación `lista-para-entregar` hacia la entidad, arma una ruta con el camión de
+la simulación y una entrega de esa donación, la **inicia** (la donación pasa a `EN_TRASLADO`) y manda las posiciones
+por un recorrido de Buenos Aires (Puerto Madero a Caballito). Al empezar imprime con qué cuenta ingresar para verlo:
+la de la entidad (o el donante) cuyo id figura en el mensaje.
+
+- **El camión es propio** (patente `SIM001`, dispositivo `SIM-GPS-001`): la primera vez se crea y después se
+  reutiliza. La API no expone el dispositivo GPS de un camión y los reportes tienen que ser del dispositivo de su
+  camión, así que no se puede usar uno cualquiera.
+- **Cada corrida deja una ruta iniciada** (y una donación en tránsito o entregada). Con `--entregar` la ruta
+  sigue `INICIADA` y la entrega queda `ENTREGADA`; sin él, el camión queda en su última posición.
+- **La hora de los reportes va en hora de Argentina** (UTC-3), la zona en la que corren los servicios (`TZ` en
+  `docker-compose.yaml`). Los campos de fecha del sistema no llevan zona, así que todos los servicios y quien los
+  consulta tienen que estar en la misma; el servidor exige que el reporte sea de hace menos de 10 minutos.
+- **Configuración regional en español:** con coma decimal (`es_AR`) `awk` lee y escribe mal los decimales y el JSON
+  queda inválido. Los scripts fuerzan `LC_ALL=C` en ese paso; si agregás cálculos numéricos con `awk`, hacé lo mismo.
+- Con `--solo-id`, `crear-donacion.sh` imprime únicamente el id de la donación (el resto va por stderr); es lo que
+  usa el simulador.
 
 ## Los mismos pasos a mano, con curl
 

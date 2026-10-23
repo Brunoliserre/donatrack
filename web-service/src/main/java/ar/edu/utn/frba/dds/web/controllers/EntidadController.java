@@ -6,8 +6,12 @@ import ar.edu.utn.frba.dds.web.forms.NecesidadForm;
 import ar.edu.utn.frba.dds.web.security.CurrentIdentity;
 import ar.edu.utn.frba.dds.web.services.SeguimientoService;
 import ar.edu.utn.frba.dds.web.services.PageData;
+import ar.edu.utn.frba.dds.web.viewmodels.EntregaView;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -76,8 +80,26 @@ public class EntidadController {
 
     @GetMapping("/seguimiento")
     public String seguimiento(Model model) {
-        PageData.load(model, "entregas", () -> seguimiento.paraEntidad(identity.require().businessId()), List.of());
+        List<EntregaView> entregas = PageData.load(model, "entregas",
+                () -> seguimiento.paraEntidad(identity.require().businessId()), List.of());
+        var camiones = seguimiento.camiones(entregas);
+        model.addAttribute("camiones", camiones);
+        model.addAttribute("camionesPorRuta", seguimiento.porRuta(entregas, camiones));
+        model.addAttribute("entregasEnTraslado", seguimiento.enTraslado(entregas));
+        model.addAttribute("entregasOtras", seguimiento.otras(entregas));
+        model.addAttribute("ubicacionesUrl", "/entidad/seguimiento/ubicaciones");
         return "entidad/seguimiento";
+    }
+
+    /** Las posiciones de los camiones que traen mis entregas, para que el mapa se refresque sin recargar la página. */
+    @GetMapping("/seguimiento/ubicaciones")
+    @ResponseBody
+    public ResponseEntity<?> ubicaciones() {
+        try {
+            return ResponseEntity.ok(seguimiento.camionesDeEntidad(identity.require().businessId()));
+        } catch (ApiException exception) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("error", exception.getMessage()));
+        }
     }
 
     @PostMapping("/recepcion")

@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.dds.web.controllers;
 
+import ar.edu.utn.frba.dds.web.clients.ApiException;
 import ar.edu.utn.frba.dds.web.clients.DonacionesClient;
 import ar.edu.utn.frba.dds.web.clients.IncentivosClient;
 import ar.edu.utn.frba.dds.web.dto.DonacionesDtos.Donacion;
@@ -7,7 +8,11 @@ import ar.edu.utn.frba.dds.web.security.CurrentIdentity;
 import ar.edu.utn.frba.dds.web.services.DonacionesViewService;
 import ar.edu.utn.frba.dds.web.services.SeguimientoService;
 import ar.edu.utn.frba.dds.web.services.PageData;
+import ar.edu.utn.frba.dds.web.viewmodels.EntregaView;
 import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -78,7 +83,25 @@ public class DonanteController {
 
     @GetMapping("/seguimiento")
     public String seguimiento(Model model) {
-        PageData.load(model, "entregas", () -> seguimiento.paraDonante(identity.require().businessId()), List.of());
+        List<EntregaView> entregas = PageData.load(model, "entregas",
+                () -> seguimiento.paraDonante(identity.require().businessId()), List.of());
+        var camiones = seguimiento.camiones(entregas);
+        model.addAttribute("camiones", camiones);
+        model.addAttribute("camionesPorRuta", seguimiento.porRuta(entregas, camiones));
+        model.addAttribute("entregasEnTraslado", seguimiento.enTraslado(entregas));
+        model.addAttribute("entregasOtras", seguimiento.otras(entregas));
+        model.addAttribute("ubicacionesUrl", "/donante/seguimiento/ubicaciones");
         return "donante/seguimiento";
+    }
+
+    /** Las posiciones de los camiones de mis entregas activas, para que el mapa se refresque sin recargar la página. */
+    @GetMapping("/seguimiento/ubicaciones")
+    @ResponseBody
+    public ResponseEntity<?> ubicaciones() {
+        try {
+            return ResponseEntity.ok(seguimiento.camionesDeDonante(identity.require().businessId()));
+        } catch (ApiException exception) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("error", exception.getMessage()));
+        }
     }
 }

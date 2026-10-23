@@ -1,26 +1,107 @@
-/* Complementos MVC. La hoja styles.css se empaqueta SIN CAMBIOS desde /front/css. */
+/* Complementos MVC. La hoja styles.css se empaqueta SIN CAMBIOS desde /front/css (un test lo exige): todo ajuste va acá.
+   Espaciado: escala de 4 px. Las medidas sueltas (14, 18, 22, 26, 28...) pasan al valor más cercano de la escala. */
+:root{--sp-4:4px;--sp-8:8px;--sp-12:12px;--sp-16:16px;--sp-20:20px;--sp-24:24px;--sp-32:32px;--sp-40:40px;--sp-48:48px}
 [hidden]{display:none!important}
 .file-accessible{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.file-accessible:focus{position:static;width:auto;height:auto;clip-path:none}
 .skip-link{position:absolute;left:-10000px}.skip-link:focus{left:12px;top:12px;background:white;padding:10px;z-index:50}
 .main{min-width:0;width:100%}.table-scroll{overflow-x:auto}.panel+.panel{margin-top:24px}
-.bien-row{background:var(--bg);border:1px solid var(--border-soft);border-radius:var(--radius-s);padding:20px;margin-bottom:16px}
-.message{padding:14px 18px;border-radius:8px;margin:16px 0;line-height:1.5}.message p{margin-bottom:6px}
+.bien-row{background:var(--bg);border:1px solid var(--border-soft);border-radius:var(--radius-s);padding:var(--sp-20);margin-bottom:var(--sp-16)}
+.message{padding:var(--sp-12) var(--sp-16);border-radius:var(--radius-s);margin:var(--sp-16) 0;line-height:1.5}.message p{margin-bottom:var(--sp-8)}
 .error{background:var(--red-100);color:var(--red-700)}.success{background:var(--green-100);color:var(--green-800)}.info{background:var(--bg-soft)}
-.field-error{display:block;color:var(--red-700);margin-top:6px}.form-field input[aria-invalid=true]{border-color:var(--red-700)}
-.text-link{color:var(--green-700);text-decoration:underline}.empty{text-align:center;padding:28px;color:var(--ink-500)}
-.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.stack{display:grid;gap:10px;margin-top:14px}
-.stack input,.stack select{padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font:inherit;width:100%}
-.filter-row{align-items:end;flex-wrap:wrap}.filter-row .form-field{margin-bottom:0}.check{display:flex;align-items:center;gap:8px;margin-bottom:18px}
-.panel-pad>h2,.panel-pad>h3{margin-bottom:16px}.panel-pad>p{margin-bottom:18px}.panel-pad>form{margin-top:18px}
-.main>section>h2,.main>section>h3{margin:28px 0 16px}button:disabled{opacity:.55;cursor:not-allowed}
-caption{text-align:left;padding:12px 24px;color:var(--ink-500);font-size:.85rem}.btn+.btn{margin-left:0}
+.field-error{display:block;color:var(--red-700);margin-top:var(--sp-4)}.form-field input[aria-invalid=true]{border-color:var(--red-700)}
+.text-link{color:var(--green-700);text-decoration:underline}.empty{text-align:center;padding:var(--sp-24);color:var(--ink-500)}
+.actions{display:flex;gap:var(--sp-8);align-items:center;flex-wrap:wrap}.stack{display:grid;gap:var(--sp-8);margin-top:var(--sp-16)}
+.stack input,.stack select{padding:var(--sp-12);border:1px solid var(--border);border-radius:var(--radius-s);background:var(--bg);font:inherit;width:100%}
+.filter-row{align-items:end;flex-wrap:wrap}.filter-row .form-field{margin-bottom:0}.check{display:flex;align-items:center;gap:var(--sp-8);margin-bottom:var(--sp-16)}
+.panel-pad>h2,.panel-pad>h3{margin-bottom:var(--sp-16)}.panel-pad>p{margin-bottom:var(--sp-16)}.panel-pad>form{margin-top:var(--sp-16)}
+.main>section>h2,.main>section>h3{margin:var(--sp-24) 0 var(--sp-16)}button:disabled{opacity:.55;cursor:not-allowed}
+caption{text-align:left;padding:var(--sp-12) var(--sp-24);color:var(--ink-500);font-size:.85rem}.btn+.btn{margin-left:0}
 .auth-panel .message{font-size:.82rem}.auth-panel .stat-row-mini .num{font-size:1.6rem}
-.map-note{white-space:normal;text-align:center;max-width:90%;width:max-content}.map-status{max-width:1100px;margin:16px auto}
-.metric-note{display:block;font-size:.72rem;color:var(--ink-500);margin-top:7px}.public-error{max-width:1100px;margin:20px auto}
-.match-card{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding:18px 22px;gap:16px}
+.map-note{white-space:normal;text-align:center;max-width:90%;width:max-content}.map-status{max-width:1100px;margin:var(--sp-16) auto}
+.metric-note{display:block;font-size:.72rem;color:var(--ink-500);margin-top:var(--sp-8)}.public-error{max-width:1100px;margin:var(--sp-20) auto}
+.match-card{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--sp-12);padding:var(--sp-16) var(--sp-24);gap:var(--sp-16)}
 .match-card:first-of-type{background:var(--green-100);border-color:var(--green-100)}
-.interaction-message{position:fixed;bottom:16px;right:16px;max-width:420px;z-index:50;box-shadow:var(--shadow-card)}
-.auth-panel.wide{margin:0 auto}.registration-side{padding:56px 32px}.need-card .progress-track{clear:both}
-.pending-note{font-size:.85rem;color:var(--ink-500);margin:12px 0}.info-strip .v{overflow-wrap:anywhere}
+.interaction-message{position:fixed;bottom:var(--sp-16);right:var(--sp-16);max-width:420px;z-index:50;box-shadow:var(--shadow-card)}
+.auth-panel.wide{margin:0 auto}.registration-side{padding:var(--sp-48) var(--sp-32)}.need-card .progress-track{clear:both}
+.pending-note{font-size:.85rem;color:var(--ink-500);margin:var(--sp-12) 0}.info-strip .v{overflow-wrap:anywhere}
 .section-head .message{text-align:left}.form-row .form-field{min-width:0}
 @media(max-width:960px){.topbar{gap:14px;flex-wrap:wrap}.app-user{flex-wrap:wrap;gap:8px}.app-header{gap:10px;flex-wrap:wrap}.contact-row{grid-template-columns:1fr}.auth-panel{padding:24px}.filter-row{align-items:stretch}.match-card{flex-wrap:wrap}.hero-actions{flex-wrap:wrap}.hero-actions .btn{white-space:normal;max-width:100%}}
+
+
+/* ===== Espaciado de los componentes de styles.css (no se puede editar: se corrige acá) ===== */
+/* Tarjetas y paneles: un solo relleno (antes 22, 24, 26 y 28 según el componente). */
+.simple-card,.entity-card,.mission-card,.need-card,.panel-pad{padding:var(--sp-24)}
+.stat-card{padding:var(--sp-24) var(--sp-16)}
+.upload-box{padding:var(--sp-48) var(--sp-16)}
+.auth-panel{padding:var(--sp-32)}
+/* Formularios: campos de 44px de alto y un ritmo único (antes 11/14/18/7 px). */
+.form-field{margin-bottom:var(--sp-16)}
+.form-field label{margin-bottom:var(--sp-8)}
+.form-field input,.form-field select{padding:var(--sp-12) var(--sp-16)}
+.filter-select{padding:var(--sp-12) var(--sp-16)}
+.section-label{margin:var(--sp-24) 0 var(--sp-16);padding-bottom:var(--sp-8)}
+.contact-row{gap:var(--sp-16);margin-bottom:var(--sp-16)}
+.radio-inline{padding-bottom:var(--sp-12)}
+.dashed-btn{padding:var(--sp-12) var(--sp-16);margin-bottom:var(--sp-24)}
+/* Botones, etiquetas y navegación. */
+.badge{padding:var(--sp-4) var(--sp-12)}
+.eyebrow{padding:var(--sp-8) var(--sp-16)}
+.role-tabs .tab-btn{padding:var(--sp-8) var(--sp-12)}
+.main{padding:var(--sp-32) var(--sp-40)}
+.main h1{margin-bottom:var(--sp-24)}
+.section{padding:var(--sp-48) var(--sp-32)}
+.hero-actions{gap:var(--sp-16)}
+
+/* La franja de datos (Donación, Destino, Camión...) tenía relleno doble: la regla original le ponía 18px 24px a
+   TODO div dentro, incluidas las etiquetas y los valores, y cada entrega ocupaba ~300px de alto. */
+.info-strip>div{padding:var(--sp-16) var(--sp-24)}
+.info-strip .k,.info-strip .v{padding:0}
+.info-strip .k{margin-bottom:var(--sp-4)}
+
+/* ===== Seguimiento: mapa de camiones (Leaflet) y su lista ===== */
+.seguimiento-mapa{margin-bottom:0;z-index:0}
+.panel>.map-status{margin:var(--sp-16) var(--sp-24)}
+.camiones-lista{list-style:none;padding:0;margin:0 var(--sp-24) var(--sp-16);display:grid;gap:var(--sp-8)}
+.camiones-lista li{display:flex;flex-wrap:wrap;gap:var(--sp-4) var(--sp-16);padding:var(--sp-8) var(--sp-12);border-radius:var(--radius-s);background:var(--bg-soft)}
+
+/* ===== Tablet y celular ===== */
+@media (max-width:960px){
+  .form-row,.contact-row{gap:0}                     /* apiladas, los campos ya traen su propio margen: antes sumaban 32-34px */
+  .main{padding:var(--sp-24) var(--sp-16)}
+  .auth-topbar{padding:var(--sp-16)}
+}
+@media (max-width:640px){
+  .container{padding:0 var(--sp-16)}
+  .auth-topbar{padding:var(--sp-12) var(--sp-16)}
+  .hero{padding:var(--sp-48) var(--sp-16) var(--sp-32)}
+  .hero h1{font-size:clamp(2rem,9vw,3rem)}
+  .hero-actions{flex-direction:column;align-items:stretch;max-width:20rem;margin-left:auto;margin-right:auto}
+  .hero-actions .btn{width:100%}
+  .section{padding:var(--sp-40) var(--sp-16)}
+  .section-head{margin-bottom:var(--sp-24)}
+  .section-head h2,.cta-banner h2{font-size:1.6rem}
+  .cta-banner{padding:var(--sp-32) var(--sp-20)}
+  .site-footer{padding:var(--sp-24) var(--sp-16)}
+  .auth-form-side,.registration-side{padding:var(--sp-24) var(--sp-16)}
+  .auth-panel{padding:var(--sp-20)}
+  .simple-card,.entity-card,.mission-card,.need-card,.panel-pad{padding:var(--sp-16)}
+  .stat-card{padding:var(--sp-20) var(--sp-16)}
+  .bien-row,.contact-row{padding:var(--sp-12)}
+  .upload-box{padding:var(--sp-32) var(--sp-16)}
+  .info-strip>div{padding:var(--sp-12) var(--sp-16)}
+  thead th,tbody td{padding:var(--sp-12) var(--sp-16)}
+  caption{padding:var(--sp-12) var(--sp-16)}
+  .match-card{padding:var(--sp-12) var(--sp-16)}
+  .filter-row{flex-direction:column;align-items:stretch}
+  .filter-row .form-field,.filter-select{width:100%}
+  .notif-panel{left:var(--sp-16);right:var(--sp-16);width:auto}
+  .interaction-message{left:var(--sp-16);right:var(--sp-16);max-width:none}
+  .seguimiento-mapa{height:280px}
+  .panel>.map-status{margin:var(--sp-12) var(--sp-16)}
+  .camiones-lista{margin:0 var(--sp-16) var(--sp-12)}
+}
+
+/* ===== Pantallas táctiles: zonas de toque de al menos 44px ===== */
+@media (pointer:coarse){
+  .main .btn-sm,.tab-btn,.dashed-btn,.filter-select,.form-field input,.form-field select,.stack input,.stack select{min-height:44px}
+}

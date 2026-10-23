@@ -45,6 +45,11 @@ public class LogisticaClient {
         });
     }
 
+    public UbicacionCamion seguimiento(String rutaId) {
+        return ApiCalls.execute("Logística", () -> http.get().uri("/rutas/{id}/seguimiento", rutaId)
+                .retrieve().body(UbicacionCamion.class));
+    }
+
     public void recepcion(String rutaId, String entregaId, boolean recibida, String motivo) {
         String action = recibida ? "confirmar-recepcion" : "no-recibida";
         ApiCalls.execute("Logística", () -> http.post()
