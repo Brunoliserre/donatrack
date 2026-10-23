@@ -39,6 +39,10 @@ final class ApiFixture implements AutoCloseable {
     final List<Request> requests = new CopyOnWriteArrayList<>();
     volatile boolean unavailable;
     volatile boolean empty;
+    /** El seguimiento GPS de las rutas responde 503, sin que falle el resto de logística. */
+    volatile boolean seguimientoCaido;
+    /** El camión existe pero todavía no reportó ninguna posición. */
+    volatile boolean seguimientoSinUbicacion;
     private final HttpServer server;
 
     ApiFixture() {
@@ -54,7 +58,7 @@ final class ApiFixture implements AutoCloseable {
                     new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8),
                     exchange.getRequestHeaders().getFirst("Authorization"),
                     exchange.getRequestHeaders().getFirst("Content-Type")));
-            int status = unavailable || path.contains("/999/") ? 503
+            int status = unavailable || path.contains("/999/") || (seguimientoCaido && path.endsWith("/seguimiento")) ? 503
                     : isImportStart(method, path) ? 202 : 200;
             String body = status == 503 ? "{\"internalSecret\":\"must-not-be-rendered\"}"
                     : empty ? (path.equals("/public/landing") ? "{}" : "[]") : response(method, path);
@@ -110,6 +114,12 @@ final class ApiFixture implements AutoCloseable {
                     """;
             case "/donantes/1/insignias" -> """
                     [{"nombre":"Solidario","textoDescriptivo":"Primera donación","fechaObtencion":"2026-10-10","visibleEnPerfil":true}]
+                    """;
+            case "/rutas/ruta1/seguimiento" -> seguimientoSinUbicacion
+                    ? "{\"rutaId\":\"ruta1\",\"patenteCamion\":\"AA123BB\",\"ubicacion\":null,\"avance\":0.0}"
+                    : """
+                    {"rutaId":"ruta1","patenteCamion":"AA123BB","avance":50.0,
+                     "ubicacion":{"latitud":-34.6037,"longitud":-58.3816,"velocidadKmH":38.5,"fechaHora":"2026-10-23T15:30:00"}}
                     """;
             case "/camiones" -> """
                     [{"id":"cam1","patente":"AA123BB","capacidadVolumen":20.0,"altura":3.2,"capacidadCarga":2000.0}]

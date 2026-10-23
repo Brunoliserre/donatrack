@@ -66,7 +66,7 @@ public class ResourceServerConfig {
                         .requestMatchers("/webhook", "/gps/reportes").permitAll()
                         // Seguimiento: donantes y entidades consultan las rutas; la entidad confirma la recepción. Camiones, planificación
                         // y el alta o cambio de rutas quedan en el default (ADMIN).
-                        .requestMatchers(HttpMethod.GET, "/rutas", "/rutas/*").hasAnyRole(ADMIN, DONANTE, ENTIDAD)
+                        .requestMatchers(HttpMethod.GET, "/rutas", "/rutas/*", "/rutas/*/seguimiento").hasAnyRole(ADMIN, DONANTE, ENTIDAD)
                         .requestMatchers(HttpMethod.POST, "/rutas/*/entregas/*/confirmar-recepcion", "/rutas/*/entregas/*/no-recibida")
                                 .hasAnyRole(ADMIN, ENTIDAD)
                         // Por defecto, lo que no está listado es solo de administración.

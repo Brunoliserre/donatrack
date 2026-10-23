@@ -2,10 +2,15 @@ package ar.edu.utn.frba.dds.web.services;
 
 import ar.edu.utn.frba.dds.web.clients.DonacionesClient;
 import ar.edu.utn.frba.dds.web.clients.LogisticaClient;
+import ar.edu.utn.frba.dds.web.viewmodels.CamionView;
 import ar.edu.utn.frba.dds.web.viewmodels.EntregaView;
 import ar.edu.utn.frba.dds.web.viewmodels.AssignedDonation;
 import ar.edu.utn.frba.dds.web.clients.ApiException;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.security.access.AccessDeniedException;
@@ -55,6 +60,89 @@ public class SeguimientoService {
             throw new AccessDeniedException("La entrega no pertenece a esta entidad.");
         }
         logistica.recepcion(ruta, entrega, recibida, motivo);
+    }
+
+    public List<CamionView> camionesDeDonante(long id) {
+        return camiones(paraDonante(id));
+    }
+
+    public List<CamionView> camionesDeEntidad(long id) {
+        return camiones(paraEntidad(id));
+    }
+
+    /**
+     * Un camión por cada ruta iniciada que todavía lleva alguna entrega pendiente de la persona. Cada ruta se
+     * consulta por separado: si una falla, queda con su mensaje y no afecta a las demás ni a la página.
+     */
+    public List<CamionView> camiones(List<EntregaView> entregas) {
+        Map<String, int[]> porCamion = new HashMap<>();   // camión -> {entregas de la persona, completadas}
+        Map<String, int[]> porRutaCuentas = new HashMap<>();   // ruta -> lo mismo, para rutas sin camión conocido
+        Map<String, String> rutasActivas = new LinkedHashMap<>();   // ruta -> id interno de su camión
+        for (EntregaView e : entregas) {
+            boolean terminada = finalizada(e.entrega().estado());
+            if (e.camionId() != null) contar(porCamion, e.camionId(), terminada);
+            if (e.rutaId() != null) contar(porRutaCuentas, e.rutaId(), terminada);
+            if ("INICIADA".equals(e.estadoRuta()) && e.rutaId() != null && !terminada) {
+                rutasActivas.putIfAbsent(e.rutaId(), e.camionId());
+            }
+        }
+        // Un camión físico está en un solo lugar: sus rutas se unen. Las rutas sin camión conocido quedan aparte.
+        Map<String, CamionView> grupos = new LinkedHashMap<>();
+        Map<String, int[]> cuentasDelGrupo = new HashMap<>();
+        rutasActivas.forEach((ruta, camionId) -> {
+            String clave = camionId != null ? "camion:" + camionId : "ruta:" + ruta;
+            grupos.merge(clave, camion(ruta, camionId), CamionView::unidoCon);
+            cuentasDelGrupo.putIfAbsent(clave, camionId != null ? porCamion.get(camionId) : porRutaCuentas.get(ruta));
+        });
+        grupos.replaceAll((clave, vista) -> vista.conCuentas(cuentasDelGrupo.get(clave)[0], cuentasDelGrupo.get(clave)[1]));
+        return List.copyOf(grupos.values());
+    }
+
+    /** Las entregas en camino: las que se siguen en el mapa. El resto (entregadas, pendientes…) va en otra tabla. */
+    public List<EntregaView> enTraslado(List<EntregaView> entregas) {
+        return entregas.stream().filter(e -> "EN_TRASLADO".equals(e.entrega().estado())).toList();
+    }
+
+    public List<EntregaView> otras(List<EntregaView> entregas) {
+        return entregas.stream().filter(e -> !"EN_TRASLADO".equals(e.entrega().estado())).toList();
+    }
+
+    private static void contar(Map<String, int[]> cuentas, String clave, boolean terminada) {
+        int[] c = cuentas.computeIfAbsent(clave, k -> new int[2]);
+        c[0]++;
+        if (terminada) c[1]++;
+    }
+
+    /**
+     * Para que la plantilla encuentre el camión de cada entrega: por su ruta si está activa y, si no (una ruta cuyas
+     * entregas ya terminaron), por el id de su camión, así una entrega entregada no parece de otro camión.
+     */
+    public Map<String, CamionView> porRuta(List<EntregaView> entregas, List<CamionView> camiones) {
+        Map<String, CamionView> porRuta = new LinkedHashMap<>();
+        Map<String, CamionView> porCamion = new HashMap<>();
+        for (CamionView camion : camiones) {
+            camion.rutaIds().forEach(ruta -> porRuta.putIfAbsent(ruta, camion));
+            if (camion.camionId() != null) porCamion.putIfAbsent(camion.camionId(), camion);
+        }
+        for (EntregaView e : entregas) {
+            if (e.rutaId() != null && e.camionId() != null && porCamion.containsKey(e.camionId())) {
+                porRuta.putIfAbsent(e.rutaId(), porCamion.get(e.camionId()));
+            }
+        }
+        return porRuta;
+    }
+
+    private CamionView camion(String rutaId, String camionId) {
+        try {
+            return CamionView.de(rutaId, camionId, logistica.seguimiento(rutaId));
+        } catch (ApiException exception) {
+            return CamionView.conError(rutaId, camionId, exception.getMessage());
+        }
+    }
+
+    private static boolean finalizada(String estadoEntrega) {
+        return "ENTREGADA".equals(estadoEntrega) || "NO_RECIBIDA".equals(estadoEntrega)
+                || "NO_SATISFACTORIA".equals(estadoEntrega);
     }
 
     private List<EntregaView> entregas() {

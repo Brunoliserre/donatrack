@@ -19,6 +19,7 @@
 #   --cantidad N         cantidad de unidades del bien (por defecto 3)
 #   --descripcion TXT    descripción del bien (por defecto "Sillas de prueba")
 #   -n N                 cuántas donaciones crear de ese estado (por defecto 1)
+#   --solo-id            imprime únicamente el id de cada donación creada (el resto va por stderr); para otros scripts
 #   -h, --ayuda          muestra esta ayuda
 #
 # Requisitos: el stack levantado y, en el .env, una persona administradora (ver scripts/seed-admin.sh):
@@ -52,10 +53,11 @@ numero() { [[ "$2" =~ ^[0-9]+$ ]] && [ "$2" -gt 0 ] || die "$1 debe ser un núme
 json_texto() { local s=$1; s=${s//\\/\\\\}; s=${s//\"/\\\"}; printf '%s' "$s"; }
 id_raiz() { awk -v nivel="$1" -f scripts/id-raiz.awk; }   # nivel 1: objeto; nivel 2: primer objeto de un arreglo
 
-ESTADO=""; DONANTE=""; ENTIDAD=""; CANTIDAD=3; DESCRIPCION="Sillas de prueba"; VECES=1
+ESTADO=""; DONANTE=""; ENTIDAD=""; CANTIDAD=3; DESCRIPCION="Sillas de prueba"; VECES=1; SOLO_ID=0
 while [ $# -gt 0 ]; do
   case "$1" in
     -h|--ayuda) uso; exit 0 ;;
+    --solo-id)     SOLO_ID=1; shift ;;
     --donante)     [ $# -ge 2 ] || die "Falta el valor de --donante."; numero --donante "$2"; DONANTE=$2; shift 2 ;;
     --entidad)     [ $# -ge 2 ] || die "Falta el valor de --entidad."; numero --entidad "$2"; ENTIDAD=$2; shift 2 ;;
     --cantidad)    [ $# -ge 2 ] || die "Falta el valor de --cantidad."; numero --cantidad "$2"; CANTIDAD=$2; shift 2 ;;
@@ -171,7 +173,9 @@ crear() {   # crear ESTADO -> deja una donación en ese estado y la verifica
     real="$real (con entrega fallida)"
   fi
   destino=$(printf '%s' "$lectura" | grep -o '"entidadBeneficiariaDestino":"[^"]*"' | head -1 | sed 's/.*:"\(.*\)"/\1/' || true)
-  printf 'Donación #%-4s %-22s donante #%s%s\n' "$id" "$real" "$DONANTE" "${destino:+  -> $destino}"
+  local resumen
+  resumen=$(printf 'Donación #%-4s %-22s donante #%s%s' "$id" "$real" "$DONANTE" "${destino:+  -> $destino}")
+  if [ "$SOLO_ID" = 1 ]; then echo "$resumen" >&2; echo "$id"; else echo "$resumen"; fi
 }
 
 resolver_donante
@@ -181,4 +185,4 @@ lista=$ESTADO; [ "$ESTADO" != todos ] || lista=$ESTADOS
 for estado in $lista; do
   for ((i = 0; i < VECES; i++)); do crear "$estado"; done
 done
-echo "Listo. Podés verlas en las pantallas de la administración o con: curl -H \"Authorization: Bearer \$(scripts/token.sh admin)\" $DONACIONES/donaciones"
+[ "$SOLO_ID" = 1 ] || echo "Listo. Podés verlas en las pantallas de la administración o con: curl -H \"Authorization: Bearer \$(scripts/token.sh admin)\" $DONACIONES/donaciones"
