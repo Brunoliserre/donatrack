@@ -106,6 +106,11 @@ final class ApiFixture implements AutoCloseable {
             case "/donantes" -> "[{\"id\":1,\"nombreRazonSocial\":\"Donante real\",\"tipoDonante\":\"HUMANO\"}]";
             case "/public/landing" -> landing();
             case "/donaciones/10/ranking" -> "{\"resultados\":[{\"necesidad\":" + NECESIDAD + ",\"score\":0.9,\"posicion\":1}]}";
+            case "/rankings/mensual" -> """
+                    {"periodo":"2026-10","cerrado":false,"entradas":[
+                      {"posicion":1,"donanteId":1,"misionesCumplidas":3,"donaciones":5},
+                      {"posicion":2,"donanteId":99,"misionesCumplidas":1,"donaciones":2}]}
+                    """;
             case "/donantes/1/metricas" -> """
                     {"categoriaActual":"BRONCE","totalDonacionesHistorico":5,"totalOrganizacionesAyudadas":2,"posicionRankingActivos":3,"actividadesMensuales":[]}
                     """;

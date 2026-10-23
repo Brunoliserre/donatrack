@@ -73,7 +73,7 @@ class MvcIntegrationTest {
             "ADMIN,/admin/registrar-donante,Donante real",
             "ADMIN,/admin/asignar-beneficiaria?donacionId=10,Sillas para aula",
             "ADMIN,/admin/camiones,AA123BB",
-            "ADMIN,/admin/ranking,Consulta pendiente",
+            "ADMIN,/admin/ranking,Donante real",
             "ADMIN,/admin/importar-csv,Subir archivo",
             "ENTIDAD,/entidad/necesidades,Sillas para aula",
             "ENTIDAD,/entidad/donaciones,ENT-001",
