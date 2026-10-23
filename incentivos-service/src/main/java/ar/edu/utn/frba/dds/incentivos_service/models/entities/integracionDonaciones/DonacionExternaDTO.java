@@ -14,6 +14,8 @@ public class DonacionExternaDTO {
     private int cantidad;
     private String subcategoria;
     private String entidadBeneficiariaDestino;
+    // La categoría del bien (la misión "Completitud" cuenta categorías distintas, no subcategorías).
+    private String categoria;
 
     public DonacionExternaDTO() {
     }
@@ -57,6 +59,14 @@ public class DonacionExternaDTO {
 
     public void setSubcategoria(String subcategoria) {
         this.subcategoria = subcategoria;
+    }
+
+    public String getCategoria() {
+        return categoria;
+    }
+
+    public void setCategoria(String categoria) {
+        this.categoria = categoria;
     }
 
     public String getEntidadBeneficiariaDestino() {

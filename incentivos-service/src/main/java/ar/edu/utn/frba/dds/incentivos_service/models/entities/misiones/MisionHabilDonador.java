@@ -17,6 +17,12 @@ public class MisionHabilDonador extends Mision {
     public MisionHabilDonador(String nombre, int objetivo, int ordenSecuencial, CategoriaDonante categoriaDonante, Insignia insigniaAsociada, Mision siguiente){
         super(nombre, objetivo, ordenSecuencial, categoriaDonante, insigniaAsociada, siguiente);
     }
+    /** "Una donación que supere X bienes": con exactamente X todavía no se cumple. */
+    @Override
+    public int metaParaCumplir() {
+        return getObjetivo() + 1;
+    }
+
     @Override
     public int calcularProgreso(List<ResumenDonacion> resumenes) {
         return resumenes.stream()

@@ -11,6 +11,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 
 @Entity
@@ -46,15 +47,29 @@ public class ProgresoMision {
     }
 
     public boolean actualizar(List<ResumenDonacion> historial) {
+        return actualizar(historial, LocalDate.now());
+    }
+
+    /** Recalcula con el historial hasta la donación de {@code fecha}; si se completa, queda cumplida en esa fecha. */
+    public boolean actualizar(List<ResumenDonacion> historial, LocalDate fecha) {
         if (!desbloqueada || completada) return false;
 
-        this.progresoActual = mision.calcularProgreso(historial);
+        this.progresoActual = mision.calcularProgreso(historial, YearMonth.from(fecha));
 
-        if (progresoActual >= mision.getObjetivo()) {
-            marcarCompletada();
+        if (progresoActual >= mision.metaParaCumplir()) {
+            marcarCompletada(fecha);
             return true;   // recién completada
         }
         return false;
+    }
+
+    /**
+     * El progreso visto hoy, sin completar nada: solo cambia en las misiones que dependen del tiempo (una racha
+     * cortada vuelve a 0 aunque no haya donaciones nuevas). Las misiones se completan con donaciones, no con esto.
+     */
+    public void refrescar(List<ResumenDonacion> historial, YearMonth hoy) {
+        if (!desbloqueada || completada) return;
+        this.progresoActual = Math.min(mision.calcularProgreso(historial, hoy), mision.metaParaCumplir());
     }
 
     public void desbloquear() {
@@ -68,12 +83,12 @@ public class ProgresoMision {
     }
 
     public int distanciaRestante() {
-        return Math.max(0, mision.getObjetivo() - progresoActual);
+        return Math.max(0, mision.metaParaCumplir() - progresoActual);
     }
 
-    private void marcarCompletada() {
+    private void marcarCompletada(LocalDate fecha) {
         this.completada = true;
-        this.fechaCumplimiento = LocalDate.now();
+        this.fechaCumplimiento = fecha;
     }
 
     // Getters
