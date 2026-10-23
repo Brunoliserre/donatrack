@@ -49,10 +49,14 @@
       <h3>Datos de la donación</h3>
       <form th:action="@{/admin/cargar-donacion}" method="post" th:object="${cargaForm}">
         <div th:replace="~{fragments/forms :: errors}"></div>
-        <div class="form-field"><label for="donanteId">Donante</label><select th:field="*{donanteId}">
-            <option value="">Seleccionar donante</option>
-            <option th:each="d : ${donantes}" th:value="${d.id}" th:text="${d.nombreRazonSocial}"></option>
-          </select><small class="field-error" th:errors="*{donanteId}"></small></div>
+        <div class="form-field donor-combobox"><label for="donanteBusqueda">Donante</label><div
+            class="donor-combobox-control"><input id="donanteBusqueda" type="search" autocomplete="off"
+              placeholder="Buscá por nombre o documento" role="combobox" aria-autocomplete="list" aria-expanded="false"
+              aria-controls="donanteResultados" data-donor-search th:attr="data-url=@{/admin/donantes/selector}"><input
+              type="hidden" th:field="*{donanteId}" data-donor-id><ul id="donanteResultados" class="donor-results"
+              role="listbox" data-donor-results hidden></ul></div><small class="pending-note" data-donor-search-status
+            role="status">Ingresá al menos 3 caracteres para buscar.</small><small class="field-error"
+            th:errors="*{donanteId}"></small></div>
         <div th:replace="~{fragments/forms :: input('descripcion', 'Descripción general', 'text')}"></div>
         <p class="section-label">Bienes</p>
         <div id="goods">
@@ -96,7 +100,7 @@
         <button type="button" class="dashed-btn" id="addGood">+ Agregar otro bien</button>
         <p class="message info">La API recibe categorías y unidades embebidas. El catálogo compartido por ID está
           pendiente.</p>
-        <button class="btn btn-primary" th:disabled="${#lists.isEmpty(donantes)}">Registrar donación</button>
+        <button class="btn btn-primary">Registrar donación</button>
       </form>
     </div>
   </section>

@@ -1,7 +1,10 @@
 package ar.edu.utn.frba.dds.donaciones.repositories;
 
+import ar.edu.utn.frba.dds.donaciones.dto.DonanteSelectorDto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoContacto;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -10,6 +13,15 @@ import java.util.List;
 import java.util.Optional;
 
 public interface DonanteRepository extends RepositorioBase<Donante, Long> {
+
+    @Query("SELECT new ar.edu.utn.frba.dds.donaciones.dto.DonanteSelectorDto(d.id, d.nombreRazonSocial, d.tipoDonante) "
+            + "FROM Donante d WHERE LOWER(d.nombreRazonSocial) LIKE LOWER(CONCAT('%', :texto, '%')) "
+            + "ORDER BY d.nombreRazonSocial, d.id")
+    Slice<DonanteSelectorDto> buscarParaSelectorPorNombre(@Param("texto") String texto, Pageable pageable);
+
+    @Query("SELECT new ar.edu.utn.frba.dds.donaciones.dto.DonanteSelectorDto(d.id, d.nombreRazonSocial, d.tipoDonante) "
+            + "FROM Donante d WHERE d.documento = :documento ORDER BY d.nombreRazonSocial, d.id")
+    Slice<DonanteSelectorDto> buscarParaSelectorPorDocumento(@Param("documento") long documento, Pageable pageable);
 
     @Query("SELECT DISTINCT d FROM Donante d JOIN d.mediosContactos m WHERE m.tipo = :tipo AND m.detalle = :email")
     List<Donante> buscarTodosPorEmail(@Param("email") String email, @Param("tipo") TipoContacto tipo);

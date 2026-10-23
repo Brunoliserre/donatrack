@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.dds.donaciones.controllers;
 
 import ar.edu.utn.frba.dds.donaciones.dto.CargaDonacionRequest;
+import ar.edu.utn.frba.dds.donaciones.dto.DonanteSelectorPage;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
 import ar.edu.utn.frba.dds.donaciones.services.DonacionService;
@@ -25,6 +26,13 @@ public class DonanteController {
     @GetMapping
     public List<Donante> listar() {
         return donanteService.listarTodos();
+    }
+
+    @GetMapping("/selector")
+    public DonanteSelectorPage buscarParaSelector(@RequestParam(defaultValue = "") String texto,
+                                                   @RequestParam(defaultValue = "0") int pagina,
+                                                   @RequestParam(defaultValue = "20") int tamano) {
+        return donanteService.buscarParaSelector(texto, pagina, tamano);
     }
 
     @GetMapping("/{id}")

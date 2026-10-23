@@ -126,13 +126,19 @@ public class AdminController {
     }
 
     private String registroPage(Model model) {
-        try {
-            model.addAttribute("donantes", client.donantes());
-        } catch (ApiException exception) {
-            model.addAttribute("donantes", List.of());
-            model.addAttribute("error", exception.getMessage());
-        }
         return "admin/registrar-donante";
+    }
+
+    @GetMapping("/donantes/selector")
+    @ResponseBody
+    public ResponseEntity<ar.edu.utn.frba.dds.web.dto.DonacionesDtos.DonanteSelectorPage> buscarDonantesParaSelector(
+            @RequestParam(defaultValue = "") String texto,
+            @RequestParam(defaultValue = "0") int pagina) {
+        try {
+            return ResponseEntity.ok(client.buscarDonantesParaSelector(texto, Math.max(0, pagina), 20));
+        } catch (ApiException exception) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
+        }
     }
 
     @GetMapping("/asignar-beneficiaria")

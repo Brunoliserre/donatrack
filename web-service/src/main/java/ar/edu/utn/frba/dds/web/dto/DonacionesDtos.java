@@ -17,8 +17,16 @@ public final class DonacionesDtos {
     public static final class Subcategoria { private final Long id; private final String nombre; private final Categoria categoria; @java.beans.ConstructorProperties({"id", "nombre", "categoria"}) @JsonCreator public Subcategoria(Long id, String nombre, Categoria categoria) { this.id = id; this.nombre = nombre; this.categoria = categoria; } public Long id() { return id; } public String nombre() { return nombre; } public Categoria categoria() { return categoria; } }
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Bien { private final String descripcion; private final Integer cantidad; private final Subcategoria subcategoria; @java.beans.ConstructorProperties({"descripcion", "cantidad", "subcategoria"}) @JsonCreator public Bien(String descripcion, Integer cantidad, Subcategoria subcategoria) { this.descripcion = descripcion; this.cantidad = cantidad; this.subcategoria = subcategoria; } public String descripcion() { return descripcion; } public Integer cantidad() { return cantidad; } public Subcategoria subcategoria() { return subcategoria; } }
+    @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY,
+            getterVisibility = JsonAutoDetect.Visibility.NONE,
+            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Donante { private final Long id; private final String nombreRazonSocial; private final String tipoDonante; @java.beans.ConstructorProperties({"id", "nombreRazonSocial", "tipoDonante"}) @JsonCreator public Donante(Long id, String nombreRazonSocial, String tipoDonante) { this.id = id; this.nombreRazonSocial = nombreRazonSocial; this.tipoDonante = tipoDonante; } public Long id() { return id; } public String nombreRazonSocial() { return nombreRazonSocial; } public String tipoDonante() { return tipoDonante; } }
+    @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY,
+            getterVisibility = JsonAutoDetect.Visibility.NONE,
+            isGetterVisibility = JsonAutoDetect.Visibility.NONE)
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static final class DonanteSelectorPage { private final List<Donante> donantes; private final boolean hayMas; @java.beans.ConstructorProperties({"donantes", "hayMas"}) @JsonCreator public DonanteSelectorPage(List<Donante> donantes, boolean hayMas) { this.donantes = donantes == null ? List.of() : List.copyOf(donantes); this.hayMas = hayMas; } public List<Donante> donantes() { return donantes; } public boolean hayMas() { return hayMas; } }
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Estado { private final String tipo; @java.beans.ConstructorProperties({"tipo"}) @JsonCreator public Estado(String tipo) { this.tipo = tipo; } public String tipo() { return tipo; } }
     @JsonIgnoreProperties(ignoreUnknown = true)

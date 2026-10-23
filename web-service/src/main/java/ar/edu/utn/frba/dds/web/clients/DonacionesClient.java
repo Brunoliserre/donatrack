@@ -63,6 +63,12 @@ public class DonacionesClient {
                 .retrieve().body(Donante[].class)));
     }
 
+    public DonanteSelectorPage buscarDonantesParaSelector(String texto, int pagina, int tamano) {
+        return ApiCalls.execute("Donaciones", () -> http.get().uri(uri -> uri.path("/donantes/selector")
+                .queryParam("texto", texto).queryParam("pagina", pagina).queryParam("tamano", tamano).build())
+                .retrieve().body(DonanteSelectorPage.class));
+    }
+
     public void registrarDonante(long adminId, Object request) {
         post("/administradores/{id}/registrar-donante", request, adminId);
     }
