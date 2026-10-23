@@ -19,6 +19,10 @@ public class ValidadorEntrega {
 
   public static void validarTransicion(Entrega entrega, EstadoEntrega nuevoEstado) {
     EstadoEntrega estadoActual = entrega.getEstado();
+    // Map.of no admite claves nulas: sin este control, una entrega sin estado daba NullPointerException.
+    if (estadoActual == null) {
+      throw new IllegalStateException("La entrega no tiene estado; no se puede pasar a " + nuevoEstado);
+    }
 
     Set<EstadoEntrega> permitidos = TRANSICIONES_VALIDAS.getOrDefault(estadoActual, Set.of());
 

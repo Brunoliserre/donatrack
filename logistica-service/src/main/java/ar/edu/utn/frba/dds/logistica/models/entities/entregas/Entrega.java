@@ -14,7 +14,8 @@ public class Entrega {
     private String entidadBeneficiariaId;
     private String entidadBeneficiariaNombre;
     private String direccionDestino;
-    private EstadoEntrega estado;
+    // Toda entrega nueva arranca pendiente (como ya hacían el DTO, la planificación y el seeder por su cuenta).
+    private EstadoEntrega estado = EstadoEntrega.PENDIENTE;
     private String camionResponsableId;
     private LocalDate fechaProgramada;
     private LocalDateTime fechaHoraEntrega;

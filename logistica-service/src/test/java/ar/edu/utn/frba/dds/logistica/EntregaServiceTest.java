@@ -44,6 +44,8 @@ class EntregaServiceTest {
     void setUp() {
         entregaFallida = new Entrega();
         entregaFallida.setId("e-1");
+        // Como en la realidad: sale en el camión y la entidad informa que no la recibió.
+        entregaFallida.marcarEnTraslado("camion-1");
         entregaFallida.informarNoRecibida("nadie en domicilio");
 
         entregaEntregada = new Entrega();
