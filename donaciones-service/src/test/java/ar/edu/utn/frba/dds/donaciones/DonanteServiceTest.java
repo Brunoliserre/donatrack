@@ -1,6 +1,8 @@
 package ar.edu.utn.frba.dds.donaciones;
 
+import ar.edu.utn.frba.dds.donaciones.dto.DonanteSelectorDto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoContacto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDocumento;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDonante;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonanteRepository;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.SliceImpl;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,6 +22,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -78,5 +82,34 @@ class DonanteServiceTest {
 
         d.setUltimaActividad(LocalDate.now().minusDays(21));
         assertTrue(d.necesitaNotificacionInactividad(), "con 21 dias necesita notificacion");
+    }
+
+    @Test
+    @DisplayName("buscarParaSelector busca un documento numerico de forma exacta")
+    void buscaDocumentoExactoParaElSelector() {
+        var donante = new DonanteSelectorDto(1L, "Juan Perez", TipoDonante.HUMANO,
+                TipoDocumento.DNI, 12345678L);
+        when(donanteRepository.buscarParaSelectorPorDocumento(eq(12345678L), any()))
+                .thenReturn(new SliceImpl<>(List.of(donante)));
+
+        var resultado = donanteService.buscarParaSelector("12345678", 0, 20);
+
+        assertTrue(resultado.donantes().contains(donante));
+        verify(donanteRepository).buscarParaSelectorPorDocumento(eq(12345678L), any());
+        verify(donanteRepository, never()).buscarParaSelectorPorNombreOEmail(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("buscarParaSelector consulta nombre y correo sin duplicar por medios de contacto")
+    void buscaNombreOCorreoParaElSelector() {
+        var donante = new DonanteSelectorDto(2L, "Ana Lopez", TipoDonante.HUMANO,
+                TipoDocumento.DNI, 23456789L);
+        when(donanteRepository.buscarParaSelectorPorNombreOEmail(eq("ana@mail.com"), eq(TipoContacto.EMAIL), any()))
+                .thenReturn(new SliceImpl<>(List.of(donante)));
+
+        var resultado = donanteService.buscarParaSelector("ana@mail.com", 0, 20);
+
+        assertTrue(resultado.donantes().contains(donante));
+        verify(donanteRepository).buscarParaSelectorPorNombreOEmail(eq("ana@mail.com"), eq(TipoContacto.EMAIL), any());
     }
 }

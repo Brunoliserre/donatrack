@@ -51,11 +51,11 @@
         <div th:replace="~{fragments/forms :: errors}"></div>
         <div class="form-field donor-combobox"><label for="donanteBusqueda">Donante</label><div
             class="donor-combobox-control"><input id="donanteBusqueda" type="search" autocomplete="off"
-              placeholder="Buscá por nombre o documento" role="combobox" aria-autocomplete="list" aria-expanded="false"
+              placeholder="Buscá por nombre, documento o correo" role="combobox" aria-autocomplete="list" aria-expanded="false"
               aria-controls="donanteResultados" data-donor-search th:attr="data-url=@{/admin/donantes/selector}"><input
               type="hidden" th:field="*{donanteId}" data-donor-id><ul id="donanteResultados" class="donor-results"
               role="listbox" data-donor-results hidden></ul></div><small class="pending-note" data-donor-search-status
-            role="status">Ingresá al menos 3 caracteres para buscar.</small><small class="field-error"
+            role="status">Ingresá al menos 3 caracteres para buscar por nombre, documento o correo.</small><small class="field-error"
             th:errors="*{donanteId}"></small></div>
         <div th:replace="~{fragments/forms :: input('descripcion', 'Descripción general', 'text')}"></div>
         <p class="section-label">Bienes</p>

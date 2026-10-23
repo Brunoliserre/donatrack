@@ -131,7 +131,9 @@ class MvcIntegrationTest {
 
         mvc.perform(get("/admin/donantes/selector").with(as("ADMIN")).param("texto", "Donante"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.donantes[0].nombreRazonSocial").value("Donante real"));
+                .andExpect(jsonPath("$.donantes[0].nombreRazonSocial").value("Donante real"))
+                .andExpect(jsonPath("$.donantes[0].tipoDocumento").value("DNI"))
+                .andExpect(jsonPath("$.donantes[0].documento").value(12345678));
         assertThat(API.requests).anySatisfy(r -> {
             assertThat(r.path()).isEqualTo("/donantes/selector");
             assertThat(r.query()).contains("texto=Donante", "pagina=0", "tamano=20");

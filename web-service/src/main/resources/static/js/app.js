@@ -343,7 +343,10 @@ if (donorSearch && donorResults) {
       name.textContent = donor.nombreRazonSocial;
       const type = document.createElement('span');
       type.className = 'donor-result-type';
-      type.textContent = donor.tipoDonante === 'JURIDICO' ? 'Persona jurídica' : 'Persona humana';
+      const documentText = donor.tipoDocumento && donor.documento != null
+        ? donor.tipoDocumento + ' ' + new Intl.NumberFormat('es-AR').format(donor.documento) : 'Documento no informado';
+      type.textContent = documentText + ' · '
+        + (donor.tipoDonante === 'JURIDICO' ? 'Persona jurídica' : 'Persona humana');
       option.append(name, type);
       option.addEventListener('mousedown', event => event.preventDefault());
       option.addEventListener('click', () => select(donor));
@@ -361,7 +364,7 @@ if (donorSearch && donorResults) {
     donorId.value = '';
     if (texto.length < 3) {
       close();
-      if (status) status.textContent = 'Ingresá al menos 3 caracteres para buscar.';
+      if (status) status.textContent = 'Ingresá al menos 3 caracteres para buscar por nombre, documento o correo.';
       return;
     }
     timer = window.setTimeout(async () => {
