@@ -75,23 +75,73 @@ public class PerfilIncentivosDonante {
         this.insigniasObtenidas = new ArrayList<>();
     }
 
+    /**
+     * Suma una donación al perfil. Las donaciones se reproducen en orden de fecha y la misión en curso se evalúa con
+     * el historial hasta esa donación, así que una misión queda cumplida en la fecha de la donación que la completó.
+     * Si al completarse la siguiente ya está cumplida con el mismo historial, se completa también (en orden).
+     * Una donación sin fecha (todavía en el depósito) cuenta para los totales, no para la actividad mensual.
+     */
     public void actualizarConDonacion(ResumenDonacion resumen) {
         historial.add(resumen);
 
         metricas.actualizarConDonacion(resumen);
-        obtenerOCrearActividadMensual(resumen.getFecha()).registrarDonacion();
+        LocalDate fecha = resumen.getFecha() != null ? resumen.getFecha() : LocalDate.now();
+        if (resumen.getFecha() != null) {
+            obtenerOCrearActividadMensual(fecha).registrarDonacion();
+        }
 
         ProgresoMision actual = obtenerMisionActual();
-        if (actual == null) return; // todas las misiones completadas
-
-        boolean recienCompletada = actual.actualizar(historial);
-
-        if (recienCompletada) {
-            otorgarInsignia(actual);
+        while (actual != null && actual.actualizar(historial, fecha)) {
+            otorgarInsignia(actual, fecha);
             desbloquearSiguiente(actual);
-            obtenerOCrearActividadMensual(resumen.getFecha()).registrarMisionCumplida();
+            obtenerOCrearActividadMensual(fecha).registrarMisionCumplida();
             recalcularCategoria();
+            actual = obtenerMisionActual();
         }
+    }
+
+    /** El progreso de la misión en curso visto hoy (una racha se corta si pasó un mes completo sin donar). */
+    public void refrescarProgreso(YearMonth hoy) {
+        ProgresoMision actual = obtenerMisionActual();
+        if (actual != null) actual.refrescar(historial, hoy);
+    }
+
+    /**
+     * Difunde las insignias obtenidas que todavía no se publicaron, una sola vez cada una. Si una publicación falla,
+     * esa insignia queda pendiente y se reintenta la próxima vez.
+     */
+    public void publicarInsigniasPendientes(LocalDate hoy) {
+        for (InsigniaObtenida obtenida : insigniasObtenidas) {
+            if (!obtenida.pendienteDePublicar()) continue;
+            try {
+                obtenida.getInsignia().publicar(nombreUsuario);
+                obtenida.marcarPublicada(hoy);
+            } catch (RuntimeException fallo) {
+                // queda pendiente
+            }
+        }
+    }
+
+    /**
+     * Lo que no se deduce de las donaciones se toma del perfil guardado antes: su id, la posición del último ranking
+     * cerrado y, de cada insignia que ya tenía, si la eligió visible y si ya se difundió.
+     */
+    public void conservarDe(PerfilIncentivosDonante previo) {
+        this.id = previo.id;
+        this.metricas.actualizarPosicionRanking(previo.metricas.getPosicionRankingActivos());
+        for (InsigniaObtenida obtenida : insigniasObtenidas) {
+            previo.insigniasObtenidas.stream()
+                    .filter(anterior -> mismaInsignia(anterior.getInsignia(), obtenida.getInsignia()))
+                    .findFirst()
+                    .ifPresent(obtenida::conservarDe);
+        }
+    }
+
+    private static boolean mismaInsignia(Insignia a, Insignia b) {
+        if (a == b) return true;
+        if (a == null || b == null) return false;
+        if (a.getId() != null && b.getId() != null) return a.getId().equals(b.getId());
+        return Objects.equals(a.getNombre(), b.getNombre());
     }
 
     public ProgresoMision obtenerMisionActual() {
@@ -111,11 +161,12 @@ public class PerfilIncentivosDonante {
         }
     }
 
-    private void otorgarInsignia(ProgresoMision completada) {
+    // La difusión no va acá: el perfil se recalcula seguido y publicaría de nuevo (ver publicarInsigniasPendientes).
+    private void otorgarInsignia(ProgresoMision completada, LocalDate fecha) {
         Insignia insignia = completada.getMision().getInsigniaAsociada();
-        InsigniaObtenida obtenida = new InsigniaObtenida(insignia);
-        insigniasObtenidas.add(obtenida);
-        insignia.publicar(nombreUsuario);
+        if (insignia != null) {
+            insigniasObtenidas.add(new InsigniaObtenida(insignia, fecha));
+        }
     }
 
     private void desbloquearSiguiente(ProgresoMision completada) {
@@ -155,4 +206,6 @@ public class PerfilIncentivosDonante {
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Long getDonanteId() { return donanteId; }
+    public String getNombreUsuario() { return nombreUsuario; }
+    public List<ResumenDonacion> getHistorial() { return historial; }
 }

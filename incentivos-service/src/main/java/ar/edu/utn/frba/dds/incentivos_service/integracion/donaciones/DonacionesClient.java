@@ -61,13 +61,24 @@ public class DonacionesClient {
 
         String subcategoria = respuesta.subcategoria != null ? respuesta.subcategoria.nombre : null;
 
-        return new DonacionExternaDTO(
+        DonacionExternaDTO donacion = new DonacionExternaDTO(
                 respuesta.fechaDeAsignacion,
-                respuesta.estadoActual,
+                respuesta.estadoDonacion(),
                 respuesta.cantidad,
                 subcategoria,
                 respuesta.entidadBeneficiariaDestino
         );
+        if (respuesta.subcategoria != null && respuesta.subcategoria.categoria != null) {
+            donacion.setCategoria(respuesta.subcategoria.categoria.nombre);
+        }
+        return donacion;
+    }
+
+    /** El nombre o la razón social del donante, para mencionarlo al difundir sus insignias. */
+    public String obtenerNombreDonante(Long donanteId) {
+        DonanteApiResponse respuesta = restClient.get().uri("/donantes/{id}", donanteId).retrieve()
+                .body(DonanteApiResponse.class);
+        return respuesta == null ? null : respuesta.nombreRazonSocial;
     }
 
     /**
@@ -77,19 +88,42 @@ public class DonacionesClient {
     @JsonIgnoreProperties(ignoreUnknown = true)
     private static class DonacionApiResponse {
         public java.time.LocalDate fechaDeAsignacion;
-        public EstadoDonacion estadoActual;
+        // Donaciones publica el estado como objeto: "estado": {"tipo": "ENTREGADA"}. Antes se leía "estadoActual",
+        // que no existe: todas las donaciones quedaban sin estado y ninguna contaba como exitosa.
+        public EstadoApiResponse estado;
         public int cantidad;
         public SubcategoriaApiResponse subcategoria;
         public String entidadBeneficiariaDestino;
+
+        EstadoDonacion estadoDonacion() {
+            if (estado == null || estado.tipo == null) return null;
+            try {
+                return EstadoDonacion.valueOf(estado.tipo);
+            } catch (IllegalArgumentException desconocido) {
+                return null;   // un estado nuevo en donaciones no rompe el perfil
+            }
+        }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private static class EstadoApiResponse {
+        public String tipo;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     private static class DonanteApiResponse {
         public Long id;
+        public String nombreRazonSocial;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     private static class SubcategoriaApiResponse {
+        public String nombre;
+        public CategoriaApiResponse categoria;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private static class CategoriaApiResponse {
         public String nombre;
     }
 }

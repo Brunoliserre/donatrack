@@ -8,4 +8,7 @@ import java.util.Optional;
 
 public interface RankingMensualDonantesRepository extends JpaRepository<RankingMensualDonantes, Long> {
     Optional<RankingMensualDonantes> findByPeriodo(LocalDate periodo);
+
+    /** El último mes cerrado. */
+    Optional<RankingMensualDonantes> findFirstByOrderByPeriodoDesc();
 }

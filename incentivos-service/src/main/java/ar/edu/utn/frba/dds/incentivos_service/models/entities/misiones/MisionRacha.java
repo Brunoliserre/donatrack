@@ -23,14 +23,24 @@ public class MisionRacha extends Mision {
 
     @Override
     public int calcularProgreso(List<ResumenDonacion> resumenes){
+        return calcularProgreso(resumenes, YearMonth.now());
+    }
+
+    /**
+     * Meses consecutivos con donación que terminan en {@code referencia} o en el mes anterior: si pasa un mes
+     * completo sin donar, la racha se pierde. Las donaciones sin fecha no cuentan para la racha.
+     */
+    @Override
+    public int calcularProgreso(List<ResumenDonacion> resumenes, YearMonth referencia){
         if(resumenes == null || resumenes.isEmpty()){
             return 0;
         }
         Set<YearMonth> mesesConDonacion = resumenes.stream()
+                .filter(r -> r.getFecha() != null)
                 .map(r -> YearMonth.from(r.getFecha()))
                 .collect(Collectors.toSet());
 
-        YearMonth mesActual = YearMonth.now();
+        YearMonth mesActual = referencia;
 
         YearMonth mesDonacion;
 

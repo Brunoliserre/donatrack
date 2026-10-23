@@ -47,6 +47,7 @@ class ApiSecurityIntegrationTest {
 
     @MockitoBean IncentivosService service;
     @MockitoBean RankingService ranking;
+    @MockitoBean ar.edu.utn.frba.dds.incentivos_service.services.SchedulerIncentivosService cierre;
 
     @LocalServerPort int port;
 

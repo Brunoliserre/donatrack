@@ -66,7 +66,8 @@ public class RankingMensualDonantes {
 
     public List<EntradaRankingMensual> obtenerTop3() {
         return entradas.stream()
-                .filter(e -> e.getPosicion() <= 3)
+                .filter(e -> e.getPosicion() >= 1 && e.getPosicion() <= 3)
+                .sorted(Comparator.comparingInt(EntradaRankingMensual::getPosicion))
                 .toList();
     }
 

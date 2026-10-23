@@ -56,6 +56,12 @@ class RoleAuthorizationTest {
             new Rule("GET", "/donantes/1/metricas", "ADMIN", "DONANTE"),
             new Rule("GET", "/donantes/1/misiones", "ADMIN", "DONANTE"),
             new Rule("GET", "/donantes/1/insignias", "ADMIN", "DONANTE"),
+            new Rule("GET", "/donantes/1/misiones/estado", "ADMIN", "DONANTE"),
+            new Rule("PATCH", "/donantes/1/insignias/5", "ADMIN", "DONANTE"),
+            new Rule("GET", "/rankings/mensual", "ADMIN"),
+            new Rule("GET", "/metricas/globales", "ADMIN"),
+            new Rule("POST", "/rankings/mensual/cierres", "ADMIN"),
+            new Rule("GET", "/rankings/mensual/destacados", "ADMIN", "DONANTE", "ENTIDAD", "SERVICE"),
             new Rule("POST", "/donantes/1/metricas", "ADMIN"),
             new Rule("GET", "/ruta-que-no-esta-en-la-matriz", "ADMIN"));
 
@@ -87,6 +93,22 @@ class RoleAuthorizationTest {
     }
 
     @Test
+    void donorOnlyChangesTheVisibilityOfItsOwnBadges() throws Exception {
+        String propio = tokens.token("DONANTE", "7");
+        assertNotEquals(403, status("PATCH", "/donantes/7/insignias/1", propio));
+        assertEquals(403, status("PATCH", "/donantes/8/insignias/1", propio));
+        assertEquals(403, status("PATCH", "/donantes/7/insignias/1", tokens.token("ENTIDAD", "7")));
+    }
+
+    @Test
+    void theMonthlyPodiumIsPublicButTheFullRankingIsNot() throws Exception {
+        assertNotEquals(401, status("GET", "/rankings/mensual/destacados", null));
+        assertNotEquals(403, status("GET", "/rankings/mensual/destacados", null));
+        assertEquals(401, status("GET", "/rankings/mensual", null));
+        assertEquals(401, status("GET", "/metricas/globales", null));
+    }
+
+    @Test
     void adminSeesAnyDonorsIncentives() throws Exception {
         assertNotEquals(403, status("GET", "/donantes/8/metricas", tokens.token("ADMIN", "1")));
     }
@@ -106,6 +128,7 @@ class RoleAuthorizationTest {
     @Test
     void tokenWithoutRoleIsForbiddenEverywhere() throws Exception {
         for (Rule rule : RULES) {
+            if (rule.path().equals("/rankings/mensual/destacados")) continue;   // público
             assertEquals(403, status(rule.method(), rule.path(), tokens.token(null)),
                     rule.method() + " " + rule.path() + " sin rol");
         }

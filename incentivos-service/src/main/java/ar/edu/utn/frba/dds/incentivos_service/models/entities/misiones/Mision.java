@@ -6,6 +6,7 @@ import ar.edu.utn.frba.dds.incentivos_service.models.entities.insignias.Insignia
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -18,6 +19,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import org.hibernate.Hibernate;
+
+import java.time.YearMonth;
 import java.util.List;
 
 @Entity
@@ -63,6 +67,25 @@ public abstract class Mision {
     }
 
     public abstract int calcularProgreso(List<ResumenDonacion> resumenes);
+
+    /**
+     * El progreso visto desde un mes dado. Al reproducir el historial, la referencia es el mes de la donación que se
+     * está procesando (no hoy); solo importa en las misiones que dependen del tiempo, como la racha.
+     */
+    public int calcularProgreso(List<ResumenDonacion> resumenes, YearMonth referencia) {
+        return calcularProgreso(resumenes);
+    }
+
+    /** El tipo de misión tal como se guarda (RACHA, COMPLETITUD, HABIL_DONADOR, DONACIONES_EXITOSAS). */
+    public String getTipo() {
+        DiscriminatorValue valor = Hibernate.getClass(this).getAnnotation(DiscriminatorValue.class);
+        return valor != null ? valor.value() : getClass().getSimpleName();
+    }
+
+    /** El progreso que hay que alcanzar para cumplirla. Por defecto, el objetivo. */
+    public int metaParaCumplir() {
+        return objetivo;
+    }
 
     // Getters
     public String getNombre() { return nombre; }

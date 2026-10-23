@@ -54,7 +54,7 @@ public class ResumenDonacion {
                 donacion.getFechaDeAsignacion(),
                 donacion.getEstado(),
                 donacion.getCantidad(),
-                donacion.getSubcategoria(),
+                donacion.getCategoria() != null ? donacion.getCategoria() : donacion.getSubcategoria(),
                 donacion.getEntidadBeneficiariaDestino()
         );
     }

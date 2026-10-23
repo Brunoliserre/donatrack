@@ -14,6 +14,10 @@ import java.time.YearMonth;
  * Cierra el ranking mensual de donantes mas activos y lo persiste. Corre el
  * dia 1 de cada mes a las 00:00, cerrando el periodo que acaba de terminar.
  * Rankea a todos los donantes registrados (ver {@link RankingService#armar}), tengan o no un perfil guardado.
+ * <p>
+ * Un administrador también puede cerrar un mes a mano (por ejemplo, el mes en curso para una demostración). Cerrar
+ * un mes reemplaza el cierre anterior de ese mismo mes: así el cierre automático del día 1 vuelve a cerrarlo con la
+ * actividad completa y nunca hay dos rankings del mismo mes.
  */
 @Service
 public class SchedulerIncentivosService {
@@ -36,14 +40,27 @@ public class SchedulerIncentivosService {
     public void cerrarRankingMensual() {
         YearMonth periodoCerrado = YearMonth.now().minusMonths(1);
         System.out.println("[Scheduler] Cerrando ranking mensual de donantes: " + periodoCerrado);
+        cerrar(periodoCerrado);
+    }
 
-        // Si el mes ya se cerró (por ejemplo, el cierre corrió dos veces) no se duplica.
-        if (rankingRepository.findByPeriodo(periodoCerrado.atDay(1)).isPresent()) return;
+    /**
+     * Cierra el ranking de {@code periodo} (el mes en curso o uno pasado) y lo devuelve. Si ya estaba cerrado, el
+     * cierre nuevo reemplaza al anterior. Un mes futuro no se puede cerrar.
+     */
+    @Transactional
+    public RankingMensualDonantes cerrar(YearMonth periodo) {
+        if (periodo.isAfter(YearMonth.now())) {
+            throw new IllegalArgumentException("No se puede cerrar un mes que todavía no empezó: " + periodo);
+        }
+        rankingRepository.findByPeriodo(periodo.atDay(1)).ifPresent(anterior -> {
+            rankingRepository.delete(anterior);
+            rankingRepository.flush();
+        });
 
-        RankingMensualDonantes ranking = rankingService.armar(periodoCerrado);
+        RankingMensualDonantes ranking = rankingService.armar(periodo);
         ranking.cerrarPeriodo();
 
-        rankingRepository.save(ranking);
         perfilRepository.saveAll(ranking.getEntradas().stream().map(EntradaRankingMensual::getPerfil).toList());
+        return rankingRepository.save(ranking);
     }
 }

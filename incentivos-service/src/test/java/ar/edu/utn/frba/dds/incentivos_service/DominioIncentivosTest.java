@@ -214,7 +214,7 @@ class DominioIncentivosTest {
 	// ============================================================
 
 	@Test
-	@DisplayName("completar una mision otorga la insignia asociada y dispara su publicacion")
+	@DisplayName("completar una mision otorga la insignia y la deja pendiente de difundir; se publica una sola vez")
 	void completarOtorgaYPublicaInsignia() {
 		PublicadorEspia espia = new PublicadorEspia();
 		Insignia insignia = new Insignia("Medalla", "Felicitaciones", "base.png", new GeneradorImagenFake(), espia);
@@ -229,8 +229,18 @@ class DominioIncentivosTest {
 		perfil.actualizarConDonacion(exitosa(LocalDate.now()));
 		assertTrue(progreso.isCompletada());
 		assertEquals(1, perfil.getInsigniasObtenidas().size(), "deberia haberse otorgado una insignia");
+		// Completarla no publica: el perfil se recalcula seguido y publicaría cada vez.
+		assertFalse(espia.publicado, "la difusion no ocurre al completar");
+		assertTrue(perfil.getInsigniasObtenidas().get(0).pendienteDePublicar());
+
+		perfil.publicarInsigniasPendientes(LocalDate.now());
 		assertTrue(espia.publicado, "deberia dispararse la publicacion");
 		assertEquals("juan", espia.nombreUsuario, "deberia mencionar al usuario");
+		assertFalse(perfil.getInsigniasObtenidas().get(0).pendienteDePublicar());
+
+		espia.publicado = false;
+		perfil.publicarInsigniasPendientes(LocalDate.now());
+		assertFalse(espia.publicado, "una insignia ya difundida no se vuelve a publicar");
 	}
 
 	@Test

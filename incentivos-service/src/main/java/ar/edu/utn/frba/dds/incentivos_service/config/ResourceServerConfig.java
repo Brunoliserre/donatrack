@@ -61,7 +61,14 @@ public class ResourceServerConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // Métricas, misiones e insignias: cada donante ve las suyas (un administrador, las de cualquiera).
                         .requestMatchers(HttpMethod.GET, "/donantes/{donanteId}/metricas", "/donantes/{donanteId}/misiones",
-                                "/donantes/{donanteId}/insignias").access(Propiedad.adminOPropio(DONANTE, "donanteId"))
+                                "/donantes/{donanteId}/misiones/estado", "/donantes/{donanteId}/insignias")
+                                .access(Propiedad.adminOPropio(DONANTE, "donanteId"))
+                        // Mostrar u ocultar sus insignias: el propio donante (o un administrador).
+                        .requestMatchers(HttpMethod.PATCH, "/donantes/{donanteId}/insignias/{insigniaId}")
+                                .access(Propiedad.adminOPropio(DONANTE, "donanteId"))
+                        // El podio del último mes cerrado es público (se muestra en la landing). El ranking completo
+                        // y las métricas globales caen en la regla por defecto: solo administración.
+                        .requestMatchers(HttpMethod.GET, "/rankings/mensual/destacados").permitAll()
                         // Por defecto, lo que no está listado es solo de administración.
                         .anyRequest().hasRole(ADMIN))
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(roles())))

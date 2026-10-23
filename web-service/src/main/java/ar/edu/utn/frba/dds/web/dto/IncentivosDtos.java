@@ -4,15 +4,86 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 public final class IncentivosDtos {
     private IncentivosDtos() { }
+
+    /** El impacto de un donante; {@code actividadesMensuales} viene ordenada del mes más viejo al más nuevo. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static final class Metricas { private final String categoriaActual; private final int totalDonacionesHistorico; private final int totalOrganizacionesAyudadas; private final int posicionRankingActivos; @java.beans.ConstructorProperties({"categoriaActual", "totalDonacionesHistorico", "totalOrganizacionesAyudadas", "posicionRankingActivos"}) @JsonCreator public Metricas(String categoriaActual, int totalDonacionesHistorico, int totalOrganizacionesAyudadas, int posicionRankingActivos) { this.categoriaActual = categoriaActual; this.totalDonacionesHistorico = totalDonacionesHistorico; this.totalOrganizacionesAyudadas = totalOrganizacionesAyudadas; this.posicionRankingActivos = posicionRankingActivos; } public String categoriaActual() { return categoriaActual; } public int totalDonacionesHistorico() { return totalDonacionesHistorico; } public int totalOrganizacionesAyudadas() { return totalOrganizacionesAyudadas; } public int posicionRankingActivos() { return posicionRankingActivos; } }
+    public record Metricas(String nombreUsuario, String categoriaActual, int totalDonacionesHistorico,
+                           int donacionesExitosas, int totalBienesDonados, int totalOrganizacionesAyudadas,
+                           int posicionRankingActivos, List<Actividad> actividadesMensuales) {
+        public Metricas {
+            actividadesMensuales = actividadesMensuales == null ? List.of() : List.copyOf(actividadesMensuales);
+        }
+    }
+
+    /** Un mes de actividad; {@code periodo} en formato yyyy-MM. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static final class Mision { private final String nombre; private final String categoriaDonante; private final int objetivo; private final LocalDate fechaCumplimiento; private final String insigniaOtorgada; @java.beans.ConstructorProperties({"nombre", "categoriaDonante", "objetivo", "fechaCumplimiento", "insigniaOtorgada"}) @JsonCreator public Mision(String nombre, String categoriaDonante, int objetivo, LocalDate fechaCumplimiento, String insigniaOtorgada) { this.nombre = nombre; this.categoriaDonante = categoriaDonante; this.objetivo = objetivo; this.fechaCumplimiento = fechaCumplimiento; this.insigniaOtorgada = insigniaOtorgada; } public String nombre() { return nombre; } public String categoriaDonante() { return categoriaDonante; } public int objetivo() { return objetivo; } public LocalDate fechaCumplimiento() { return fechaCumplimiento; } public String insigniaOtorgada() { return insigniaOtorgada; } }
+    public record Actividad(String periodo, int cantidadDonaciones, int misionesCumplidas) { }
+
+    /** Una misión con su estado (COMPLETADA, EN_CURSO o BLOQUEADA), su progreso y cuánto falta. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static final class Insignia { private final String nombre; private final String textoDescriptivo; private final LocalDate fechaObtencion; private final boolean visibleEnPerfil; @java.beans.ConstructorProperties({"nombre", "textoDescriptivo", "fechaObtencion", "visibleEnPerfil"}) @JsonCreator public Insignia(String nombre, String textoDescriptivo, LocalDate fechaObtencion, boolean visibleEnPerfil) { this.nombre = nombre; this.textoDescriptivo = textoDescriptivo; this.fechaObtencion = fechaObtencion; this.visibleEnPerfil = visibleEnPerfil; } public String nombre() { return nombre; } public String textoDescriptivo() { return textoDescriptivo; } public LocalDate fechaObtencion() { return fechaObtencion; } public boolean visibleEnPerfil() { return visibleEnPerfil; } }
+    public record MisionEstado(int orden, String nombre, String tipo, String categoriaDonante, String estado,
+                               int progreso, int objetivo, int meta, int distanciaRestante,
+                               LocalDate fechaCumplimiento, String insignia, String descripcion) {
+        public boolean completada() { return "COMPLETADA".equals(estado); }
+        public boolean enCurso() { return "EN_CURSO".equals(estado); }
+        public boolean bloqueada() { return !completada() && !enCurso(); }
+        /** Qué se cuenta en esta misión, para leer el progreso ("2 de 3 meses seguidos"). */
+        public String unidad() {
+            if (tipo == null) return "";
+            return switch (tipo) {
+                case "RACHA" -> "meses seguidos con donaciones";
+                case "COMPLETITUD" -> "categorías distintas";
+                case "HABIL_DONADOR" -> "bienes en una sola donación";
+                case "DONACIONES_EXITOSAS" -> "donaciones recibidas por una entidad";
+                default -> "";
+            };
+        }
+
+        /** Porcentaje de avance hacia la meta, de 0 a 100. */
+        public int porcentaje() {
+            if (completada()) return 100;
+            return meta <= 0 ? 0 : Math.min(100, Math.max(0, progreso * 100 / meta));
+        }
+    }
+
+    /** {@code insigniaId} es el de la insignia del catálogo: el que se usa para mostrarla u ocultarla. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Insignia(Long insigniaId, String nombre, String textoDescriptivo, LocalDate fechaObtencion,
+                           boolean visibleEnPerfil) { }
+
+    /** El podio del último mes cerrado; {@code periodo} es null si todavía no se cerró ninguno. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Destacados(String periodo, List<Destacado> destacados) {
+        public Destacados {
+            destacados = destacados == null ? List.of() : List.copyOf(destacados);
+        }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Destacado(int posicion, String nombreUsuario, String categoria, int misionesCumplidas,
+                            List<String> insigniasVisibles) {
+        public Destacado {
+            insigniasVisibles = insigniasVisibles == null ? List.of() : List.copyOf(insigniasVisibles);
+        }
+    }
+
+    /** La evolución general del sistema (solo administración). */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record MetricasGlobales(int totalDonaciones, int totalDonantes, Map<String, Long> donantesPorCategoria,
+                                   List<PeriodoGlobal> evolucionMensual) {
+        public MetricasGlobales {
+            donantesPorCategoria = donantesPorCategoria == null ? Map.of() : Map.copyOf(donantesPorCategoria);
+            evolucionMensual = evolucionMensual == null ? List.of() : List.copyOf(evolucionMensual);
+        }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record PeriodoGlobal(String periodo, int donaciones, int misionesCumplidas) { }
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class RankingMensual {
         private final String periodo; private final boolean cerrado; private final List<EntradaRanking> entradas;

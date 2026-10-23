@@ -112,14 +112,35 @@ final class ApiFixture implements AutoCloseable {
                       {"posicion":2,"donanteId":99,"misionesCumplidas":1,"donaciones":2}]}
                     """;
             case "/donantes/1/metricas" -> """
-                    {"categoriaActual":"BRONCE","totalDonacionesHistorico":5,"totalOrganizacionesAyudadas":2,"posicionRankingActivos":3,"actividadesMensuales":[]}
-                    """;
-            case "/donantes/1/misiones" -> """
-                    [{"nombre":"Primera ayuda","categoriaDonante":"BRONCE","objetivo":1,"fechaCumplimiento":"2026-10-10","insigniaOtorgada":"Solidario"}]
+                    {"nombreUsuario":"Donante real","categoriaActual":"SOSTENEDOR","totalDonacionesHistorico":5,
+                     "donacionesExitosas":3,"totalBienesDonados":42,"totalOrganizacionesAyudadas":2,
+                     "posicionRankingActivos":3,"actividadesMensuales":[
+                       {"periodo":"%s","cantidadDonaciones":2,"misionesCumplidas":1},
+                       {"periodo":"%s","cantidadDonaciones":3,"misionesCumplidas":0}]}
+                    """.formatted(java.time.YearMonth.now().minusMonths(1), java.time.YearMonth.now());
+            case "/donantes/1/misiones/estado" -> """
+                    [{"orden":1,"nombre":"Primera ayuda","tipo":"DONACIONES_EXITOSAS","categoriaDonante":"COLABORADOR",
+                      "estado":"COMPLETADA","progreso":1,"objetivo":1,"meta":1,"distanciaRestante":0,
+                      "fechaCumplimiento":"2026-10-10","insignia":"Solidario","descripcion":"Completaste tu primera donación"},
+                     {"orden":2,"nombre":"Donacion generosa","tipo":"HABIL_DONADOR","categoriaDonante":"SOSTENEDOR",
+                      "estado":"EN_CURSO","progreso":3,"objetivo":5,"meta":6,"distanciaRestante":3,
+                      "fechaCumplimiento":null,"insignia":"Multiple","descripcion":"Una donación de más de 5 artículos"},
+                     {"orden":3,"nombre":"Racha sostenida","tipo":"RACHA","categoriaDonante":"TRANSFORMADOR",
+                      "estado":"BLOQUEADA","progreso":0,"objetivo":3,"meta":3,"distanciaRestante":3,
+                      "fechaCumplimiento":null,"insignia":"Constancia","descripcion":"Donaste 3 meses seguidos"}]
                     """;
             case "/donantes/1/insignias" -> """
-                    [{"nombre":"Solidario","textoDescriptivo":"Primera donación","fechaObtencion":"2026-10-10","visibleEnPerfil":true}]
+                    [{"insigniaId":7,"nombre":"Solidario","textoDescriptivo":"Primera donación","fechaObtencion":"2026-10-10","visibleEnPerfil":false}]
                     """;
+            case "/rankings/mensual/destacados" -> """
+                    {"periodo":"2026-09","destacados":[
+                      {"posicion":1,"nombreUsuario":"Ana Destacada","categoria":"SOSTENEDOR","misionesCumplidas":2,"insigniasVisibles":["Primer aporte"]},
+                      {"posicion":2,"nombreUsuario":"Beto Segundo","categoria":"COLABORADOR","misionesCumplidas":1,"insigniasVisibles":[]}]}
+                    """;
+            case "/metricas/globales" -> """
+                    {"totalDonaciones":68,"totalDonantes":9,"donantesPorCategoria":{"COLABORADOR":6,"SOSTENEDOR":3,"TRANSFORMADOR":0},
+                     "evolucionMensual":[{"periodo":"%s","donaciones":51,"misionesCumplidas":4}]}
+                    """.formatted(java.time.YearMonth.now());
             case "/rutas/ruta1/seguimiento" -> seguimientoSinUbicacion
                     ? "{\"rutaId\":\"ruta1\",\"patenteCamion\":\"AA123BB\",\"ubicacion\":null,\"avance\":0.0}"
                     : """

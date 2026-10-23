@@ -9,6 +9,7 @@ import ar.edu.utn.frba.dds.web.forms.CargaForm;
 import ar.edu.utn.frba.dds.web.forms.DonanteForm;
 import ar.edu.utn.frba.dds.web.security.CurrentIdentity;
 import ar.edu.utn.frba.dds.web.services.PageData;
+import ar.edu.utn.frba.dds.web.services.PerfilIncentivosService;
 import ar.edu.utn.frba.dds.web.services.RankingService;
 import jakarta.validation.Valid;
 import java.io.IOException;
@@ -33,13 +34,15 @@ public class AdminController {
     private final DonacionesClient client;
     private final IncentivosClient incentivos;
     private final RankingService rankings;
+    private final PerfilIncentivosService perfilIncentivos;
     private final CurrentIdentity identity;
 
     public AdminController(DonacionesClient client, IncentivosClient incentivos, RankingService rankings,
-            CurrentIdentity identity) {
+            PerfilIncentivosService perfilIncentivos, CurrentIdentity identity) {
         this.client = client;
         this.incentivos = incentivos;
         this.rankings = rankings;
+        this.perfilIncentivos = perfilIncentivos;
         this.identity = identity;
     }
 
@@ -166,7 +169,26 @@ public class AdminController {
         List<Donante> donantes = ranking == null ? List.of()
                 : PageData.load(model, "padron", client::donantes, List.<Donante>of());
         model.addAttribute("filas", ranking == null ? List.of() : rankings.filas(ranking, donantes));
+        var globales = PageData.load(model, "globales", incentivos::metricasGlobales, null);
+        model.addAttribute("graficoGlobal", globales == null ? List.of()
+                : perfilIncentivos.barras(globales.evolucionMensual(), p -> p.periodo(), p -> p.donaciones(),
+                        p -> p.misionesCumplidas(), java.time.YearMonth.now()));
         return "admin/ranking";
+    }
+
+    /** Cierra el ranking del mes elegido: el podio pasa a mostrarse en la página principal. */
+    @PostMapping("/ranking/cerrar")
+    public String cerrarMes(@RequestParam(required = false) String periodo, RedirectAttributes flash) {
+        String mes = rankings.periodo(periodo).toString();
+        try {
+            incentivos.cerrarMes(mes);
+            flash.addFlashAttribute("exito", "Se cerró el ranking de " + mes
+                    + ". Los tres primeros ya se muestran en la página principal.");
+        } catch (ApiException exception) {
+            flash.addFlashAttribute("error", exception.getMessage());
+        }
+        flash.addAttribute("periodo", mes);
+        return "redirect:/admin/ranking";
     }
 
     @GetMapping("/importar-csv")

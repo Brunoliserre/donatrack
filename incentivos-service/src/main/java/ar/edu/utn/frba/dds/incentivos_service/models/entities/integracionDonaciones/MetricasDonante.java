@@ -33,7 +33,8 @@ public class MetricasDonante {
         totalHistoricoDonaciones++;
 
         String entidad = resumen.getNombreEntidadBeneficiariaDestinataria();
-        if (entidad != null) {
+        // Una organización cuenta como ayudada cuando la donación le llegó, no solo por haber sido asignada.
+        if (entidad != null && resumen.fueExitosa()) {
             entidadesAyudadas.add(entidad);
         }
     }

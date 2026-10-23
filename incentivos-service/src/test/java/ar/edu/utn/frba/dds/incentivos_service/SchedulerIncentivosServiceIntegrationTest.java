@@ -119,6 +119,52 @@ class SchedulerIncentivosServiceIntegrationTest {
         assertTrue(perfilRepository.findByDonanteId(77L).isPresent(), "el perfil faltante queda creado");
     }
 
+    @Test
+    @DisplayName("un administrador cierra el mes en curso a mano; volver a cerrarlo reemplaza el cierre anterior")
+    void cierreManualDelMesEnCursoYReemplazo() {
+        YearMonth mesActual = YearMonth.now();
+        PerfilIncentivosDonante ana = new PerfilIncentivosDonante(1L, "ana", List.of());
+        inyectarActividad(ana, mesActual, 1);
+        perfilRepository.save(ana);
+        PerfilIncentivosDonante beto = new PerfilIncentivosDonante(2L, "beto", List.of());
+        inyectarActividad(beto, mesActual, 2);
+        perfilRepository.save(beto);
+        entityManager.flush();
+        entityManager.clear();
+        elPerfilGuardadoEsElActualizado();
+
+        scheduler.cerrar(mesActual);
+        entityManager.flush();
+        entityManager.clear();
+        assertEquals(1, rankingRepository.findAll().size());
+        assertEquals(1, perfilRepository.findByDonanteId(2L).orElseThrow().getMetricas().getPosicionRankingActivos(),
+                "beto cumplió más misiones");
+
+        // Después del cierre manual, ana suma misiones: el cierre siguiente del mismo mes la reubica.
+        PerfilIncentivosDonante anaActualizada = perfilRepository.findByDonanteId(1L).orElseThrow();
+        anaActualizada.getActividadesMensuales().get(0).registrarMisionCumplida();
+        anaActualizada.getActividadesMensuales().get(0).registrarMisionCumplida();
+        perfilRepository.save(anaActualizada);
+        entityManager.flush();
+        entityManager.clear();
+
+        scheduler.cerrar(mesActual);
+        entityManager.flush();
+        entityManager.clear();
+
+        var rankings = rankingRepository.findAll();
+        assertEquals(1, rankings.size(), "el segundo cierre del mismo mes reemplaza al primero");
+        assertEquals(1, perfilRepository.findByDonanteId(1L).orElseThrow().getMetricas().getPosicionRankingActivos(),
+                "ana (3) pasa a beto (2)");
+    }
+
+    @Test
+    @DisplayName("no se puede cerrar un mes que todavía no empezó")
+    void noSeCierraUnMesFuturo() {
+        assertThrows(IllegalArgumentException.class, () -> scheduler.cerrar(YearMonth.now().plusMonths(1)));
+        assertTrue(rankingRepository.findAll().isEmpty());
+    }
+
     private void inyectarActividad(PerfilIncentivosDonante perfil, YearMonth periodo, int misionesCumplidas) {
         ActividadMensual actividad = new ActividadMensual(periodo.atDay(1));
         for (int i = 0; i < misionesCumplidas; i++) actividad.registrarMisionCumplida();

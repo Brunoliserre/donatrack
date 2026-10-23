@@ -10,6 +10,13 @@
           th:value="${periodo}">
       </div><button class="btn btn-outline">Consultar</button>
     </form>
+    <form class="actions" th:if="${ranking != null and !#strings.isEmpty(periodo) and periodo <= #temporals.format(#temporals.createNow(), 'yyyy-MM')}"
+      th:action="@{/admin/ranking/cerrar}" method="post">
+      <input type="hidden" name="periodo" th:value="${periodo}">
+      <button class="btn btn-primary btn-sm" th:text="${ranking.cerrado() ? 'Volver a cerrar ' + periodo : 'Cerrar el ranking de ' + periodo}"></button>
+      <span class="pending-note">Guarda el ranking del mes y publica el podio en la página principal. Si se cierra antes
+        de fin de mes, el cierre automático del día 1 lo vuelve a cerrar con toda la actividad.</span>
+    </form>
     <div th:replace="~{fragments/status :: failure(${rankingError})}"></div>
     <p class="pending-note" th:if="${ranking != null and !ranking.cerrado() and !#lists.isEmpty(filas)}">
       Mes en curso: el ranking se calcula en el momento y puede cambiar. Se cierra el día 1 del mes siguiente.</p>
@@ -40,6 +47,30 @@
       </table>
     </div>
     <p class="pending-note">Se ordena por misiones cumplidas en el mes y, a igualdad, por cantidad de donaciones.</p>
+
+    <h2 class="incentivos-titulo">Evolución del sistema</h2>
+    <div th:replace="~{fragments/status :: failure(${globalesError})}"></div>
+    <th:block th:if="${globales != null}">
+      <div class="impacto-grid">
+        <div class="stat-card">
+          <div class="num" th:text="${globales.totalDonaciones}"></div>
+          <div class="label">DONACIONES</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" th:text="${globales.totalDonantes}"></div>
+          <div class="label">DONANTES CON ACTIVIDAD</div>
+        </div>
+        <div class="stat-card" th:each="cat : ${ {'COLABORADOR','SOSTENEDOR','TRANSFORMADOR'} }">
+          <div class="num" th:text="${globales.donantesPorCategoria.get(cat) ?: 0}"></div>
+          <div class="label" th:text="${cat + 'ES'}"></div>
+        </div>
+      </div>
+      <div class="panel panel-pad" th:if="${!#lists.isEmpty(graficoGlobal)}">
+        <div th:replace="~{fragments/incentivos :: grafico(${graficoGlobal}, 'Donaciones de todo el sistema por mes')}"></div>
+      </div>
+      <p class="pending-note">Salen de los perfiles de incentivos: se actualizan cuando cada donante consulta su perfil o
+        al cerrar un ranking.</p>
+    </th:block>
   </section>
 </body>
 

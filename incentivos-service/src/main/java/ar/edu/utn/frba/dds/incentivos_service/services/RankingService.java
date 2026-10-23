@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.dds.incentivos_service.services;
 
+import ar.edu.utn.frba.dds.incentivos_service.dto.RankingDestacadosResponse;
 import ar.edu.utn.frba.dds.incentivos_service.dto.RankingMensualResponse;
 import ar.edu.utn.frba.dds.incentivos_service.integracion.donaciones.DonacionesClient;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.PerfilIncentivosDonante;
@@ -53,6 +54,14 @@ public class RankingService {
         RankingMensualDonantes enCurso = armar(periodo);
         enCurso.posicionar();
         return RankingMensualResponse.de(periodo, false, enCurso.getEntradas());
+    }
+
+    /** Los tres primeros del último mes cerrado (lo que se destaca en la parte pública de la aplicación). */
+    @Transactional(readOnly = true)
+    public RankingDestacadosResponse destacados() {
+        return rankingRepository.findFirstByOrderByPeriodoDesc()
+                .map(RankingDestacadosResponse::de)
+                .orElseGet(RankingDestacadosResponse::vacio);
     }
 
     /** Un ranking sin posicionar ni guardar, con un perfil al día por cada donante registrado. */
