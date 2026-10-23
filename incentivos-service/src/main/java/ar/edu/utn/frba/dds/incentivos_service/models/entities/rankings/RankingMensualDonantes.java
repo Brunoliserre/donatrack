@@ -41,12 +41,23 @@ public class RankingMensualDonantes {
         entradas.add(entrada);
     }
 
-    public void cerrarPeriodo() {
-        entradas.sort(Comparator.comparingInt(EntradaRankingMensual::getMisionesCumplidasEnPeriodo).reversed());
+    /**
+     * Asigna las posiciones: más misiones cumplidas en el período primero, a igualdad más donaciones y, si todavía
+     * empatan, el donante de menor id, para que el orden sea siempre el mismo. No toca los perfiles: sirve también
+     * para mostrar el mes en curso sin cerrarlo.
+     */
+    public void posicionar() {
+        entradas.sort(Comparator.comparingInt(EntradaRankingMensual::getMisionesCumplidasEnPeriodo).reversed()
+                .thenComparing(Comparator.comparingInt(EntradaRankingMensual::getDonacionesEnPeriodo).reversed())
+                .thenComparing(e -> e.getPerfil().getDonanteId(), Comparator.nullsLast(Comparator.naturalOrder())));
 
         for (int i = 0; i < entradas.size(); i++) {
             entradas.get(i).actualizarPosicion(i + 1);
         }
+    }
+
+    public void cerrarPeriodo() {
+        posicionar();
 
         entradas.forEach(e ->
                 e.getPerfil().getMetricas().actualizarPosicionRanking(e.getPosicion())
@@ -61,5 +72,6 @@ public class RankingMensualDonantes {
 
     // Getters
     public LocalDate getPeriodo() { return periodo; }
+    public List<EntradaRankingMensual> getEntradas() { return List.copyOf(entradas); }
     public Long getId() { return id; }
 }

@@ -7,9 +7,12 @@
     <h1>Ranking mensual de donantes</h1>
     <form class="filter-row" th:action="@{/admin/ranking}" method="get">
       <div class="form-field"><label for="periodo">Período</label><input type="month" id="periodo" name="periodo"
-          th:value="${param.periodo != null ? param.periodo[0] : #temporals.format(#temporals.createNow(), 'yyyy-MM')}">
+          th:value="${periodo}">
       </div><button class="btn btn-outline">Consultar</button>
     </form>
+    <div th:replace="~{fragments/status :: failure(${rankingError})}"></div>
+    <p class="pending-note" th:if="${ranking != null and !ranking.cerrado() and !#lists.isEmpty(filas)}">
+      Mes en curso: el ranking se calcula en el momento y puede cambiar. Se cierra el día 1 del mes siguiente.</p>
     <div class="panel table-scroll">
       <table>
         <thead>
@@ -17,20 +20,26 @@
             <th>Pos</th>
             <th>Donante</th>
             <th>Tipo</th>
+            <th>Misiones cumplidas</th>
             <th>Donaciones</th>
-            <th>Total bienes</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td colspan="5" class="empty">Consulta pendiente de integración: incentivos todavía no publica el ranking
-              mensual.</td>
+          <tr th:each="fila : ${filas}">
+            <td><span class="rank-medal" th:if="${fila.posicion <= 3}" th:text="${fila.medalla()}"></span><span
+                class="rank-num" th:if="${fila.posicion > 3}" th:text="${fila.posicion}"></span></td>
+            <td th:text="${fila.nombre}"></td>
+            <td th:text="${fila.tipo}"></td>
+            <td th:text="${fila.misiones}"></td>
+            <td th:text="${fila.donaciones}"></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(filas) and rankingError == null}">
+            <td colspan="5" class="empty">No hay ranking para este período todavía.</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="pending-note">Se conserva la tabla del diseño. El criterio y las columnas se confirmarán con el contrato
-      de ranking.</p>
+    <p class="pending-note">Se ordena por misiones cumplidas en el mes y, a igualdad, por cantidad de donaciones.</p>
   </section>
 </body>
 

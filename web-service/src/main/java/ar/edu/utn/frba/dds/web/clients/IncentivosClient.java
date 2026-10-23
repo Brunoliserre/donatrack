@@ -20,6 +20,11 @@ public class IncentivosClient {
                 .retrieve().body(Metricas.class));
     }
 
+    public RankingMensual ranking(String periodo) {
+        return ApiCalls.execute("Incentivos", () -> http.get().uri("/rankings/mensual?periodo={p}", periodo)
+                .retrieve().body(RankingMensual.class));
+    }
+
     public List<Mision> misiones(long id) {
         return ApiCalls.execute("Incentivos", () -> {
             var result = http.get().uri("/donantes/{id}/misiones", id).retrieve().body(Mision[].class);

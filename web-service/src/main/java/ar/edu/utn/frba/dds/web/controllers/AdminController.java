@@ -2,11 +2,14 @@ package ar.edu.utn.frba.dds.web.controllers;
 
 import ar.edu.utn.frba.dds.web.clients.ApiException;
 import ar.edu.utn.frba.dds.web.clients.DonacionesClient;
+import ar.edu.utn.frba.dds.web.clients.IncentivosClient;
+import ar.edu.utn.frba.dds.web.dto.DonacionesDtos.Donante;
 import ar.edu.utn.frba.dds.web.dto.DonacionesDtos.ImportJob;
 import ar.edu.utn.frba.dds.web.forms.CargaForm;
 import ar.edu.utn.frba.dds.web.forms.DonanteForm;
 import ar.edu.utn.frba.dds.web.security.CurrentIdentity;
 import ar.edu.utn.frba.dds.web.services.PageData;
+import ar.edu.utn.frba.dds.web.services.RankingService;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.util.List;
@@ -28,10 +31,15 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/admin")
 public class AdminController {
     private final DonacionesClient client;
+    private final IncentivosClient incentivos;
+    private final RankingService rankings;
     private final CurrentIdentity identity;
 
-    public AdminController(DonacionesClient client, CurrentIdentity identity) {
+    public AdminController(DonacionesClient client, IncentivosClient incentivos, RankingService rankings,
+            CurrentIdentity identity) {
         this.client = client;
+        this.incentivos = incentivos;
+        this.rankings = rankings;
         this.identity = identity;
     }
 
@@ -150,7 +158,16 @@ public class AdminController {
     }
 
     @GetMapping("/ranking")
-    public String ranking() { return "admin/ranking"; }
+    public String ranking(@RequestParam(required = false) String periodo, Model model) {
+        String mes = rankings.periodo(periodo).toString();
+        model.addAttribute("periodo", mes);
+        var ranking = PageData.load(model, "ranking", () -> incentivos.ranking(mes), null);
+        // Sin el padrón el ranking igual se muestra, con "Donante #id" en lugar del nombre.
+        List<Donante> donantes = ranking == null ? List.of()
+                : PageData.load(model, "padron", client::donantes, List.<Donante>of());
+        model.addAttribute("filas", ranking == null ? List.of() : rankings.filas(ranking, donantes));
+        return "admin/ranking";
+    }
 
     @GetMapping("/importar-csv")
     public String csv(@RequestParam(required = false) String jobId, Model model) {

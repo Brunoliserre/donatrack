@@ -37,18 +37,23 @@ public class EntradaRankingMensual {
     @Column(name = "misiones_cumplidas_periodo")
     private int misionesCumplidasEnPeriodo;
 
+    @Column(name = "donaciones_periodo", columnDefinition = "int not null default 0")
+    private int donacionesEnPeriodo;
+
     protected EntradaRankingMensual() {}
 
     public EntradaRankingMensual(PerfilIncentivosDonante perfil, YearMonth periodo) {
         this.perfil = perfil;
         this.posicion = 0;
-        this.misionesCumplidasEnPeriodo = calcularMisionesCumplidas(perfil, periodo);
+        this.misionesCumplidasEnPeriodo = actividadDelPeriodo(perfil, periodo, ActividadMensual::getMisionesCumplidas);
+        this.donacionesEnPeriodo = actividadDelPeriodo(perfil, periodo, ActividadMensual::getCantidadDonaciones);
     }
 
-    private int calcularMisionesCumplidas(PerfilIncentivosDonante perfil, YearMonth periodo) {
+    private static int actividadDelPeriodo(PerfilIncentivosDonante perfil, YearMonth periodo,
+                                           java.util.function.ToIntFunction<ActividadMensual> dato) {
         return perfil.getActividadesMensuales().stream()
                 .filter(a -> YearMonth.from(a.getPeriodo()).equals(periodo))
-                .mapToInt(ActividadMensual::getMisionesCumplidas)
+                .mapToInt(dato)
                 .sum();
     }
 
@@ -62,5 +67,6 @@ public class EntradaRankingMensual {
     public PerfilIncentivosDonante getPerfil() { return perfil; }
     public int getPosicion() { return posicion; }
     public int getMisionesCumplidasEnPeriodo() { return misionesCumplidasEnPeriodo; }
+    public int getDonacionesEnPeriodo() { return donacionesEnPeriodo; }
     public Long getId() { return id; }
 }

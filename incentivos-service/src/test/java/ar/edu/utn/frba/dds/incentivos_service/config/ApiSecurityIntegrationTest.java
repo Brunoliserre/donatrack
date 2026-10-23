@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import ar.edu.utn.frba.dds.incentivos_service.controllers.IncentivosController;
+import ar.edu.utn.frba.dds.incentivos_service.controllers.RankingController;
+import ar.edu.utn.frba.dds.incentivos_service.dto.RankingMensualResponse;
 import ar.edu.utn.frba.dds.incentivos_service.services.IncentivosService;
+import ar.edu.utn.frba.dds.incentivos_service.services.RankingService;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -27,7 +30,8 @@ class ApiSecurityIntegrationTest {
 
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration(excludeName = "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration")
-    @Import({OpenApiConfig.class, ServiceTokenConfig.class, ResourceServerConfig.class, IncentivosController.class})
+    @Import({OpenApiConfig.class, ServiceTokenConfig.class, ResourceServerConfig.class, IncentivosController.class,
+            RankingController.class})
     static class TestConfig {
     }
 
@@ -42,6 +46,7 @@ class ApiSecurityIntegrationTest {
     static void stop() { tokens.stop(); }
 
     @MockitoBean IncentivosService service;
+    @MockitoBean RankingService ranking;
 
     @LocalServerPort int port;
 
@@ -74,6 +79,23 @@ class ApiSecurityIntegrationTest {
     void validTokenWithRoleServiceButWithoutPermissionIsForbidden() throws Exception {
         // Autenticado pero sin el rol que exige esta ruta: 403, no 401.
         assertEquals(403, status("GET", "/donantes/1/metricas", tokens.token("SERVICE")));
+    }
+
+    @Test
+    void rankingIsOnlyForAdministrators() throws Exception {
+        org.mockito.Mockito.when(ranking.obtener(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new RankingMensualResponse("2026-10", false, java.util.List.of()));
+        assertEquals(401, status("GET", "/rankings/mensual", null));
+        assertEquals(403, status("GET", "/rankings/mensual", tokens.token("DONANTE")));
+        assertEquals(403, status("GET", "/rankings/mensual", tokens.token("ENTIDAD")));
+        assertEquals(403, status("GET", "/rankings/mensual", tokens.token("SERVICE")));
+        assertEquals(200, status("GET", "/rankings/mensual?periodo=2026-10", tokens.token("ADMIN")));
+    }
+
+    @Test
+    void rankingWithAMalformedPeriodIsBadRequest() throws Exception {
+        assertEquals(400, status("GET", "/rankings/mensual?periodo=octubre", tokens.token("ADMIN")));
+        assertEquals(400, status("GET", "/rankings/mensual?periodo=2026-13", tokens.token("ADMIN")));
     }
 
     @Test
