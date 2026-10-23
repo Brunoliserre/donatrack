@@ -4,11 +4,14 @@ import ar.edu.utn.frba.dds.web.clients.ApiException;
 import ar.edu.utn.frba.dds.web.clients.DonacionesClient;
 import ar.edu.utn.frba.dds.web.clients.IncentivosClient;
 import ar.edu.utn.frba.dds.web.dto.DonacionesDtos.Donacion;
+import ar.edu.utn.frba.dds.web.dto.IncentivosDtos.MisionEstado;
 import ar.edu.utn.frba.dds.web.security.CurrentIdentity;
 import ar.edu.utn.frba.dds.web.services.DonacionesViewService;
 import ar.edu.utn.frba.dds.web.services.SeguimientoService;
 import ar.edu.utn.frba.dds.web.services.PageData;
+import ar.edu.utn.frba.dds.web.services.PerfilIncentivosService;
 import ar.edu.utn.frba.dds.web.viewmodels.EntregaView;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -16,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/donante")
@@ -25,14 +29,17 @@ public class DonanteController {
     private final CurrentIdentity identity;
     private final DonacionesViewService views;
     private final SeguimientoService seguimiento;
+    private final PerfilIncentivosService perfilIncentivos;
 
     public DonanteController(DonacionesClient donaciones, IncentivosClient incentivos,
-            CurrentIdentity identity, DonacionesViewService views, SeguimientoService seguimiento) {
+            CurrentIdentity identity, DonacionesViewService views, SeguimientoService seguimiento,
+            PerfilIncentivosService perfilIncentivos) {
         this.donaciones = donaciones;
         this.incentivos = incentivos;
         this.identity = identity;
         this.views = views;
         this.seguimiento = seguimiento;
+        this.perfilIncentivos = perfilIncentivos;
     }
 
     @GetMapping("/donaciones")
@@ -75,10 +82,25 @@ public class DonanteController {
     @GetMapping("/incentivos")
     public String incentivos(Model model) {
         long id = identity.require().businessId();
-        PageData.load(model, "metricas", () -> incentivos.metricas(id), null);
-        PageData.load(model, "misiones", () -> incentivos.misiones(id), List.of());
+        var metricas = PageData.load(model, "metricas", () -> incentivos.metricas(id), null);
+        var misiones = PageData.load(model, "misiones", () -> incentivos.misiones(id), List.<MisionEstado>of());
         PageData.load(model, "insignias", () -> incentivos.insignias(id), List.of());
+        model.addAttribute("vista", perfilIncentivos.vista(metricas, misiones, YearMonth.now()));
         return "donante/incentivos";
+    }
+
+    /** Mostrar u ocultar una insignia: las visibles aparecen junto al nombre en el podio público del mes. */
+    @PostMapping("/incentivos/insignias/{insigniaId}")
+    public String visibilidadInsignia(@PathVariable long insigniaId, @RequestParam boolean visible,
+            RedirectAttributes flash) {
+        try {
+            incentivos.cambiarVisibilidad(identity.require().businessId(), insigniaId, visible);
+            flash.addFlashAttribute("exito", visible ? "La insignia ahora es visible en tu perfil."
+                    : "La insignia quedó oculta.");
+        } catch (ApiException exception) {
+            flash.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/donante/incentivos";
     }
 
     @GetMapping("/seguimiento")

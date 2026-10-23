@@ -67,6 +67,25 @@
       <p class="empty" th:if="${entregadasError == null and fechasIncompletas}">Algunas entregas no tienen fecha en su
         historial; no podemos ubicarlas en el último mes.</p>
     </section>
+    <section class="section" id="destacados" th:if="${!#lists.isEmpty(destacados)}">
+      <div class="section-head">
+        <h2>Donantes destacados</h2>
+        <p th:text="'Quienes más misiones cumplieron en ' + ${periodoPodio}"></p>
+      </div>
+      <ol class="podio-grid">
+        <li class="podio-card" th:each="d : ${destacados}">
+          <span class="podio-medalla" aria-hidden="true"
+            th:text="${d.posicion == 1 ? '🥇' : (d.posicion == 2 ? '🥈' : '🥉')}"></span>
+          <span class="visually-hidden" th:text="${d.posicion} + '° puesto:'"></span>
+          <h3 th:text="${d.nombreUsuario}"></h3>
+          <span class="badge badge-lilac" th:text="${#strings.capitalize(#strings.toLowerCase(d.categoria))}"></span>
+          <p th:text="${d.misionesCumplidas} + (${d.misionesCumplidas} == 1 ? ' misión cumplida' : ' misiones cumplidas')"></p>
+          <ul class="podio-insignias" th:if="${!#lists.isEmpty(d.insigniasVisibles)}" aria-label="Insignias">
+            <li th:each="insignia : ${d.insigniasVisibles}" th:text="${insignia}"></li>
+          </ul>
+        </li>
+      </ol>
+    </section>
     <section class="section section-alt" id="mapa">
       <div class="section-head">
         <h2>Mapa de donaciones entregadas</h2>

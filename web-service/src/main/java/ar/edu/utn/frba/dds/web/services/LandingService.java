@@ -2,6 +2,8 @@ package ar.edu.utn.frba.dds.web.services;
 
 import ar.edu.utn.frba.dds.web.clients.DonacionesClient;
 import ar.edu.utn.frba.dds.web.clients.LogisticaClient;
+import ar.edu.utn.frba.dds.web.clients.IncentivosClient;
+import ar.edu.utn.frba.dds.web.dto.IncentivosDtos;
 import ar.edu.utn.frba.dds.web.dto.DonacionesDtos.Landing;
 import ar.edu.utn.frba.dds.web.dto.LogisticaDtos;
 import java.util.List;
@@ -12,10 +14,12 @@ import org.springframework.ui.Model;
 public class LandingService {
     private final DonacionesClient donaciones;
     private final LogisticaClient logistica;
+    private final IncentivosClient incentivos;
 
-    public LandingService(DonacionesClient donaciones, LogisticaClient logistica) {
+    public LandingService(DonacionesClient donaciones, LogisticaClient logistica, IncentivosClient incentivos) {
         this.donaciones = donaciones;
         this.logistica = logistica;
+        this.incentivos = incentivos;
     }
 
     public void populate(Model model) {
@@ -47,5 +51,11 @@ public class LandingService {
         }
         model.addAttribute("totalEntidades",
                 entidadesDisponibles ? entidades.entidadesBeneficiadas() : null);
+
+        // El podio del último mes cerrado. Si incentivos no responde o no hay cierre, la sección no se muestra.
+        IncentivosDtos.Destacados podio = PageData.load(model, "podio", incentivos::destacados, null);
+        model.addAttribute("destacados", podio == null ? List.of() : podio.destacados());
+        model.addAttribute("periodoPodio", podio == null || podio.periodo() == null ? null
+                : PerfilIncentivosService.etiqueta(java.time.YearMonth.parse(podio.periodo())));
     }
 }

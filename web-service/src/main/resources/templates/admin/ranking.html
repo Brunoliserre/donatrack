@@ -47,6 +47,30 @@
       </table>
     </div>
     <p class="pending-note">Se ordena por misiones cumplidas en el mes y, a igualdad, por cantidad de donaciones.</p>
+
+    <h2 class="incentivos-titulo">Evolución del sistema</h2>
+    <div th:replace="~{fragments/status :: failure(${globalesError})}"></div>
+    <th:block th:if="${globales != null}">
+      <div class="impacto-grid">
+        <div class="stat-card">
+          <div class="num" th:text="${globales.totalDonaciones}"></div>
+          <div class="label">DONACIONES</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" th:text="${globales.totalDonantes}"></div>
+          <div class="label">DONANTES CON ACTIVIDAD</div>
+        </div>
+        <div class="stat-card" th:each="cat : ${ {'COLABORADOR','SOSTENEDOR','TRANSFORMADOR'} }">
+          <div class="num" th:text="${globales.donantesPorCategoria.get(cat) ?: 0}"></div>
+          <div class="label" th:text="${cat + 'ES'}"></div>
+        </div>
+      </div>
+      <div class="panel panel-pad" th:if="${!#lists.isEmpty(graficoGlobal)}">
+        <div th:replace="~{fragments/incentivos :: grafico(${graficoGlobal}, 'Donaciones de todo el sistema por mes')}"></div>
+      </div>
+      <p class="pending-note">Salen de los perfiles de incentivos: se actualizan cuando cada donante consulta su perfil o
+        al cerrar un ranking.</p>
+    </th:block>
   </section>
 </body>
 

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+  <!--/* Gráfico de barras por mes. Cada barra lleva su valor escrito: se entiende también sin ver las alturas. */-->
+  <figure th:fragment="grafico(barras, titulo)" class="grafico">
+    <figcaption class="section-label" th:text="${titulo}"></figcaption>
+    <ol class="grafico-barras">
+      <li th:each="b : ${barras}" class="grafico-mes"
+        th:attr="aria-label=${b.etiqueta} + ': ' + ${b.donaciones} + (${b.donaciones} == 1 ? ' donación' : ' donaciones') + ', ' + ${b.misiones} + (${b.misiones} == 1 ? ' misión cumplida' : ' misiones cumplidas')">
+        <span class="grafico-valor" th:text="${b.donaciones}"></span>
+        <span class="grafico-columna"><span class="grafico-barra" th:style="'height:' + ${b.altura} + '%'"></span></span>
+        <span class="grafico-etiqueta" th:text="${b.etiqueta}"></span>
+        <span class="grafico-misiones" th:text="${b.misiones > 0} ? ${b.misiones} + (${b.misiones} == 1 ? ' misión' : ' misiones') : ''"></span>
+      </li>
+    </ol>
+  </figure>
+</body>
+
+</html>

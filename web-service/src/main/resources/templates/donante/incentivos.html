@@ -5,67 +5,103 @@
 <body>
   <section th:fragment="content">
     <h1>Incentivos</h1>
+    <div th:replace="~{fragments/status :: failure(${metricasError})}"></div>
+
     <div class="panel panel-pad">
       <h3 style="display:inline">Tu categoría</h3><span class="badge badge-lilac" style="margin-left:10px"
-        th:text="${metricas != null ? metricas.categoriaActual : 'No disponible'}"></span>
-      <div th:replace="~{fragments/status :: failure(${metricasError})}"></div>
+        th:text="${metricas != null ? #strings.capitalize(#strings.toLowerCase(metricas.categoriaActual)) : 'No disponible'}"></span>
       <div class="category-tracker">
-        <th:block th:each="cat, s : ${ {'COLABORADOR','SOSTENEDOR','TRANSFORMADOR'} }">
-          <div class="cat-line" th:unless="${s.first}"></div>
+        <th:block th:each="paso : ${vista.categorias}">
+          <div class="cat-line" th:unless="${paso.numero == 1}" th:classappend="${paso.lineaPreviaCumplida} ? 'done'"></div>
           <div class="cat-step">
-            <div class="cat-circle"
-              th:classappend="${metricas != null and metricas.categoriaActual == cat ? 'done' : 'future'}"
-              th:text="${s.count}"></div>
-            <div class="cat-label" th:text="${#strings.capitalize(#strings.toLowerCase(cat))}"></div>
+            <div class="cat-circle" th:classappend="${paso.estado}" th:text="${paso.superada() ? '✓' : paso.numero}"></div>
+            <div class="cat-label" th:text="${#strings.capitalize(#strings.toLowerCase(paso.nombre))}"></div>
           </div>
         </th:block>
       </div>
       <p class="pending-note" th:if="${metricas != null}"
-        th:text="${metricas.totalDonacionesHistorico} + ' donaciones históricas · ' + ${metricas.totalOrganizacionesAyudadas} + ' organizaciones ayudadas'">
+        th:text="${metricas.posicionRankingActivos > 0} ? 'Quedaste en el puesto ' + ${metricas.posicionRankingActivos} + ' del último ranking mensual de donantes activos.' : 'Todavía no figurás en un ranking mensual cerrado.'">
       </p>
     </div>
-    <h3 style="margin-top:32px">Misiones</h3>
-    <p style="margin-top:6px">Completá las misiones en orden para subir de categoría. Cada misión otorga una insignia.
-    </p>
+
+    <h3 class="incentivos-titulo">Tu impacto</h3>
+    <div class="impacto-grid" th:if="${metricas != null}">
+      <div class="stat-card">
+        <div class="num" th:text="${metricas.totalDonacionesHistorico}"></div>
+        <div class="label">DONACIONES HISTÓRICAS</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" th:text="${metricas.donacionesExitosas}"></div>
+        <div class="label">ENTREGADAS CON ÉXITO</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" th:text="${metricas.totalBienesDonados}"></div>
+        <div class="label">BIENES DONADOS</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" th:text="${metricas.totalOrganizacionesAyudadas}"></div>
+        <div class="label">ORGANIZACIONES AYUDADAS</div>
+      </div>
+    </div>
+    <div class="panel panel-pad" th:if="${!#lists.isEmpty(vista.grafico)}">
+      <div th:replace="~{fragments/incentivos :: grafico(${vista.grafico}, 'Tus donaciones de los últimos meses')}"></div>
+      <p class="comparacion" th:if="${vista.comparacion != null}"
+        th:text="'En ' + ${vista.comparacion.mesActual} + ' llevás ' + ${vista.comparacion.actual} + (${vista.comparacion.actual} == 1 ? ' donación' : ' donaciones') + ': ' + (${vista.comparacion.diferencia() > 0} ? ${vista.comparacion.diferencia()} + ' más que en ' + ${vista.comparacion.mesAnterior} : (${vista.comparacion.diferencia() < 0} ? ${-vista.comparacion.diferencia()} + ' menos que en ' + ${vista.comparacion.mesAnterior} : 'igual que en ' + ${vista.comparacion.mesAnterior})) + '.'">
+      </p>
+    </div>
+
+    <h3 class="incentivos-titulo">Misiones</h3>
+    <p>Completá las misiones en orden para subir de categoría. Cada misión otorga una insignia.</p>
     <div th:replace="~{fragments/status :: failure(${misionesError})}"></div>
-    <th:block th:each="cat : ${ {'COLABORADOR','SOSTENEDOR','TRANSFORMADOR'} }">
-      <div class="mission-group-tag" th:text="${#strings.capitalize(#strings.toLowerCase(cat))}"></div>
-      <article class="mission-card" th:each="m : ${misiones}" th:if="${m.categoriaDonante == cat}">
-        <div class="mission-icon">✓</div>
-        <div>
+    <p th:if="${#lists.isEmpty(misiones) and misionesError == null}" class="empty">Todavía no hay misiones disponibles.</p>
+    <th:block th:each="grupo : ${vista.misionesPorCategoria}">
+      <div class="mission-group-tag" th:text="${#strings.capitalize(#strings.toLowerCase(grupo.key))}"
+        th:classappend="${#lists.size(grupo.value.?[!bloqueada()]) == 0} ? 'locked-tag'"></div>
+      <article class="mission-card" th:each="m : ${grupo.value}" th:classappend="${m.bloqueada()} ? 'locked'">
+        <div class="mission-icon" th:classappend="${m.enCurso()} ? 'pending' : (${m.bloqueada()} ? 'locked-icon')"
+          th:text="${m.completada()} ? '✓' : (${m.enCurso()} ? '…' : '🔒')" aria-hidden="true"></div>
+        <div class="mission-body">
           <h4 th:text="${m.nombre}"></h4>
-          <p th:text="'Objetivo: ' + ${m.objetivo} + ' · Cumplida: ' + ${m.fechaCumplimiento}"></p><span
-            class="badge-insignia" th:text="'Insignia: ' + ${m.insigniaOtorgada}"></span><span
-            class="badge badge-green">Completada</span>
+          <p th:text="${m.descripcion}"></p>
+          <span class="badge-insignia" th:if="${m.insignia != null}" th:text="'Insignia: ' + ${m.insignia}"></span>
+          <th:block th:if="${m.completada()}">
+            <span class="badge badge-green">Completada</span>
+            <span class="pending-note" th:if="${m.fechaCumplimiento != null}"
+              th:text="' el ' + ${#temporals.format(m.fechaCumplimiento, 'dd/MM/yyyy')}"></span>
+          </th:block>
+          <th:block th:if="${m.enCurso()}">
+            <div class="progress-track" role="progressbar" th:attr="aria-valuenow=${m.progreso},aria-valuemin=0,aria-valuemax=${m.meta},aria-label='Progreso de ' + ${m.nombre}">
+              <div class="progress-fill" th:style="'width:' + ${m.porcentaje()} + '%'"></div>
+            </div>
+            <p class="mission-progreso"
+              th:text="${m.progreso} + ' de ' + ${m.meta} + ' ' + ${m.unidad()} + ' · ' + (${m.distanciaRestante} == 0 ? 'se cumple con tu próxima donación' : 'te ' + (${m.distanciaRestante} == 1 ? 'falta ' : 'faltan ') + ${m.distanciaRestante})">
+            </p>
+            <p class="pending-note" th:if="${m.tipo == 'RACHA'}">Si pasa un mes completo sin donar, la racha vuelve a cero.</p>
+            <p class="pending-note" th:if="${m.tipo == 'HABIL_DONADOR'}"
+              th:text="'Hace falta una donación de más de ' + ${m.objetivo} + ' bienes.'"></p>
+          </th:block>
+          <p class="pending-note" th:if="${m.bloqueada()}">Se desbloquea al completar la misión anterior.</p>
         </div>
       </article>
     </th:block>
-    <article class="mission-card" th:each="m : ${misiones}"
-      th:if="${!#lists.contains({'COLABORADOR','SOSTENEDOR','TRANSFORMADOR'}, m.categoriaDonante)}">
-      <div class="mission-icon">✓</div>
-      <div>
-        <h4 th:text="${m.nombre}"></h4>
-        <p th:text="${m.categoriaDonante}"></p><span class="badge-insignia" th:text="${m.insigniaOtorgada}"></span>
-      </div>
-    </article>
-    <p th:if="${#lists.isEmpty(misiones) and misionesError == null}" class="empty">Todavía no hay misiones completadas.
-    </p>
-    <div class="mission-card">
-      <div class="mission-icon pending">…</div>
-      <div>
-        <h4>Misiones en curso</h4>
-        <p>El progreso y las misiones pendientes aún no están disponibles.</p>
-        <div class="progress-track" aria-label="Progreso no disponible"></div>
-      </div>
-    </div>
-    <h3>Insignias obtenidas</h3>
+
+    <h3 class="incentivos-titulo">Insignias obtenidas</h3>
+    <p>Las insignias visibles aparecen junto a tu nombre si quedás entre los tres primeros del ranking mensual.</p>
     <div th:replace="~{fragments/status :: failure(${insigniasError})}"></div>
     <p th:if="${#lists.isEmpty(insignias) and insigniasError == null}" class="empty">Todavía no hay insignias.</p>
     <div class="card-grid-2">
-      <article class="entity-card" th:each="i : ${insignias}">
+      <article class="entity-card insignia-card" th:each="i : ${insignias}">
         <h3 th:text="${i.nombre}"></h3>
         <p th:text="${i.textoDescriptivo}"></p>
-        <p th:text="${i.fechaObtencion}"></p>
+        <p class="pending-note" th:if="${i.fechaObtencion != null}"
+          th:text="'Obtenida el ' + ${#temporals.format(i.fechaObtencion, 'dd/MM/yyyy')}"></p>
+        <form th:if="${i.insigniaId != null}" th:action="@{/donante/incentivos/insignias/{id}(id=${i.insigniaId})}" method="post"
+          class="insignia-visibilidad">
+          <span class="badge" th:classappend="${i.visibleEnPerfil} ? 'badge-green' : 'badge-amber'"
+            th:text="${i.visibleEnPerfil} ? 'Visible en tu perfil' : 'Oculta'"></span>
+          <input type="hidden" name="visible" th:value="${!i.visibleEnPerfil}">
+          <button class="btn btn-outline btn-sm" th:text="${i.visibleEnPerfil} ? 'Ocultar' : 'Mostrar en mi perfil'"></button>
+        </form>
       </article>
     </div>
   </section>

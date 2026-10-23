@@ -203,6 +203,11 @@ class IncentivosApiTest {
             ranking.agregarEntrada(new EntradaRankingMensual(new PerfilIncentivosDonante((long) i, "donante " + i,
                     new ArrayList<>()), septiembre));
         }
+        // el primero tiene dos insignias y eligió mostrar solo una
+        var primero = ranking.getEntradas().get(0).getPerfil();
+        primero.getInsigniasObtenidas().add(new ar.edu.utn.frba.dds.incentivos_service.models.entities.insignias.InsigniaObtenida(primerAporte));
+        primero.getInsigniasObtenidas().add(new ar.edu.utn.frba.dds.incentivos_service.models.entities.insignias.InsigniaObtenida(multiple));
+        primero.getInsigniasObtenidas().get(0).hacerVisible();
         ranking.posicionar();
 
         var podio = RankingDestacadosResponse.de(ranking);
@@ -211,6 +216,8 @@ class IncentivosApiTest {
         assertEquals(List.of(1, 2, 3), podio.destacados().stream().map(RankingDestacadosResponse.Destacado::posicion).toList());
         assertEquals("donante 1", podio.destacados().get(0).nombreUsuario());
         assertEquals(CategoriaDonante.COLABORADOR, podio.destacados().get(0).categoria());
+        assertEquals(List.of("Primer aporte"), podio.destacados().get(0).insigniasVisibles(), "solo las visibles");
+        assertEquals(List.of(), podio.destacados().get(1).insigniasVisibles());
         assertNull(RankingDestacadosResponse.vacio().periodo());
     }
 
