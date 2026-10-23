@@ -48,6 +48,12 @@ public class DonacionesClient {
                 .toList();
     }
 
+    /** Los ids de todos los donantes registrados: el ranking tiene que incluirlos aunque nadie haya consultado su perfil. */
+    public List<Long> obtenerIdsDeDonantes() {
+        DonanteApiResponse[] respuestas = restClient.get().uri("/donantes").retrieve().body(DonanteApiResponse[].class);
+        return respuestas == null ? List.of() : Arrays.stream(respuestas).map(d -> d.id).toList();
+    }
+
     private DonacionExternaDTO mapearAExterna(DonacionApiResponse respuesta) {
         if (respuesta == null) {
             return null;
@@ -75,6 +81,11 @@ public class DonacionesClient {
         public int cantidad;
         public SubcategoriaApiResponse subcategoria;
         public String entidadBeneficiariaDestino;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private static class DonanteApiResponse {
+        public Long id;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

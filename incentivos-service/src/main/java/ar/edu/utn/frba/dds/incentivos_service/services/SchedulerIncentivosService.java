@@ -1,6 +1,5 @@
 package ar.edu.utn.frba.dds.incentivos_service.services;
 
-import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.PerfilIncentivosDonante;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.rankings.EntradaRankingMensual;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.rankings.RankingMensualDonantes;
 import ar.edu.utn.frba.dds.incentivos_service.repositories.PerfilIncentivosDonanteRepository;
@@ -10,24 +9,25 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.YearMonth;
-import java.util.List;
 
 /**
  * Cierra el ranking mensual de donantes mas activos y lo persiste. Corre el
  * dia 1 de cada mes a las 00:00, cerrando el periodo que acaba de terminar.
- * Rankea los perfiles que ya existen en Perfiles_Incentivos (los que se
- * consultaron via la API en algun momento del mes).
+ * Rankea a todos los donantes registrados (ver {@link RankingService#armar}), tengan o no un perfil guardado.
  */
 @Service
 public class SchedulerIncentivosService {
 
     private final PerfilIncentivosDonanteRepository perfilRepository;
     private final RankingMensualDonantesRepository rankingRepository;
+    private final RankingService rankingService;
 
     public SchedulerIncentivosService(PerfilIncentivosDonanteRepository perfilRepository,
-                                      RankingMensualDonantesRepository rankingRepository) {
+                                      RankingMensualDonantesRepository rankingRepository,
+                                      RankingService rankingService) {
         this.perfilRepository = perfilRepository;
         this.rankingRepository = rankingRepository;
+        this.rankingService = rankingService;
     }
 
     // Se ejecuta el dia 1 de cada mes a las 00:00, cerrando el mes anterior.
@@ -37,14 +37,13 @@ public class SchedulerIncentivosService {
         YearMonth periodoCerrado = YearMonth.now().minusMonths(1);
         System.out.println("[Scheduler] Cerrando ranking mensual de donantes: " + periodoCerrado);
 
-        RankingMensualDonantes ranking = new RankingMensualDonantes(periodoCerrado.atDay(1));
+        // Si el mes ya se cerró (por ejemplo, el cierre corrió dos veces) no se duplica.
+        if (rankingRepository.findByPeriodo(periodoCerrado.atDay(1)).isPresent()) return;
 
-        List<PerfilIncentivosDonante> perfiles = perfilRepository.findAll();
-        perfiles.forEach(perfil -> ranking.agregarEntrada(new EntradaRankingMensual(perfil, periodoCerrado)));
-
+        RankingMensualDonantes ranking = rankingService.armar(periodoCerrado);
         ranking.cerrarPeriodo();
 
         rankingRepository.save(ranking);
-        perfilRepository.saveAll(perfiles);
+        perfilRepository.saveAll(ranking.getEntradas().stream().map(EntradaRankingMensual::getPerfil).toList());
     }
 }
