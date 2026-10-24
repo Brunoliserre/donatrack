@@ -38,16 +38,22 @@
     <h3>Necesidades registradas</h3>
     <p class="empty" th:if="${#lists.isEmpty(necesidades) and error == null}">No hay necesidades registradas.</p>
     <div class="card-grid-2">
-      <article class="need-card" th:each="n : ${necesidades}">
+      <article class="need-card" th:each="n : ${necesidades}" th:classappend="${n.abierta()} ? '' : 'need-card-cubierta'">
         <span class="badge badge-lilac"
           th:text="${n.duracionDiasPeriodo != null ? 'Recurrente' : 'Extraordinaria'}"></span>
+        <span class="badge badge-green" th:unless="${n.abierta()}">Satisfecha</span>
         <h3 th:text="${n.subcategoria != null ? n.subcategoria.nombre : 'Sin subcategoría'}"></h3>
         <p th:text="${n.descripcion}"></p>
         <p th:text="'Cantidad requerida: ' + ${n.cantidadRequerida}"></p>
         <p th:if="${n.duracionDiasPeriodo != null}"
           th:text="'Período: ' + ${n.duracionDiasPeriodo} + ' días · Inicio: ' + ${n.fechaInicioPeriodo}"></p>
-        <div class="progress-track" aria-label="Progreso no disponible"></div>
-        <p class="pending-note">Cantidad recibida y estado de satisfacción no publicados.</p>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+          th:attr="aria-valuenow=${n.porcentaje()},aria-label='Recibido ' + ${n.recibida()} + ' de ' + ${n.cantidadRequerida}">
+          <div class="progress-fill" th:style="'width:' + ${n.porcentaje()} + '%'"></div>
+        </div>
+        <p class="pending-note"
+          th:text="'Recibido ' + ${n.recibida()} + ' de ' + ${n.cantidadRequerida} + (${n.abierta()} ? ' · faltan ' + ${n.pendiente()} : '')
+            + (${n.duracionDiasPeriodo != null} ? ' en este período' : '')"></p>
         <form th:action="@{/entidad/necesidades/{id}/eliminar(id=${n.id})}" method="post"
           data-confirm="¿Eliminar esta necesidad?"><button class="btn btn-danger btn-sm">Eliminar</button></form>
       </article>

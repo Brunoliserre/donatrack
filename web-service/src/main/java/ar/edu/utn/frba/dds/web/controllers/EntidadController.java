@@ -118,7 +118,9 @@ public class EntidadController {
     private String page(Model model) {
         try {
             var entidad = client.entidad(identity.require().businessId());
-            model.addAttribute("necesidades", entidad == null ? List.of() : entidad.necesidades());
+            // Primero las que todavía necesitan donaciones; las satisfechas quedan al final, marcadas.
+            model.addAttribute("necesidades", entidad == null ? List.of() : entidad.necesidades().stream()
+                    .sorted(java.util.Comparator.comparing((ar.edu.utn.frba.dds.web.dto.DonacionesDtos.Necesidad n) -> !n.abierta())).toList());
         } catch (ApiException exception) {
             model.addAttribute("necesidades", List.of());
             model.addAttribute("error", exception.getMessage());

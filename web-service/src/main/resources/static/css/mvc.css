@@ -169,6 +169,12 @@ caption{text-align:left;padding:var(--sp-12) var(--sp-24);color:var(--ink-500);f
 .editar-camion-gps{padding-left:var(--sp-20);display:grid;gap:var(--sp-4)}
 .editar-camion .actions{margin-top:var(--sp-16)}
 
+/* ---- Necesidades: lo que falta (donante) y el progreso de cada una (entidad) ---- */
+.necesidades-abiertas{display:grid;gap:var(--sp-8);margin-top:var(--sp-8);padding-left:var(--sp-20)}
+.necesidades-abiertas li span{display:block}
+.need-card-cubierta{opacity:.75}
+.need-card .badge+.badge{margin-left:var(--sp-4)}
+
 /* ---- Choferes: alta (cuenta que se muestra una vez), camión fijo y "Mis rutas", pensada para celular ---- */
 .cuenta-chofer{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-8) var(--sp-16);align-items:center;margin:0}
 .cuenta-chofer dt{font-size:.8rem;color:var(--ink-500)}.cuenta-chofer dd{margin:0;overflow-wrap:anywhere}

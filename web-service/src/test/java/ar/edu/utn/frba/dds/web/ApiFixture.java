@@ -237,9 +237,15 @@ final class ApiFixture implements AutoCloseable {
     }
 
     private static final String NECESIDAD = """
-            {"id":5,"descripcion":"Sillas para aula","cantidadRequerida":10,"subcategoria":{"id":2,"nombre":"Sillas","categoria":{"nombre":"Mobiliario"}},"asignaciones":[]}
+            {"id":5,"descripcion":"Sillas para aula","cantidadRequerida":10,"subcategoria":{"id":2,"nombre":"Sillas","categoria":{"nombre":"Mobiliario"}},"asignaciones":[],
+             "satisfecha":false,"cantidadRecibida":4,"cantidadPendiente":6}
             """;
-    private static final String ENTIDAD = "{\"id\":1,\"razonSocial\":\"Escuela real\",\"direccion\":\"Medrano 951\",\"necesidades\":[" + NECESIDAD + "]}";
+    /** Ya cubierta: el donante no la ve; la entidad, sí, marcada. */
+    private static final String NECESIDAD_CUBIERTA = """
+            {"id":6,"descripcion":"Mesas ya cubiertas","cantidadRequerida":3,"subcategoria":{"id":3,"nombre":"Mesas","categoria":{"nombre":"Mobiliario"}},"asignaciones":[],
+             "satisfecha":true,"cantidadRecibida":3,"cantidadPendiente":0}
+            """;
+    private static final String ENTIDAD = "{\"id\":1,\"razonSocial\":\"Escuela real\",\"direccion\":\"Medrano 951\",\"necesidades\":[" + NECESIDAD + "," + NECESIDAD_CUBIERTA + "]}";
     private static final String DONACION = """
             {"id":10,"donante":{"id":1,"nombreRazonSocial":"Donante real","tipoDonante":"HUMANO"},
              "primerBien":{"descripcion":"Sillas <script>alert(1)</script>","cantidad":6},
