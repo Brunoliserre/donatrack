@@ -52,6 +52,8 @@
             <p th:if="${admin and d.enDeposito()}" class="pending-note">Para avanzar,
               <a class="text-link" th:href="@{/admin/asignar-beneficiaria(donacionId=${d.id})}">asignala a una
                 beneficiaria</a>.</p>
+            <p th:if="${admin and d.esperandoRuta()}" class="pending-note">Pasa a "Lista para entregar" sola cuando se
+              planifica su ruta.</p>
             <details th:if="${admin and !#lists.isEmpty(d.accionesDisponibles())}">
               <summary class="text-link" th:text="${d.enDeposito()} ? 'Marcar vencida' : 'Cambiar estado'"></summary>
               <form th:action="@{/admin/donaciones/{id}/estado(id=${d.id})}" method="post" class="stack">

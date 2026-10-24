@@ -69,6 +69,12 @@ public class LogisticaClient {
                 .body(Map.of()).retrieve().toBodilessEntity());
     }
 
+    /** Lo mismo que el proceso nocturno: las donaciones asignadas sin ruta, con todos los camiones. */
+    public PlanificacionPedida planificarAhora() {
+        return ApiCalls.execute("Logística", () -> http.post().uri("/planificaciones/ahora")
+                .body(Map.of()).retrieve().body(PlanificacionPedida.class));
+    }
+
     public List<Chofer> choferes() {
         return ApiCalls.execute("Logística", () -> {
             var result = http.get().uri("/choferes").retrieve().body(Chofer[].class);

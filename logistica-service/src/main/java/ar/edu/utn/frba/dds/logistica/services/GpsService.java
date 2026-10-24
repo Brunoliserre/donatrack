@@ -39,6 +39,9 @@ public class GpsService {
         if (!camion.getId().equals(ruta.getCamionId())) {
             throw new IllegalArgumentException("El reporte GPS no corresponde al camion de la ruta");
         }
+        if (ruta.getEstado() != EstadoRuta.INICIADA) {
+            throw new IllegalArgumentException("La ruta no está en curso: solo se registran posiciones de rutas iniciadas");
+        }
         ValidadorGps.validarDispositivo(camion.getDispositivoGPS(), reporte);
 
         if (ruta.getSeguimientoRuta() == null) {

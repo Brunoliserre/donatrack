@@ -52,7 +52,8 @@ class EstadoDonacionAccionesTest {
 
     @Test void anAssignedDonationOffersOnlyItsNextSteps() throws Exception {
         mvc.perform(get("/admin/estado-donaciones").with(admin())).andExpect(status().isOk())
-                .andExpect(content().string(containsString("value=\"lista-para-entregar\"")))
+                .andExpect(content().string(not(containsString("value=\"lista-para-entregar\""))))   // la pone la planificación
+                .andExpect(content().string(containsString("sola cuando se")))
                 .andExpect(content().string(containsString("value=\"marcar-vencida\"")))
                 .andExpect(content().string(not(containsString("value=\"confirmar-entrega\""))))
                 .andExpect(content().string(not(containsString("value=\"iniciar-traslado\""))));
@@ -67,9 +68,14 @@ class EstadoDonacionAccionesTest {
                 .andExpect(content().string(not(containsString("value=\"lista-para-entregar\""))));
     }
 
+    @Test void theManualReadyForDeliveryActionIsNoLongerAccepted() throws Exception {
+        mvc.perform(post("/admin/donaciones/10/estado").with(admin()).with(csrf()).param("accion", "lista-para-entregar"))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test void aTransitionRejectedByTheDomainIsExplained() throws Exception {
         API.transicionInvalida = true;
-        mvc.perform(post("/admin/donaciones/10/estado").with(admin()).with(csrf()).param("accion", "lista-para-entregar"))
+        mvc.perform(post("/admin/donaciones/10/estado").with(admin()).with(csrf()).param("accion", "iniciar-traslado"))
                 .andExpect(redirectedUrl("/admin/estado-donaciones"))
                 .andExpect(flash().attribute("error", containsString("no puede pasar a ese estado")))
                 .andExpect(flash().attribute("error", not(containsString("must-not-be-rendered"))));

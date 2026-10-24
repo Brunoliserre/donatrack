@@ -46,6 +46,7 @@ class ChoferPaginasTest {
 
     @BeforeEach void reset() {
         API.unavailable = false; API.empty = false; API.rutaPlanificada = true; API.choferSinCamion = false;
+        API.rutaTerminada = false; API.planificadorCaido = false;
         API.requests.clear();
         org.mockito.Mockito.when(tokens.accessToken()).thenReturn(java.util.Optional.empty());
     }
@@ -58,16 +59,32 @@ class ChoferPaginasTest {
 
     // ---- la aplicación del chofer
 
-    @Test void theDriverSeesTheCurrentRoutesOfItsTruckWithTheStartButton() throws Exception {
+    @Test void theDriverSeesTheCurrentRoutesOfItsTruckAndTheNextStop() throws Exception {
         mvc.perform(get("/chofer/rutas").with(as("CHOFER"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("AA123BB")))
                 .andExpect(content().string(containsString("Comedor Norte")))
                 .andExpect(content().string(containsString("Av. Rivadavia 5000")))
-                .andExpect(content().string(containsString("/chofer/rutas/ruta2/iniciar")))
                 .andExpect(content().string(containsString("Iniciada el 20/10 08:15")))
+                .andExpect(content().string(containsString("Próximo destino")))
                 .andExpect(content().string(not(containsString("/chofer/rutas/ruta1/iniciar"))))
                 .andExpect(content().string(not(containsString("01/10/2026"))))   // la finalizada no se muestra
                 .andExpect(content().string(containsString("Mis rutas")));
+    }
+
+    @Test void withARouteInProgressThePlannedOnesWait() throws Exception {
+        mvc.perform(get("/chofer/rutas").with(as("CHOFER"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Terminá la ruta en curso para iniciar esta.")))
+                .andExpect(content().string(not(containsString("/chofer/rutas/ruta2/iniciar"))));
+    }
+
+    @Test void whenTheRouteFinishesItDisappearsAndTheNextOneCanStart() throws Exception {
+        API.rutaTerminada = true;
+        mvc.perform(get("/chofer/rutas").with(as("CHOFER"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("/chofer/rutas/ruta2/iniciar")))
+                .andExpect(content().string(not(containsString("Iniciada el 20/10 08:15"))))
+                .andExpect(content().string(not(containsString("Terminá la ruta en curso"))));
+        mvc.perform(get("/admin/rutas").with(as("ADMIN")))
+                .andExpect(content().string(containsString("Terminó 20/10 13:40")));
     }
 
     @Test void startingARouteCallsLogisticsAndConfirms() throws Exception {
@@ -146,6 +163,23 @@ class ChoferPaginasTest {
             assertThat(r.path()).isEqualTo("/choferes/7/camion");
             assertThat(r.body()).contains("\"camionId\":\"cam2\"");
         });
+    }
+
+    @Test void planNowAsksLogisticsAndExplainsTheResult() throws Exception {
+        mvc.perform(get("/admin/rutas").with(as("ADMIN")))
+                .andExpect(content().string(containsString("Se conserva el botón para entorno de desarrollo.")));
+        mvc.perform(post("/admin/rutas/planificar").with(as("ADMIN")).with(csrf()))
+                .andExpect(redirectedUrl("/admin/rutas"))
+                .andExpect(flash().attribute("exito", containsString("2 donaciones con 1 camiones")));
+        assertThat(API.requests).anySatisfy(r -> {
+            assertThat(r.method()).isEqualTo("POST");
+            assertThat(r.path()).isEqualTo("/planificaciones/ahora");
+        });
+
+        API.planificadorCaido = true;
+        mvc.perform(post("/admin/rutas/planificar").with(as("ADMIN")).with(csrf()))
+                .andExpect(flash().attribute("error", containsString("planificador externo no respondió")));
+        mvc.perform(post("/admin/rutas/planificar").with(as("CHOFER")).with(csrf())).andExpect(status().isForbidden());
     }
 
     @Test void theAdminSeesEveryRouteWithTruckAndWhoStartedIt() throws Exception {

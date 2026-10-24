@@ -22,8 +22,10 @@
           th:text="${r.planificada()} ? 'Por iniciar' : 'En curso'"></span>
       </header>
 
-      <ol class="ruta-destinos">
-        <li th:each="d : ${r.destinos}">
+      <ol class="ruta-destinos" th:with="proximo=${r.proximoDestino()}">
+        <li th:each="d : ${r.destinos}"
+          th:classappend="${proximo != null and d == proximo} ? 'destino-proximo' : (${r.enCurso() and d.resuelto()} ? 'destino-resuelto' : '')">
+          <span class="destino-etiqueta" th:if="${proximo != null and d == proximo}">Próximo destino</span>
           <th:block th:with="primera=${#lists.isEmpty(d.entregas) ? null : d.entregas[0]}">
             <strong th:text="${primera != null and primera.entidadBeneficiariaNombre != null} ? ${primera.entidadBeneficiariaNombre} : 'Entidad beneficiaria'"></strong>
             <span class="flota-detalle" th:if="${primera != null and primera.direccionDestino != null}"
@@ -38,12 +40,13 @@
         </li>
       </ol>
 
-      <form th:if="${r.planificada()}" th:action="@{/chofer/rutas/{id}/iniciar(id=${r.id})}" method="post"
+      <p class="pending-note" th:if="${r.planificada() and hayRutaEnCurso}">Terminá la ruta en curso para iniciar esta.</p>
+      <form th:if="${r.planificada() and !hayRutaEnCurso}" th:action="@{/chofer/rutas/{id}/iniciar(id=${r.id})}" method="post"
         data-confirm="¿Iniciar la ruta? Las entregas pasan a &quot;En traslado&quot; y se avisa a las entidades.">
         <button class="btn btn-primary btn-block">Iniciar ruta</button>
       </form>
       <p class="pending-note" th:unless="${r.planificada()}"
-        th:text="${r.fechaHoraInicio != null} ? 'Iniciada el ' + ${#temporals.format(r.fechaHoraInicio, 'dd/MM HH:mm')} + '. Cada entidad confirma la recepción al recibir su entrega.' : 'Ruta en curso.'"></p>
+        th:text="${r.fechaHoraInicio != null} ? 'Iniciada el ' + ${#temporals.format(r.fechaHoraInicio, 'dd/MM HH:mm')} + '. Cada entidad confirma la recepción al recibir su entrega; la ruta termina sola con la última.' : 'Ruta en curso.'"></p>
     </article>
   </section>
 </body>

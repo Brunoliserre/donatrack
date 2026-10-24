@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public final class LogisticaDtos {
+    private static final java.util.Set<String> RESUELTAS = java.util.Set.of("ENTREGADA", "NO_RECIBIDA", "NO_SATISFACTORIA");
     private LogisticaDtos() { }
     @JsonIgnoreProperties(ignoreUnknown = true)
     /** {@code claveDispositivo} solo viene en la respuesta que acaba de generar la clave del GPS. */
@@ -21,17 +22,24 @@ public final class LogisticaDtos {
     public static final class Destino { private final Integer orden; private final List<Entrega> entregas;
         @java.beans.ConstructorProperties({"orden", "entregas"}) @JsonCreator public Destino(Integer orden, List<Entrega> entregas) { this.orden = orden; this.entregas = entregas == null ? List.of() : List.copyOf(entregas); }
         public Integer orden() { return orden; } public List<Entrega> entregas() { return entregas; }
+        /** Todas sus entregas quedaron entregadas o informadas como no recibidas. */
+        public boolean resuelto() { return !entregas.isEmpty() && entregas.stream().allMatch(e -> RESUELTAS.contains(e.estado())); }
     }
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static final class Ruta { private final String id; private final String camionId; private final String estado; private final LocalDate fechaOperativa; private final List<Destino> destinos; private final String identificadorChofer; private final LocalDateTime fechaHoraInicio;
-        @java.beans.ConstructorProperties({"id", "camionId", "estado", "fechaOperativa", "destinos", "identificadorChofer", "fechaHoraInicio"}) @JsonCreator public Ruta(String id, String camionId, String estado, LocalDate fechaOperativa, List<Destino> destinos, String identificadorChofer, LocalDateTime fechaHoraInicio) { this.id = id; this.camionId = camionId; this.estado = estado; this.fechaOperativa = fechaOperativa; this.destinos = destinos == null ? List.of() : List.copyOf(destinos); this.identificadorChofer = identificadorChofer; this.fechaHoraInicio = fechaHoraInicio; }
+    public static final class Ruta { private final String id; private final String camionId; private final String estado; private final LocalDate fechaOperativa; private final List<Destino> destinos; private final String identificadorChofer; private final LocalDateTime fechaHoraInicio; private final LocalDateTime fechaHoraFin;
+        @java.beans.ConstructorProperties({"id", "camionId", "estado", "fechaOperativa", "destinos", "identificadorChofer", "fechaHoraInicio", "fechaHoraFin"}) @JsonCreator public Ruta(String id, String camionId, String estado, LocalDate fechaOperativa, List<Destino> destinos, String identificadorChofer, LocalDateTime fechaHoraInicio, LocalDateTime fechaHoraFin) { this.id = id; this.camionId = camionId; this.estado = estado; this.fechaOperativa = fechaOperativa; this.destinos = destinos == null ? List.of() : List.copyOf(destinos); this.identificadorChofer = identificadorChofer; this.fechaHoraInicio = fechaHoraInicio; this.fechaHoraFin = fechaHoraFin; }
         public String id() { return id; } public String camionId() { return camionId; } public String estado() { return estado; } public LocalDate fechaOperativa() { return fechaOperativa; } public List<Destino> destinos() { return destinos; }
-        public String identificadorChofer() { return identificadorChofer; } public LocalDateTime fechaHoraInicio() { return fechaHoraInicio; }
+        public String identificadorChofer() { return identificadorChofer; } public LocalDateTime fechaHoraInicio() { return fechaHoraInicio; } public LocalDateTime fechaHoraFin() { return fechaHoraFin; }
         public int cantidadEntregas() { return destinos.stream().mapToInt(d -> d.entregas().size()).sum(); }
         public boolean planificada() { return "PLANIFICADA".equals(estado); }
+        public boolean enCurso() { return "INICIADA".equals(estado); }
+        /** El primer destino con entregas sin resolver: adonde va el camión ahora. */
+        public Destino proximoDestino() { return enCurso() ? destinos.stream().filter(d -> !d.resuelto()).findFirst().orElse(null) : null; }
     }
     /** Chofer de la flota y el camión que maneja (patente null si no tiene uno asignado). */
     public record Chofer(Long id, String nombre, String email, String camionId, String patenteCamion) { }
+    /** Resultado de "Planificar ahora": cuántas donaciones y camiones se mandaron al planificador. */
+    public record PlanificacionPedida(int donaciones, int camiones, List<String> requestIds) { }
     /** Respuesta del alta de un chofer: la contraseña temporal solo viene acá. */
     public record NuevoChofer(Long choferId, String email, String passwordTemporal) { }
     /** Última posición reportada por el camión de una ruta. */

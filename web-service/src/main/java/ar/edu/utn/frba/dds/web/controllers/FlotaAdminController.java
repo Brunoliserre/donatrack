@@ -80,6 +80,30 @@ public class FlotaAdminController {
         return "admin/rutas";
     }
 
+    /**
+     * Pide al planificador las rutas de las donaciones asignadas, sin esperar al proceso de las 3:00. Las rutas
+     * aparecen cuando el planificador externo responde (por el webhook de logística), no en el momento.
+     */
+    @PostMapping("/rutas/planificar")
+    public String planificarAhora(RedirectAttributes flash) {
+        try {
+            var pedido = logistica.planificarAhora();
+            if (pedido.donaciones() == 0) {
+                flash.addFlashAttribute("exito", "No hay donaciones asignadas pendientes de planificar.");
+            } else if (pedido.camiones() == 0) {
+                flash.addFlashAttribute("error", "No hay camiones registrados para planificar.");
+            } else {
+                flash.addFlashAttribute("exito", "Se pidieron las rutas de " + pedido.donaciones() + " donaciones con "
+                        + pedido.camiones() + " camiones. Aparecen acá cuando responda el planificador.");
+            }
+        } catch (ApiException exception) {
+            flash.addFlashAttribute("error", exception.status() == 409
+                    ? "El planificador externo no respondió. No se pidió ninguna ruta; probá de nuevo más tarde."
+                    : exception.getMessage());
+        }
+        return "redirect:/admin/rutas";
+    }
+
     private String choferesPage(Model model) {
         try {
             model.addAttribute("choferes", logistica.choferes());

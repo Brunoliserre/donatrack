@@ -7,6 +7,7 @@ import ar.edu.utn.frba.dds.logistica.dto.webhook.WebhookPayload;
 import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
 import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.dds.logistica.services.PlanificacionService;
+import ar.edu.utn.frba.dds.logistica.services.SchedulerLogisticaService;
 import ar.edu.utn.frba.dds.logistica.services.WebhookService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,10 +29,14 @@ public class PlanificacionController {
     private final WebhookService webhookService;
     private final CamionRepository camionRepository;
 
-    public PlanificacionController(PlanificacionService planificacionService, WebhookService webhookService, CamionRepository camionRepository) {
+    private final SchedulerLogisticaService scheduler;
+
+    public PlanificacionController(PlanificacionService planificacionService, WebhookService webhookService,
+                                   CamionRepository camionRepository, SchedulerLogisticaService scheduler) {
         this.planificacionService = planificacionService;
         this.webhookService = webhookService;
         this.camionRepository = camionRepository;
+        this.scheduler = scheduler;
     }
 
     @PostMapping
@@ -47,6 +52,15 @@ public class PlanificacionController {
 
         List<String> requestIds = planificacionService.planificarJornada(request.getDonaciones(), camiones);
         return new PlanificacionResponseDTO("Planificacion solicitada", requestIds);
+    }
+
+    /**
+     * Lo mismo que el proceso nocturno, a pedido del administrador: las donaciones asignadas que todavía no están en
+     * una ruta, con todos los camiones. Las rutas aparecen cuando el planificador externo responde por el webhook.
+     */
+    @PostMapping("/ahora")
+    public SchedulerLogisticaService.Resultado planificarAhora() {
+        return scheduler.planificarPendientes();
     }
 
     @GetMapping("/{requestId}")

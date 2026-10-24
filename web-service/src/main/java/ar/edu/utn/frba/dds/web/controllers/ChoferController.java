@@ -32,6 +32,8 @@ public class ChoferController {
                 .toList();
         model.addAttribute("chofer", chofer);
         model.addAttribute("rutas", rutas);
+        // Un recorrido por vez: con una ruta en curso, las planificadas esperan (logística también lo exige).
+        model.addAttribute("hayRutaEnCurso", rutas.stream().anyMatch(Ruta::enCurso));
         return "chofer/rutas";
     }
 
@@ -43,7 +45,7 @@ public class ChoferController {
             flash.addFlashAttribute("exito", "Ruta iniciada. Las entregas pasaron a \"En traslado\". ¡Buen viaje!");
         } catch (ApiException exception) {
             flash.addFlashAttribute("error", exception.status() == 409
-                    ? "La ruta ya no está planificada: puede que ya se haya iniciado."
+                    ? "No se pudo iniciar: la ruta ya fue iniciada o el camión tiene otra ruta en curso."
                     : exception.getMessage());
         }
         return "redirect:/chofer/rutas";

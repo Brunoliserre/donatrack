@@ -68,6 +68,7 @@ class RoleAuthorizationTest {
             new Rule("POST", "/rutas/1/entregas/2/no-recibida", "ADMIN", "ENTIDAD"),
             new Rule("POST", "/planificaciones", "ADMIN"),
             new Rule("GET", "/planificaciones/abc", "ADMIN"),
+            new Rule("POST", "/planificaciones/ahora", "ADMIN"),
             new Rule("GET", "/camiones", "ADMIN"),
             new Rule("GET", "/camiones/1", "ADMIN"),
             new Rule("POST", "/camiones", "ADMIN"),

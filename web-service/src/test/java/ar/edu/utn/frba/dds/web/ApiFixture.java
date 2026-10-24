@@ -51,6 +51,10 @@ final class ApiFixture implements AutoCloseable {
     volatile boolean transicionInvalida;
     /** /donaciones devuelve la donación todavía en depósito. */
     volatile boolean donacionEnDeposito;
+    /** La ruta en curso del fixture ya terminó (todas sus entregas resueltas). */
+    volatile boolean rutaTerminada;
+    /** "Planificar ahora" falla porque el planificador externo no responde (logística devuelve 409). */
+    volatile boolean planificadorCaido;
     private final HttpServer server;
 
     ApiFixture() {
@@ -68,6 +72,7 @@ final class ApiFixture implements AutoCloseable {
                     exchange.getRequestHeaders().getFirst("Content-Type")));
             int status = unavailable || path.contains("/999/") || (seguimientoCaido && path.endsWith("/seguimiento")) ? 503
                     : transicionInvalida && method.equals("POST") && path.matches("/donaciones/[0-9]+/[a-z-]+") ? 409
+                    : planificadorCaido && path.equals("/planificaciones/ahora") ? 409
                     : isImportStart(method, path) ? 202 : 200;
             String body = status == 503 || status == 409 ? "{\"internalSecret\":\"must-not-be-rendered\"}"
                     : empty ? (path.equals("/public/landing") ? "{}" : "[]") : response(method, path);
@@ -107,6 +112,9 @@ final class ApiFixture implements AutoCloseable {
                     {"id":"cam1","patente":"AA123BB","capacidadVolumen":20.0,"altura":3.2,"capacidadCarga":2000.0,
                      "identificadorGps":"GPS-AA","gpsConClave":true,"claveDispositivo":"clave-regenerada-123"}
                     """;
+        }
+        if (method.equals("POST") && path.equals("/planificaciones/ahora")) {
+            return "{\"donaciones\":2,\"camiones\":1,\"requestIds\":[\"req-1\"]}";
         }
         if (method.equals("POST") && path.equals("/api/choferes")) {
             return "{\"choferId\":8,\"email\":\"nuevo@flota.com\",\"passwordTemporal\":\"Temporal-12345\"}";
@@ -188,7 +196,8 @@ final class ApiFixture implements AutoCloseable {
                      {"id":"cam2","patente":"AC456DE","capacidadVolumen":10.0,"altura":2.5,"capacidadCarga":800.0,
                       "identificadorGps":null,"gpsConClave":false}]
                     """;
-            case "/rutas" -> (rutaPlanificada ? """
+            case "/rutas" -> rutas();
+            case "/rutas-originales" -> (rutaPlanificada ? """
                     [{"id":"ruta2","camionId":"cam1","estado":"PLANIFICADA","fechaOperativa":"2026-10-24",
                       "destinos":[{"orden":1,"entregas":[
                         {"id":"ent5","codigoEntrega":"ENT-005","donacionId":"50","entidadBeneficiariaId":"3","entidadBeneficiariaNombre":"Comedor Norte","direccionDestino":"Av. Rivadavia 5000","estado":"PENDIENTE"}]}]},
@@ -202,6 +211,16 @@ final class ApiFixture implements AutoCloseable {
                     """;
             default -> "[]";
         };
+    }
+
+    /** Con rutaTerminada, la ruta en curso pasa a FINALIZADA con hora de fin y sus entregas quedan resueltas. */
+    private String rutas() {
+        String rutas = response("GET", "/rutas-originales");
+        if (!rutaTerminada) return rutas;
+        return rutas.replace("\"estado\":\"INICIADA\"", "\"estado\":\"FINALIZADA\",\"fechaHoraFin\":\"2026-10-20T13:40:00\"")
+                .replace("\"estado\":\"EN_TRASLADO\"", "\"estado\":\"ENTREGADA\"")
+                .replace("\"donacionId\":\"99\",\"entidadBeneficiariaId\":\"2\",\"estado\":\"PENDIENTE\"",
+                        "\"donacionId\":\"99\",\"entidadBeneficiariaId\":\"2\",\"estado\":\"NO_RECIBIDA\"");
     }
 
     private String chofer() {

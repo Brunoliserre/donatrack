@@ -19,6 +19,7 @@ public class PlanificacionRutas {
     private String id;
     private LocalDate fechaOperativa;
     private EstadoPlanificacion estado;
+    private java.time.LocalDateTime fechaHoraSolicitud;
 
     // Donaciones enviadas en la solicitud, para poder replanificar las que
     // el proveedor devuelva como no asignadas
@@ -36,10 +37,20 @@ public class PlanificacionRutas {
         this.fechaOperativa = fechaOperativa;
         this.donacionesSolicitadas = new ArrayList<>(donacionesSolicitadas);
         this.estado = EstadoPlanificacion.SOLICITADA;
+        this.fechaHoraSolicitud = java.time.LocalDateTime.now();
     }
 
     public boolean estaPendienteDeResultado() {
         return estado == EstadoPlanificacion.SOLICITADA;
+    }
+
+    /**
+     * Pedida hace menos de {@code espera} y todavía sin respuesta. Si el planificador no contestó en ese tiempo se da
+     * por perdida, para que sus donaciones puedan volver a pedirse (si no, quedarían fuera de toda ruta para siempre).
+     */
+    public boolean esperaResultado(java.time.Duration espera) {
+        return estaPendienteDeResultado() && fechaHoraSolicitud != null
+                && fechaHoraSolicitud.isAfter(java.time.LocalDateTime.now().minus(espera));
     }
 
     public void marcarFallida() {

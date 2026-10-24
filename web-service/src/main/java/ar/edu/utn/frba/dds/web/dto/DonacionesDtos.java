@@ -42,17 +42,19 @@ public final class DonacionesDtos {
             String tipo = estado == null ? "" : String.valueOf(estado.tipo());
             return switch (tipo) {
                 case "EN_DEPOSITO" -> List.of(Accion.VENCIDA);
-                case "ASIGNACION_REALIZADA" -> List.of(Accion.LISTA, Accion.FALLIDA, Accion.VENCIDA);
+                // "Lista para entregar" no se ofrece: la pone logística al planificar la ruta. Marcarla a mano la
+                // sacaba de la planificación (solo toma las asignadas) y no había forma de volver atrás.
+                case "ASIGNACION_REALIZADA" -> List.of(Accion.FALLIDA, Accion.VENCIDA);
                 case "LISTO_PARA_ENTREGAR" -> List.of(Accion.TRASLADO, Accion.FALLIDA, Accion.VENCIDA);
                 case "EN_TRASLADO" -> List.of(Accion.ENTREGA, Accion.FALLIDA);
                 default -> List.of();
             };
         }
         public boolean enDeposito() { return estado != null && "EN_DEPOSITO".equals(estado.tipo()); }
+        public boolean esperandoRuta() { return estado != null && "ASIGNACION_REALIZADA".equals(estado.tipo()); }
     }
     /** Acción de cambio de estado: el valor es el que acepta /admin/donaciones/{id}/estado. */
     public record Accion(String valor, String etiqueta) {
-        public static final Accion LISTA = new Accion("lista-para-entregar", "Lista para entregar");
         public static final Accion TRASLADO = new Accion("iniciar-traslado", "Iniciar traslado");
         public static final Accion ENTREGA = new Accion("confirmar-entrega", "Confirmar entrega");
         public static final Accion FALLIDA = new Accion("reportar-entrega-fallida", "Entrega fallida");

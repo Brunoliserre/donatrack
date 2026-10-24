@@ -186,6 +186,11 @@ caption{text-align:left;padding:var(--sp-12) var(--sp-24);color:var(--ink-500);f
 .ruta-chofer-cabecera h2{font-size:1.2rem;margin:0}
 .ruta-destinos{margin:0 0 var(--sp-16);padding-left:var(--sp-24);display:grid;gap:var(--sp-12)}
 .ruta-destinos>li{padding-left:var(--sp-4)}
+.ruta-destinos>li.destino-proximo{background:var(--green-100);border-radius:var(--radius-s);padding:var(--sp-8) var(--sp-12)}
+.ruta-destinos>li.destino-resuelto{opacity:.55}
+.destino-etiqueta{display:block;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--green-700)}
+.planificar-ahora{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-16);margin-bottom:var(--sp-24)}
+.planificar-ahora p{margin:0}
 .ruta-entregas{list-style:none;margin:var(--sp-8) 0 0;padding:0;display:grid;gap:var(--sp-4)}
 .ruta-entregas li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8);font-size:.88rem}
 @media (max-width:640px){

@@ -58,7 +58,7 @@ public class AdminController {
     @PostMapping("/donaciones/{id}/estado")
     public String estado(@PathVariable long id, @RequestParam String accion,
             @RequestParam(defaultValue = "") String justificacion, RedirectAttributes flash) {
-        if (!Set.of("lista-para-entregar", "iniciar-traslado", "confirmar-entrega",
+        if (!Set.of("iniciar-traslado", "confirmar-entrega",
                 "reportar-entrega-fallida", "marcar-vencida").contains(accion)
                 || justificacion.length() > 500) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);

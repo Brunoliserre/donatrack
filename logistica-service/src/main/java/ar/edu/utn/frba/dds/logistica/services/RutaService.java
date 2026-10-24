@@ -4,6 +4,7 @@ import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient;
 import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient.InfoNotificacionDonacion;
 import ar.edu.utn.frba.dds.logistica.integraciones.NotificacionesClient;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
+import ar.edu.utn.frba.dds.logistica.models.entities.rutas.EstadoRuta;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.repositories.RutaRepository;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.EstadoEntrega;
@@ -56,6 +57,7 @@ public class RutaService {
     public RutaReparto iniciarRuta(String id, String identificadorChofer) {
         RutaReparto ruta = buscarPorId(id);
         ValidadorRuta.validarInicioRuta(ruta, identificadorChofer);
+        exigirCamionLibre(ruta);
         ruta.iniciarPorChofer(identificadorChofer);
         ruta.obtenerEntregas().forEach(entrega -> entrega.marcarEnTraslado(ruta.getCamionId()));
         RutaReparto guardada = rutaRepository.save(ruta);
@@ -68,6 +70,16 @@ public class RutaService {
         return guardada;
     }
 
+    /** Un camión hace un recorrido por vez: con una ruta en curso no se puede iniciar otra. */
+    private void exigirCamionLibre(RutaReparto ruta) {
+        boolean ocupado = rutaRepository.findAll().stream()
+                .anyMatch(otra -> otra.getEstado() == EstadoRuta.INICIADA && !otra.getId().equals(ruta.getId())
+                        && ruta.getCamionId().equals(otra.getCamionId()));
+        if (ocupado) {
+            throw new IllegalStateException("El camión ya tiene una ruta en curso: hay que terminarla antes de iniciar otra");
+        }
+    }
+
     /** La entrega con ese id, sin modificar nada (para comprobar de quién es antes de actuar sobre ella). */
     public Entrega buscarEntrega(String entregaId) {
         return buscarEntregaEnRuta(buscarRutaPorEntrega(entregaId), entregaId);
@@ -77,6 +89,7 @@ public class RutaService {
         RutaReparto ruta = buscarRutaPorEntrega(entregaId);
         Entrega entrega = buscarEntregaEnRuta(ruta, entregaId);
         entrega.confirmarRecepcion(ruta.getCamionId());
+        ruta.finalizarSiCorresponde();
         rutaRepository.save(ruta);
 
         donacionesClient.confirmarEntrega(entrega.getCodigoEntrega());
@@ -91,6 +104,7 @@ public class RutaService {
         RutaReparto ruta = buscarRutaPorEntrega(entregaId);
         Entrega entrega = buscarEntregaEnRuta(ruta, entregaId);
         entrega.informarNoRecibida(motivo);
+        ruta.finalizarSiCorresponde();
         rutaRepository.save(ruta);
 
         donacionesClient.reportarEntregaFallida(entrega.getCodigoEntrega(), motivo);
@@ -103,6 +117,7 @@ public class RutaService {
         RutaReparto ruta = buscarRutaPorEntrega(entregaId);
         Entrega entrega = buscarEntregaEnRuta(ruta, entregaId);
         entrega.registrarNoSatisfactoria(motivo);
+        ruta.finalizarSiCorresponde();
         rutaRepository.save(ruta);
 
         donacionesClient.reportarEntregaFallida(entrega.getCodigoEntrega(), motivo);

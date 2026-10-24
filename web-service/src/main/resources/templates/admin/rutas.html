@@ -4,6 +4,14 @@
 <body>
   <section th:fragment="content">
     <h1>Rutas de reparto</h1>
+    <form class="panel panel-pad planificar-ahora" th:action="@{/admin/rutas/planificar}" method="post"
+      data-confirm="¿Pedir ahora las rutas de las donaciones asignadas?">
+      <div>
+        <p>Las rutas se planifican solas todos los días a las 3:00 con las donaciones asignadas y todos los camiones.</p>
+        <p class="pending-note">Se conserva el botón para entorno de desarrollo.</p>
+      </div>
+      <button class="btn btn-outline">Planificar ahora</button>
+    </form>
     <div class="panel table-scroll">
       <table class="tabla-flota">
         <caption>Rutas planificadas e históricas</caption>
@@ -23,7 +31,9 @@
             <td data-label="Estado">
               <span class="badge"
                 th:classappend="${r.estado == 'INICIADA'} ? 'badge-green' : (${r.estado == 'PLANIFICADA'} ? 'badge-amber' : '')"
-                th:text="${r.estado}"></span>
+                th:text="${r.estado == 'INICIADA'} ? 'EN CURSO' : ${r.estado}"></span>
+              <span class="flota-detalle" th:if="${r.fechaHoraFin != null}"
+                th:text="'Terminó ' + ${#temporals.format(r.fechaHoraFin, 'dd/MM HH:mm')}"></span>
             </td>
             <td data-label="Entregas" th:text="${r.cantidadEntregas()} + ' en ' + ${#lists.size(r.destinos)} + ' destinos'"></td>
             <td data-label="Chofer">
@@ -41,7 +51,8 @@
         </tbody>
       </table>
     </div>
-    <p class="pending-note">Cada ruta la inicia el chofer de su camión desde <em>Mis rutas</em>.</p>
+    <p class="pending-note">Cada ruta la inicia el chofer de su camión desde <em>Mis rutas</em> y termina sola cuando
+      las entidades resuelven todas sus entregas.</p>
   </section>
 </body>
 
