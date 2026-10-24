@@ -3,45 +3,69 @@ package ar.edu.utn.frba.dds.logistica.services;
 import ar.edu.utn.frba.dds.logistica.dto.planificacion.DonacionLogisticaDTO;
 import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient;
 import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
+import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.EstadoPlanificacion;
+import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificacionRutas;
 import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
+import ar.edu.utn.frba.dds.logistica.repositories.PlanificacionRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class SchedulerLogisticaService {
 
+    /** Cuánto se espera la respuesta de una solicitud antes de volver a pedir sus donaciones. */
+    static final java.time.Duration ESPERA_MAXIMA = java.time.Duration.ofMinutes(30);
+
     private final DonacionesClient donacionesClient;
     private final PlanificacionService planificacionService;
     private final CamionRepository camionRepository;
+    private final PlanificacionRepository planificacionRepository;
 
     public SchedulerLogisticaService(DonacionesClient donacionesClient,
                                      PlanificacionService planificacionService,
-                                     CamionRepository camionRepository) {
+                                     CamionRepository camionRepository,
+                                     PlanificacionRepository planificacionRepository) {
         this.donacionesClient = donacionesClient;
         this.planificacionService = planificacionService;
         this.camionRepository = camionRepository;
+        this.planificacionRepository = planificacionRepository;
     }
+
+    /** Cuántas donaciones y camiones se mandaron al planificador (0 donaciones: no había nada que planificar). */
+    public record Resultado(int donaciones, int camiones, List<String> requestIds) { }
 
     @Scheduled(cron = "${planificador.cron}")
     public void planificarJornadaAutomatica() {
         System.out.println("[Scheduler] Iniciando planificación automática de jornada...");
+        Resultado resultado = planificarPendientes();
+        System.out.println("[Scheduler] Planificadas " + resultado.donaciones() + " donaciones con "
+                + resultado.camiones() + " camiones.");
+    }
 
-        List<DonacionLogisticaDTO> donaciones = donacionesClient.obtenerDonacionesAsignadas();
-        if (donaciones.isEmpty()) {
-            System.out.println("[Scheduler] No hay donaciones asignadas para planificar.");
-            return;
-        }
-
+    /**
+     * Manda al planificador las donaciones asignadas que todavía no están en una ruta, con todos los camiones. La usan
+     * el proceso nocturno y "Planificar ahora" del administrador. Se saltean las que ya esperan el resultado de una
+     * solicitud anterior: pedirlas de nuevo generaría rutas duplicadas cuando lleguen los dos resultados.
+     */
+    public Resultado planificarPendientes() {
+        Set<String> enEspera = planificacionRepository.findByEstado(EstadoPlanificacion.SOLICITADA).stream()
+                .filter(p -> p.esperaResultado(ESPERA_MAXIMA))
+                .map(PlanificacionRutas::getDonacionesSolicitadas)
+                .flatMap(List::stream)
+                .map(DonacionLogisticaDTO::getDonacionId)
+                .collect(Collectors.toSet());
+        List<DonacionLogisticaDTO> donaciones = donacionesClient.obtenerDonacionesAsignadas().stream()
+                .filter(d -> !enEspera.contains(d.getDonacionId()))
+                .toList();
         List<Camion> camiones = camionRepository.findAll();
-        if (camiones.isEmpty()) {
-            System.out.println("[Scheduler] No hay camiones disponibles para planificar.");
-            return;
+        if (donaciones.isEmpty() || camiones.isEmpty()) {
+            return new Resultado(donaciones.size(), camiones.size(), List.of());
         }
-
-        System.out.println("[Scheduler] Planificando " + donaciones.size()
-                + " donaciones con " + camiones.size() + " camiones.");
-        planificacionService.planificarJornada(donaciones, camiones);
+        return new Resultado(donaciones.size(), camiones.size(),
+                planificacionService.planificarJornada(donaciones, camiones));
     }
 }

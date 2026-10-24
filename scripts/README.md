@@ -61,8 +61,11 @@ por un recorrido de Buenos Aires (Puerto Madero a Caballito). Al empezar imprime
 la de la entidad (o el donante) cuyo id figura en el mensaje.
 
 - **El camión es propio** (patente `SIM001`, dispositivo `SIM-GPS-001`): la primera vez se crea y después se
-  reutiliza. La API no expone el dispositivo GPS de un camión y los reportes tienen que ser del dispositivo de su
-  camión, así que no se puede usar uno cualquiera.
+  reutiliza. Los reportes tienen que ser del dispositivo de su camión, así que no se puede usar uno cualquiera.
+- **Cada GPS se autentica con una clave** propia, en el header `X-Dispositivo-Clave`. La clave se genera al dar de
+  alta el camión con GPS (o con `POST /camiones/{id}/dispositivo-gps/clave`) y se muestra una sola vez; logística
+  guarda solo su hash. El simulador le genera una clave nueva a su camión en cada corrida. Sin la clave correcta,
+  `/gps/reportes` responde 401. Desde la web, en *Camiones* se carga el GPS y se genera o regenera la clave.
 - **Cada corrida deja una ruta iniciada** (y una donación en tránsito o entregada). Con `--entregar` la ruta
   sigue `INICIADA` y la entrega queda `ENTREGADA`; sin él, el camión queda en su última posición.
 - **La hora de los reportes va en hora de Argentina** (UTC-3), la zona en la que corren los servicios (`TZ` en

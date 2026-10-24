@@ -5,6 +5,7 @@ import ar.edu.utn.frba.dds.logistica.dto.SeguimientoRutaResponseDTO;
 import ar.edu.utn.frba.dds.logistica.services.GpsService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,8 +19,10 @@ public class GpsController {
         this.gpsService = gpsService;
     }
 
+    /** El dispositivo se autentica con la clave que se le generó al darlo de alta, en el header X-Dispositivo-Clave. */
     @PostMapping("/reportes")
-    public SeguimientoRutaResponseDTO registrarReporte(@RequestBody ReporteGpsRequestDTO request) {
-        return gpsService.registrarReporte(request);
+    public SeguimientoRutaResponseDTO registrarReporte(@RequestBody ReporteGpsRequestDTO request,
+            @RequestHeader(value = "X-Dispositivo-Clave", required = false) String clave) {
+        return gpsService.registrarReporte(request, clave);
     }
 }

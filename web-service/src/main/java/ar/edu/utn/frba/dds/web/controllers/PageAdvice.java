@@ -51,6 +51,8 @@ public class PageAdvice {
             String target = path.startsWith("/admin/asignar-beneficiaria") ? "/admin/asignar-beneficiaria"
                     : path.startsWith("/admin/importar-csv") ? "/admin/importar-csv"
                     : path.startsWith("/admin/camiones") ? "/admin/camiones"
+                    : path.startsWith("/admin/choferes") ? "/admin/choferes"
+                    : path.startsWith("/chofer/") ? "/chofer/rutas"
                     : path.startsWith("/entidad/necesidades") ? "/entidad/necesidades"
                     : path.startsWith("/entidad/") ? "/entidad/seguimiento" : "/admin/estado-donaciones";
             flash.addFlashAttribute("error", exception.getMessage());

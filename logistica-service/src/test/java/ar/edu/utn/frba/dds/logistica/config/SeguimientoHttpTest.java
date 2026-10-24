@@ -76,6 +76,7 @@ class SeguimientoHttpTest {
     @MockitoBean RutaService rutas;
     @MockitoBean GpsService gps;
     @MockitoBean DonacionesClient donaciones;
+    @MockitoBean ar.edu.utn.frba.dds.logistica.repositories.ChoferRepository choferes;
     @LocalServerPort int port;
 
     @BeforeEach

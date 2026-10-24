@@ -3,6 +3,7 @@ package ar.edu.utn.frba.dds.web.controllers;
 import ar.edu.utn.frba.dds.web.clients.ApiException;
 import ar.edu.utn.frba.dds.web.clients.DonacionesClient;
 import ar.edu.utn.frba.dds.web.clients.IncentivosClient;
+import ar.edu.utn.frba.dds.web.dto.DonacionesDtos.Donacion;
 import ar.edu.utn.frba.dds.web.dto.DonacionesDtos.Donante;
 import ar.edu.utn.frba.dds.web.dto.DonacionesDtos.ImportJob;
 import ar.edu.utn.frba.dds.web.forms.CargaForm;
@@ -50,6 +51,7 @@ public class AdminController {
     public String estados(@RequestParam(defaultValue = "") String estado,
             @RequestParam(defaultValue = "") String subcategoria, Model model) {
         PageData.load(model, "donaciones", () -> client.donaciones(null, estado, subcategoria), List.of());
+        PageData.load(model, "catalogo", client::catalogo, List.of());
         model.addAttribute("estado", estado);
         model.addAttribute("subcategoria", subcategoria);
         return "admin/estado-donaciones";
@@ -58,7 +60,7 @@ public class AdminController {
     @PostMapping("/donaciones/{id}/estado")
     public String estado(@PathVariable long id, @RequestParam String accion,
             @RequestParam(defaultValue = "") String justificacion, RedirectAttributes flash) {
-        if (!Set.of("lista-para-entregar", "iniciar-traslado", "confirmar-entrega",
+        if (!Set.of("iniciar-traslado", "confirmar-entrega",
                 "reportar-entrega-fallida", "marcar-vencida").contains(accion)
                 || justificacion.length() > 500) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -67,8 +69,15 @@ public class AdminController {
                 && justificacion.isBlank()) {
             flash.addFlashAttribute("error", "Ingresá una justificación para esta acción.");
         } else {
-            client.cambiarEstado(id, accion, justificacion);
-            flash.addFlashAttribute("exito", "Estado actualizado.");
+            try {
+                client.cambiarEstado(id, accion, justificacion);
+                flash.addFlashAttribute("exito", "Estado actualizado.");
+            } catch (ApiException exception) {
+                if (exception.status() != 409) throw exception;
+                // El estado cambió desde que se cargó la página (o la acción no corresponde): el dominio la rechazó.
+                flash.addFlashAttribute("error",
+                        "La donación no puede pasar a ese estado desde el actual. Actualizá la página.");
+            }
         }
         return "redirect:/admin/estado-donaciones";
     }
@@ -126,6 +135,8 @@ public class AdminController {
     }
 
     private String registroPage(Model model) {
+        // Si el catálogo no está disponible, los campos siguen siendo de texto libre (sin sugerencias).
+        PageData.load(model, "catalogo", client::catalogo, List.of());
         return "admin/registrar-donante";
     }
 
@@ -146,7 +157,19 @@ public class AdminController {
         PageData.load(model, "donaciones", () -> client.donaciones(null, "EN_DEPOSITO", null), List.of());
         model.addAttribute("donacionId", donacionId);
         if (donacionId != null) {
-            PageData.load(model, "ranking", () -> client.ranking(donacionId), null);
+            var ranking = PageData.load(model, "ranking", () -> client.ranking(donacionId), null);
+            @SuppressWarnings("unchecked")
+            var enDeposito = (List<Donacion>) model.getAttribute("donaciones");
+            enDeposito.stream().filter(d -> donacionId.equals(d.id())).findFirst()
+                    .ifPresent(d -> model.addAttribute("donacionSeleccionada", d));
+            if (ranking != null && ranking.resultados().isEmpty()) {
+                // Para explicar el vacío: qué subcategorías sí tienen necesidades abiertas.
+                try {
+                    model.addAttribute("subcategoriasConDemanda", subcategoriasConDemanda(client.entidades()));
+                } catch (ApiException exception) {
+                    model.addAttribute("subcategoriasConDemanda", List.of());
+                }
+            }
         }
         return "admin/asignar-beneficiaria";
     }
@@ -158,12 +181,25 @@ public class AdminController {
         return "redirect:/admin/asignar-beneficiaria";
     }
 
+    /** {@code entidad} solo se usa para el mensaje (viene de la propuesta elegida); la asignación es por necesidad. */
     @PostMapping("/asignar-beneficiaria/confirmar")
     public String confirmar(@RequestParam long donacionId, @RequestParam long necesidadId,
-            RedirectAttributes flash) {
+            @RequestParam(required = false) String entidad, RedirectAttributes flash) {
         client.asignar(donacionId, necesidadId);
-        flash.addFlashAttribute("exito", "Asignación confirmada.");
+        flash.addFlashAttribute("exito", "Donación #" + donacionId + " asignada"
+                + (entidad == null || entidad.isBlank() ? "" : " a " + entidad)
+                + ". Pasó a \"Asignación realizada\" y entra en la próxima planificación de rutas.");
         return "redirect:/admin/asignar-beneficiaria";
+    }
+
+    /** Nombres de subcategoría con alguna necesidad abierta, sin repetir los que solo difieren en mayúsculas. */
+    private static List<String> subcategoriasConDemanda(List<ar.edu.utn.frba.dds.web.dto.DonacionesDtos.Entidad> entidades) {
+        var porClave = new java.util.TreeMap<String, String>();
+        entidades.stream().flatMap(e -> e.necesidadesAbiertas().stream())
+                .filter(n -> n.subcategoria() != null && n.subcategoria().nombre() != null)
+                .map(n -> n.subcategoria().nombre().trim())
+                .forEach(nombre -> porClave.putIfAbsent(nombre.toLowerCase(java.util.Locale.ROOT), nombre));
+        return List.copyOf(porClave.values());
     }
 
     @GetMapping("/ranking")

@@ -43,6 +43,20 @@ final class ApiFixture implements AutoCloseable {
     volatile boolean seguimientoCaido;
     /** El camión existe pero todavía no reportó ninguna posición. */
     volatile boolean seguimientoSinUbicacion;
+    /** /rutas suma una ruta PLANIFICADA (la que el chofer puede iniciar). */
+    volatile boolean rutaPlanificada;
+    /** El chofer de la sesión todavía no tiene camión asignado. */
+    volatile boolean choferSinCamion;
+    /** Los cambios de estado de donaciones responden 409: el dominio rechaza la transición. */
+    volatile boolean transicionInvalida;
+    /** /donaciones devuelve la donación todavía en depósito. */
+    volatile boolean donacionEnDeposito;
+    /** La ruta en curso del fixture ya terminó (todas sus entregas resueltas). */
+    volatile boolean rutaTerminada;
+    /** "Planificar ahora" falla porque el planificador externo no responde (logística devuelve 409). */
+    volatile boolean planificadorCaido;
+    /** El matchmaking no encuentra ninguna necesidad compatible. */
+    volatile boolean rankingVacio;
     private final HttpServer server;
 
     ApiFixture() {
@@ -59,8 +73,10 @@ final class ApiFixture implements AutoCloseable {
                     exchange.getRequestHeaders().getFirst("Authorization"),
                     exchange.getRequestHeaders().getFirst("Content-Type")));
             int status = unavailable || path.contains("/999/") || (seguimientoCaido && path.endsWith("/seguimiento")) ? 503
+                    : transicionInvalida && method.equals("POST") && path.matches("/donaciones/[0-9]+/[a-z-]+") ? 409
+                    : planificadorCaido && path.equals("/planificaciones/ahora") ? 409
                     : isImportStart(method, path) ? 202 : 200;
-            String body = status == 503 ? "{\"internalSecret\":\"must-not-be-rendered\"}"
+            String body = status == 503 || status == 409 ? "{\"internalSecret\":\"must-not-be-rendered\"}"
                     : empty ? (path.equals("/public/landing") ? "{}" : "[]") : response(method, path);
             if (status == 200 && !empty && path.equals("/donaciones")
                     && "estado=ENTREGADA".equals(exchange.getRequestURI().getQuery())) {
@@ -93,9 +109,31 @@ final class ApiFixture implements AutoCloseable {
         if (isImportStatus(method, path)) {
             return path.endsWith(IMPORT_PENDING_JOB_ID) ? importPending() : importCompleted();
         }
+        if (method.equals("POST") && path.equals("/camiones/cam1/dispositivo-gps/clave")) {
+            return """
+                    {"id":"cam1","patente":"AA123BB","capacidadVolumen":20.0,"altura":3.2,"capacidadCarga":2000.0,
+                     "identificadorGps":"GPS-AA","gpsConClave":true,"claveDispositivo":"clave-regenerada-123"}
+                    """;
+        }
+        if (method.equals("POST") && path.equals("/planificaciones/ahora")) {
+            return "{\"donaciones\":2,\"camiones\":1,\"requestIds\":[\"req-1\"]}";
+        }
+        if (method.equals("POST") && path.equals("/api/choferes")) {
+            return "{\"choferId\":8,\"email\":\"nuevo@flota.com\",\"passwordTemporal\":\"Temporal-12345\"}";
+        }
+        if (method.equals("PUT") && path.equals("/camiones/cam1")) {
+            // Como logística: con otro GPS, la respuesta trae la clave nueva del dispositivo.
+            String body = requests.get(requests.size() - 1).body();
+            boolean otroGps = body.contains("\"identificador\"") && !body.contains("\"GPS-AA\"");
+            return """
+                    {"id":"cam1","patente":"AA123BB","capacidadVolumen":20.0,"altura":3.2,"capacidadCarga":2000.0,
+                     "identificadorGps":%s,"gpsConClave":%s%s}
+                    """.formatted(otroGps ? "\"GPS-NUEVO\"" : body.contains("\"GPS-AA\"") ? "\"GPS-AA\"" : "null",
+                    body.contains("\"identificador\""), otroGps ? ",\"claveDispositivo\":\"clave-reemplazo-456\"" : "");
+        }
         if (!method.equals("GET")) return "{}";
         return switch (path) {
-            case "/donaciones" -> "[" + DONACION + "]";
+            case "/donaciones" -> "[" + (donacionEnDeposito ? DONACION.replace("ASIGNACION_REALIZADA", "EN_DEPOSITO") : DONACION) + "]";
             case "/donaciones/10" -> DONACION;
             case "/donaciones/20" -> DONACION.replace("\"id\":1,\"nombreRazonSocial\"", "\"id\":2,\"nombreRazonSocial\"");
             case "/donaciones/10/historial" -> """
@@ -106,7 +144,8 @@ final class ApiFixture implements AutoCloseable {
             case "/donantes" -> "[{\"id\":1,\"nombreRazonSocial\":\"Donante real\",\"tipoDonante\":\"HUMANO\",\"tipoDocumento\":\"DNI\",\"documento\":12345678}]";
             case "/donantes/selector" -> "{\"donantes\":[{\"id\":1,\"nombreRazonSocial\":\"Donante real\",\"tipoDonante\":\"HUMANO\",\"tipoDocumento\":\"DNI\",\"documento\":12345678}],\"hayMas\":false}";
             case "/public/landing" -> landing();
-            case "/donaciones/10/ranking" -> "{\"resultados\":[{\"necesidad\":" + NECESIDAD + ",\"score\":0.9,\"posicion\":1}]}";
+            case "/donaciones/10/ranking" -> rankingVacio ? "{\"resultados\":[]}"
+                    : "{\"resultados\":[{\"necesidad\":" + NECESIDAD + ",\"score\":0.9,\"posicion\":1}]}";
             case "/rankings/mensual" -> """
                     {"periodo":"2026-10","cerrado":false,"entradas":[
                       {"posicion":1,"donanteId":1,"misionesCumplidas":3,"donaciones":5},
@@ -148,17 +187,53 @@ final class ApiFixture implements AutoCloseable {
                     {"rutaId":"ruta1","patenteCamion":"AA123BB","avance":50.0,
                      "ubicacion":{"latitud":-34.6037,"longitud":-58.3816,"velocidadKmH":38.5,"fechaHora":"2026-10-23T15:30:00"}}
                     """;
-            case "/camiones" -> """
-                    [{"id":"cam1","patente":"AA123BB","capacidadVolumen":20.0,"altura":3.2,"capacidadCarga":2000.0}]
+            case "/categorias" -> """
+                    [{"nombre":"Abrigo","sabeEstado":true,"subcategorias":[{"nombre":"Frazadas","esPerecedera":false}]},
+                     {"nombre":"Mobiliario","sabeEstado":true,"subcategorias":[{"nombre":"Mesas","esPerecedera":false},{"nombre":"Sillas","esPerecedera":false}]}]
                     """;
-            case "/rutas" -> """
-                    [{"id":"ruta1","camionId":"cam1","estado":"INICIADA","fechaOperativa":"2026-10-20",
+            case "/choferes" -> "[" + chofer() + "]";
+            case "/choferes/yo" -> chofer();
+            case "/camiones/cam1" -> """
+                    {"id":"cam1","patente":"AA123BB","capacidadVolumen":20.0,"altura":3.2,"capacidadCarga":2000.0,
+                     "identificadorGps":"GPS-AA","gpsConClave":true}
+                    """;
+            case "/camiones" -> """
+                    [{"id":"cam1","patente":"AA123BB","capacidadVolumen":20.0,"altura":3.2,"capacidadCarga":2000.0,
+                      "identificadorGps":"GPS-AA","gpsConClave":true},
+                     {"id":"cam2","patente":"AC456DE","capacidadVolumen":10.0,"altura":2.5,"capacidadCarga":800.0,
+                      "identificadorGps":null,"gpsConClave":false}]
+                    """;
+            case "/rutas" -> rutas();
+            case "/rutas-originales" -> (rutaPlanificada ? """
+                    [{"id":"ruta2","camionId":"cam1","estado":"PLANIFICADA","fechaOperativa":"2026-10-24",
+                      "destinos":[{"orden":1,"entregas":[
+                        {"id":"ent5","codigoEntrega":"ENT-005","donacionId":"50","entidadBeneficiariaId":"3","entidadBeneficiariaNombre":"Comedor Norte","direccionDestino":"Av. Rivadavia 5000","estado":"PENDIENTE"}]}]},
+                     {"id":"ruta3","camionId":"cam1","estado":"FINALIZADA","fechaOperativa":"2026-10-01","destinos":[]},
+                    """ : "[") + """
+                    {"id":"ruta1","camionId":"cam1","estado":"INICIADA","fechaOperativa":"2026-10-20",
+                      "identificadorChofer":"7","fechaHoraInicio":"2026-10-20T08:15:00",
                       "destinos":[{"orden":1,"entregas":[
                         {"id":"ent1","codigoEntrega":"ENT-001","donacionId":"10","entidadBeneficiariaId":"1","entidadBeneficiariaNombre":"Escuela real","direccionDestino":"Medrano 951","estado":"EN_TRASLADO","fechaProgramada":"2026-10-20"},
                         {"id":"ent2","codigoEntrega":"ENT-AJENA","donacionId":"99","entidadBeneficiariaId":"2","estado":"PENDIENTE"}]}]}]
                     """;
             default -> "[]";
         };
+    }
+
+    /** Con rutaTerminada, la ruta en curso pasa a FINALIZADA con hora de fin y sus entregas quedan resueltas. */
+    private String rutas() {
+        String rutas = response("GET", "/rutas-originales");
+        if (!rutaTerminada) return rutas;
+        return rutas.replace("\"estado\":\"INICIADA\"", "\"estado\":\"FINALIZADA\",\"fechaHoraFin\":\"2026-10-20T13:40:00\"")
+                .replace("\"estado\":\"EN_TRASLADO\"", "\"estado\":\"ENTREGADA\"")
+                .replace("\"donacionId\":\"99\",\"entidadBeneficiariaId\":\"2\",\"estado\":\"PENDIENTE\"",
+                        "\"donacionId\":\"99\",\"entidadBeneficiariaId\":\"2\",\"estado\":\"NO_RECIBIDA\"");
+    }
+
+    private String chofer() {
+        return choferSinCamion
+                ? "{\"id\":7,\"nombre\":\"Ana Chofer\",\"email\":\"ana@flota.com\",\"camionId\":null,\"patenteCamion\":null}"
+                : "{\"id\":7,\"nombre\":\"Ana Chofer\",\"email\":\"ana@flota.com\",\"camionId\":\"cam1\",\"patenteCamion\":\"AA123BB\"}";
     }
 
     private static String importStart() {
@@ -193,9 +268,15 @@ final class ApiFixture implements AutoCloseable {
     }
 
     private static final String NECESIDAD = """
-            {"id":5,"descripcion":"Sillas para aula","cantidadRequerida":10,"subcategoria":{"id":2,"nombre":"Sillas","categoria":{"nombre":"Mobiliario"}},"asignaciones":[]}
+            {"id":5,"descripcion":"Sillas para aula","cantidadRequerida":10,"subcategoria":{"id":2,"nombre":"Sillas","categoria":{"nombre":"Mobiliario"}},"asignaciones":[],
+             "satisfecha":false,"cantidadRecibida":4,"cantidadPendiente":6,"entidadBeneficiariaId":1,"entidadBeneficiariaNombre":"Escuela real"}
             """;
-    private static final String ENTIDAD = "{\"id\":1,\"razonSocial\":\"Escuela real\",\"direccion\":\"Medrano 951\",\"necesidades\":[" + NECESIDAD + "]}";
+    /** Ya cubierta: el donante no la ve; la entidad, sí, marcada. */
+    private static final String NECESIDAD_CUBIERTA = """
+            {"id":6,"descripcion":"Mesas ya cubiertas","cantidadRequerida":3,"subcategoria":{"id":3,"nombre":"Mesas","categoria":{"nombre":"Mobiliario"}},"asignaciones":[],
+             "satisfecha":true,"cantidadRecibida":3,"cantidadPendiente":0}
+            """;
+    private static final String ENTIDAD = "{\"id\":1,\"razonSocial\":\"Escuela real\",\"direccion\":\"Medrano 951\",\"necesidades\":[" + NECESIDAD + "," + NECESIDAD_CUBIERTA + "]}";
     private static final String DONACION = """
             {"id":10,"donante":{"id":1,"nombreRazonSocial":"Donante real","tipoDonante":"HUMANO"},
              "primerBien":{"descripcion":"Sillas <script>alert(1)</script>","cantidad":6},

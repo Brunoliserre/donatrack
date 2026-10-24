@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Rutas', ~{::content})}">
+
+<body>
+  <section th:fragment="content">
+    <h1>Rutas de reparto</h1>
+    <form class="panel panel-pad planificar-ahora" th:action="@{/admin/rutas/planificar}" method="post"
+      data-confirm="¿Pedir ahora las rutas de las donaciones asignadas?">
+      <div>
+        <p>Las rutas se planifican solas todos los días a las 3:00 con las donaciones asignadas y todos los camiones.</p>
+        <p class="pending-note">Se conserva el botón para entorno de desarrollo.</p>
+      </div>
+      <button class="btn btn-outline">Planificar ahora</button>
+    </form>
+    <div class="panel table-scroll">
+      <table class="tabla-flota">
+        <caption>Rutas planificadas e históricas</caption>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Camión</th>
+            <th>Estado</th>
+            <th>Entregas</th>
+            <th>Chofer</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="r : ${rutas}">
+            <td data-label="Fecha" th:text="${r.fechaOperativa != null} ? ${#temporals.format(r.fechaOperativa, 'dd/MM/yyyy')} : '—'"></td>
+            <td data-label="Camión" th:text="${patentes[r.camionId] != null} ? ${patentes[r.camionId]} : 'Sin camión'"></td>
+            <td data-label="Estado">
+              <span class="badge"
+                th:classappend="${r.estado == 'INICIADA'} ? 'badge-green' : (${r.estado == 'PLANIFICADA'} ? 'badge-amber' : '')"
+                th:text="${r.estado == 'INICIADA'} ? 'EN CURSO' : ${r.estado}"></span>
+              <span class="flota-detalle" th:if="${r.fechaHoraFin != null}"
+                th:text="'Terminó ' + ${#temporals.format(r.fechaHoraFin, 'dd/MM HH:mm')}"></span>
+            </td>
+            <td data-label="Entregas" th:text="${r.cantidadEntregas()} + ' en ' + ${#lists.size(r.destinos)} + ' destinos'"></td>
+            <td data-label="Chofer">
+              <th:block th:if="${r.identificadorChofer != null}">
+                <span th:text="${nombresChoferes[r.identificadorChofer] != null} ? ${nombresChoferes[r.identificadorChofer]} : ${r.identificadorChofer}"></span>
+                <span class="flota-detalle" th:if="${r.fechaHoraInicio != null}"
+                  th:text="'Inició ' + ${#temporals.format(r.fechaHoraInicio, 'dd/MM HH:mm')}"></span>
+              </th:block>
+              <span class="flota-detalle" th:if="${r.identificadorChofer == null}">Sin iniciar</span>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(rutas)}">
+            <td colspan="5" class="empty">No hay rutas. Se crean al planificar los repartos.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="pending-note">Cada ruta la inicia el chofer de su camión desde <em>Mis rutas</em> y termina sola cuando
+      las entidades resuelven todas sus entregas.</p>
+  </section>
+</body>
+
+</html>

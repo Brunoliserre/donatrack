@@ -44,9 +44,18 @@ public class RutaController {
         return rutaService.actualizar(id, ruta);
     }
 
+    /**
+     * La inicia el chofer del camión de la ruta: queda registrado su id (el del token, no uno que mande el cliente).
+     * Un administrador también puede, como respaldo, indicando el chofer en el cuerpo.
+     */
     @PostMapping("/{id}/iniciar")
-    public RutaReparto iniciar(@PathVariable String id, @RequestBody Map<String, String> body) {
-        return rutaService.iniciarRuta(id, body.get("identificadorChofer"));
+    public RutaReparto iniciar(@PathVariable String id, @RequestBody(required = false) Map<String, String> body,
+                               Authentication auth) {
+        if (AccesoPropio.tieneRol(auth, "CHOFER")) {
+            acceso.exigirRutaDelChofer(rutaService.buscarPorId(id), auth);
+            return rutaService.iniciarRuta(id, String.valueOf(acceso.choferDe(auth).getId()));
+        }
+        return rutaService.iniciarRuta(id, body == null ? null : body.get("identificadorChofer"));
     }
 
     @PostMapping("/{rutaId}/entregas/{entregaId}/confirmar-recepcion")

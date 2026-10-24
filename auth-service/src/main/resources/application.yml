@@ -32,6 +32,7 @@ auth:
   access-token-ttl: ${AUTH_ACCESS_TOKEN_TTL:5m}
   refresh-token-ttl: ${AUTH_REFRESH_TOKEN_TTL:8h}
   donaciones-url: ${DONACIONES_SERVICE_URL:http://localhost:8081}
+  logistica-url: ${LOGISTICA_SERVICE_URL:http://localhost:8084}
   bootstrap:
     email: ${AUTH_ADMIN_EMAIL:}
     password: ${AUTH_ADMIN_PASSWORD:}

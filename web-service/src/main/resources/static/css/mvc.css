@@ -137,3 +137,63 @@ caption{text-align:left;padding:var(--sp-12) var(--sp-24);color:var(--ink-500);f
   .grafico-columna{height:110px}
   .grafico-etiqueta{font-size:.7rem}
 }
+
+/* ---- Clave del GPS de un camión (se muestra una sola vez) ---- */
+.clave-gps{border-color:var(--amber-700,#b45309);margin-bottom:var(--sp-24)}
+.clave-gps-valor{display:block;padding:var(--sp-12) var(--sp-16);background:var(--bg-soft,#f4f2ee);border-radius:6px;font-size:1rem;overflow-wrap:anywhere;user-select:all}
+
+/* ---- Admin: flota de camiones. En celular cada camión es una tarjeta (el rótulo sale de data-label) ---- */
+.tabla-flota td{vertical-align:top}
+.flota-patente{display:block;letter-spacing:.04em}
+.flota-id{display:block;max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem;color:var(--ink-500);font-family:ui-monospace,monospace}
+.flota-capacidad{display:block}
+.flota-detalle{display:block;font-size:.8rem;color:var(--ink-500)}
+.flota-gps{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8)}
+.flota-gps code{overflow-wrap:anywhere}
+.flota-acciones{display:flex;flex-wrap:wrap;gap:var(--sp-8)}
+.flota-acciones form{margin:0}
+@media (max-width:760px){
+  .tabla-flota thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .tabla-flota,.tabla-flota tbody,.tabla-flota tr,.tabla-flota td{display:block;width:100%}
+  .tabla-flota tbody tr{padding:var(--sp-12) var(--sp-16);border-bottom:1px solid var(--border-soft)}
+  .tabla-flota tbody tr:last-child{border-bottom:none}
+  .tabla-flota tbody td{display:grid;grid-template-columns:7rem 1fr;gap:var(--sp-12);padding:var(--sp-8) 0;border-bottom:none}
+  .tabla-flota tbody td[data-label]::before{content:attr(data-label);font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-300);padding-top:2px}
+  .tabla-flota tbody td.empty{display:block;text-align:center}
+  .tabla-flota .flota-id{max-width:100%}
+}
+@media (max-width:400px){
+  .tabla-flota tbody td{grid-template-columns:1fr;gap:var(--sp-4)}
+  .flota-acciones .btn{flex:1}
+}
+.editar-camion-gps{padding-left:var(--sp-20);display:grid;gap:var(--sp-4)}
+.editar-camion .actions{margin-top:var(--sp-16)}
+
+/* ---- Necesidades: lo que falta (donante) y el progreso de cada una (entidad) ---- */
+.necesidades-abiertas{display:grid;gap:var(--sp-8);margin-top:var(--sp-8);padding-left:var(--sp-20)}
+.necesidades-abiertas li span{display:block}
+.need-card-cubierta{opacity:.75}
+.need-card .badge+.badge{margin-left:var(--sp-4)}
+
+/* ---- Choferes: alta (cuenta que se muestra una vez), camión fijo y "Mis rutas", pensada para celular ---- */
+.cuenta-chofer{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-8) var(--sp-16);align-items:center;margin:0}
+.cuenta-chofer dt{font-size:.8rem;color:var(--ink-500)}.cuenta-chofer dd{margin:0;overflow-wrap:anywhere}
+.chofer-camion-form{display:flex;flex-wrap:wrap;gap:var(--sp-8);align-items:center}
+.chofer-camion-form .filter-select{flex:1;min-width:9rem}
+.chofer-camion{margin:0 0 var(--sp-16);color:var(--ink-700)}
+.ruta-chofer{margin-bottom:var(--sp-16)}
+.ruta-chofer-cabecera{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--sp-12);margin-bottom:var(--sp-16)}
+.ruta-chofer-cabecera h2{font-size:1.2rem;margin:0}
+.ruta-destinos{margin:0 0 var(--sp-16);padding-left:var(--sp-24);display:grid;gap:var(--sp-12)}
+.ruta-destinos>li{padding-left:var(--sp-4)}
+.ruta-destinos>li.destino-proximo{background:var(--green-100);border-radius:var(--radius-s);padding:var(--sp-8) var(--sp-12)}
+.ruta-destinos>li.destino-resuelto{opacity:.55}
+.destino-etiqueta{display:block;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--green-700)}
+.planificar-ahora{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-16);margin-bottom:var(--sp-24)}
+.planificar-ahora p{margin:0}
+.ruta-entregas{list-style:none;margin:var(--sp-8) 0 0;padding:0;display:grid;gap:var(--sp-4)}
+.ruta-entregas li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8);font-size:.88rem}
+@media (max-width:640px){
+  .cuenta-chofer{grid-template-columns:1fr;gap:var(--sp-4)}
+  .ruta-destinos{padding-left:var(--sp-20)}
+}

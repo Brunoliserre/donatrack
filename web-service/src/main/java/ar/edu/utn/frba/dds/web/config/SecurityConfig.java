@@ -29,6 +29,7 @@ public class SecurityConfig {
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/donante/**").hasRole("DONANTE")
                 .requestMatchers("/entidad/**").hasRole("ENTIDAD")
+                .requestMatchers("/chofer/**").hasRole("CHOFER")
                 .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/auth/login")))
                 .oauth2Login(login -> login.loginPage("/auth/login").authorizedClientRepository(authorizedClients)

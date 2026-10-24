@@ -13,14 +13,22 @@
         <h3 th:text="${e.razonSocial}"></h3>
         <span class="badge badge-green">Entidad beneficiaria</span>
         <div class="meta-line" th:text="'📍 ' + ${e.direccion}"></div>
-        <div class="meta-line" th:text="'📄 ' + ${#lists.size(e.necesidades)} + ' necesidades registradas'"></div>
-        <details th:unless="${#lists.isEmpty(e.necesidades)}" style="margin-top:14px">
-          <summary>Ver necesidades</summary>
-          <ul>
-            <li th:each="n : ${e.necesidades}"
-              th:text="${n.descripcion} + ' · Cantidad requerida: ' + ${n.cantidadRequerida}"></li>
-          </ul>
-        </details>
+        <th:block th:with="abiertas=${e.necesidadesAbiertas()}, cubiertas=${e.necesidadesCubiertas()}">
+          <div class="meta-line"
+            th:text="'📄 ' + ${#lists.size(abiertas)} + (${#lists.size(abiertas) == 1} ? ' necesidad abierta' : ' necesidades abiertas')"></div>
+          <details th:unless="${#lists.isEmpty(abiertas)}" style="margin-top:14px">
+            <summary>Ver necesidades</summary>
+            <ul class="necesidades-abiertas">
+              <li th:each="n : ${abiertas}">
+                <span th:text="${n.descripcion}"></span>
+                <span class="flota-detalle"
+                  th:text="'Faltan ' + ${n.pendiente()} + ' de ' + ${n.cantidadRequerida}"></span>
+              </li>
+            </ul>
+          </details>
+          <p class="pending-note" th:if="${cubiertas > 0}"
+            th:text="${cubiertas == 1} ? 'Y 1 necesidad ya cubierta.' : 'Y ' + ${cubiertas} + ' necesidades ya cubiertas.'"></p>
+        </th:block>
       </article>
     </div>
   </section>

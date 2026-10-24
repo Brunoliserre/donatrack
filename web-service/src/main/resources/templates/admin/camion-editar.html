@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Editar camión', ~{::content})}">
+
+<body>
+  <section th:fragment="content">
+    <p><a class="text-link" th:href="@{/admin/camiones}">← Volver a la flota</a></p>
+    <h1 th:text="${camion != null} ? 'Editar camión ' + ${camion.patente} : 'Editar camión'">Editar camión</h1>
+    <div class="panel panel-pad editar-camion">
+      <form th:action="@{/admin/camiones/{id}/editar(id=${camionId})}" method="post" th:object="${camionForm}">
+        <div th:replace="~{fragments/forms :: errors}"></div>
+        <div class="form-row">
+          <div th:replace="~{fragments/forms :: input('patente', 'Patente', 'text')}"></div>
+          <div th:replace="~{fragments/forms :: input('capacidadVolumen', 'Capacidad de volumen (m³)', 'number')}">
+          </div>
+          <div th:replace="~{fragments/forms :: input('altura', 'Altura (m)', 'number')}"></div>
+          <div th:replace="~{fragments/forms :: input('capacidadCarga', 'Capacidad de carga (kg)', 'number')}"></div>
+        </div>
+        <div th:replace="~{fragments/forms :: input('identificadorGps', 'Identificador del GPS (opcional)', 'text')}"></div>
+        <ul class="pending-note editar-camion-gps">
+          <li>Con el <strong>mismo GPS</strong>, el dispositivo sigue usando su clave.</li>
+          <li>Si <strong>cambiás el GPS</strong> (por ejemplo, porque se perdió o se rompió), se genera una clave nueva
+            para el dispositivo nuevo y se muestra una sola vez. La del anterior deja de valer.</li>
+          <li>Si lo <strong>dejás vacío</strong>, el camión queda sin GPS y no puede informar su posición.</li>
+        </ul>
+        <div class="actions">
+          <button class="btn btn-primary">Guardar cambios</button>
+          <a class="btn btn-outline" th:href="@{/admin/camiones}">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </section>
+</body>
+
+</html>

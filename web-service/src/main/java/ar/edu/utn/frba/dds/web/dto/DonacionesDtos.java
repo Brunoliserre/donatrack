@@ -34,18 +34,54 @@ public final class DonacionesDtos {
         private final Long id; private final Donante donante; private final Bien primerBien; private final Subcategoria subcategoria; private final Integer cantidad; private final Estado estado; private final String entidadBeneficiariaDestino; private final LocalDate fechaDeAsignacion; private final List<Cambio> historialEstados;
         @java.beans.ConstructorProperties({"id", "donante", "primerBien", "subcategoria", "cantidad", "estado", "entidadBeneficiariaDestino", "fechaDeAsignacion", "historialEstados"}) @JsonCreator public Donacion(Long id, Donante donante, Bien primerBien, Subcategoria subcategoria, Integer cantidad, Estado estado, String entidadBeneficiariaDestino, LocalDate fechaDeAsignacion, List<Cambio> historialEstados) { this.id = id; this.donante = donante; this.primerBien = primerBien; this.subcategoria = subcategoria; this.cantidad = cantidad; this.estado = estado; this.entidadBeneficiariaDestino = entidadBeneficiariaDestino; this.fechaDeAsignacion = fechaDeAsignacion; this.historialEstados = historialEstados == null ? List.of() : List.copyOf(historialEstados); }
         public Long id() { return id; } public Donante donante() { return donante; } public Bien primerBien() { return primerBien; } public Subcategoria subcategoria() { return subcategoria; } public Integer cantidad() { return cantidad; } public Estado estado() { return estado; } public String entidadBeneficiariaDestino() { return entidadBeneficiariaDestino; } public LocalDate fechaDeAsignacion() { return fechaDeAsignacion; } public List<Cambio> historialEstados() { return historialEstados; }
+        /**
+         * Las acciones de "Cambiar estado" que el estado actual admite (mismas transiciones que las clases Estado* de
+         * donaciones). En depósito no hay ninguna además de vencerla: para avanzar se asigna a una beneficiaria.
+         */
+        public List<Accion> accionesDisponibles() {
+            String tipo = estado == null ? "" : String.valueOf(estado.tipo());
+            return switch (tipo) {
+                case "EN_DEPOSITO" -> List.of(Accion.VENCIDA);
+                // "Lista para entregar" no se ofrece: la pone logística al planificar la ruta. Marcarla a mano la
+                // sacaba de la planificación (solo toma las asignadas) y no había forma de volver atrás.
+                case "ASIGNACION_REALIZADA" -> List.of(Accion.FALLIDA, Accion.VENCIDA);
+                case "LISTO_PARA_ENTREGAR" -> List.of(Accion.TRASLADO, Accion.FALLIDA, Accion.VENCIDA);
+                case "EN_TRASLADO" -> List.of(Accion.ENTREGA, Accion.FALLIDA);
+                default -> List.of();
+            };
+        }
+        public boolean enDeposito() { return estado != null && "EN_DEPOSITO".equals(estado.tipo()); }
+        public boolean esperandoRuta() { return estado != null && "ASIGNACION_REALIZADA".equals(estado.tipo()); }
+    }
+    /** Acción de cambio de estado: el valor es el que acepta /admin/donaciones/{id}/estado. */
+    public record Accion(String valor, String etiqueta) {
+        public static final Accion TRASLADO = new Accion("iniciar-traslado", "Iniciar traslado");
+        public static final Accion ENTREGA = new Accion("confirmar-entrega", "Confirmar entrega");
+        public static final Accion FALLIDA = new Accion("reportar-entrega-fallida", "Entrega fallida");
+        public static final Accion VENCIDA = new Accion("marcar-vencida", "Marcar vencida");
     }
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Cambio { private final LocalDate fecha; private final String estadoAnterior; private final String estadoNuevo; private final String justificacion; @java.beans.ConstructorProperties({"fecha", "estadoAnterior", "estadoNuevo", "justificacion"}) @JsonCreator public Cambio(LocalDate fecha, String estadoAnterior, String estadoNuevo, String justificacion) { this.fecha = fecha; this.estadoAnterior = estadoAnterior; this.estadoNuevo = estadoNuevo; this.justificacion = justificacion; } public LocalDate fecha() { return fecha; } public String estadoAnterior() { return estadoAnterior; } public String estadoNuevo() { return estadoNuevo; } public String justificacion() { return justificacion; } }
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static final class Necesidad { private final Long id; private final String descripcion; private final int cantidadRequerida; private final Subcategoria subcategoria; private final Integer duracionDiasPeriodo; private final LocalDate fechaInicioPeriodo; @java.beans.ConstructorProperties({"id", "descripcion", "cantidadRequerida", "subcategoria", "duracionDiasPeriodo", "fechaInicioPeriodo"}) @JsonCreator public Necesidad(Long id, String descripcion, int cantidadRequerida, Subcategoria subcategoria, Integer duracionDiasPeriodo, LocalDate fechaInicioPeriodo) { this.id = id; this.descripcion = descripcion; this.cantidadRequerida = cantidadRequerida; this.subcategoria = subcategoria; this.duracionDiasPeriodo = duracionDiasPeriodo; this.fechaInicioPeriodo = fechaInicioPeriodo; } public Long id() { return id; } public String descripcion() { return descripcion; } public int cantidadRequerida() { return cantidadRequerida; } public Subcategoria subcategoria() { return subcategoria; } public Integer duracionDiasPeriodo() { return duracionDiasPeriodo; } public LocalDate fechaInicioPeriodo() { return fechaInicioPeriodo; } }
+    public static final class Necesidad { private final Long id; private final String descripcion; private final int cantidadRequerida; private final Subcategoria subcategoria; private final Integer duracionDiasPeriodo; private final LocalDate fechaInicioPeriodo; private final Boolean satisfecha; private final Integer cantidadRecibida; private final Integer cantidadPendiente; private final Long entidadBeneficiariaId; private final String entidadBeneficiariaNombre; @java.beans.ConstructorProperties({"id", "descripcion", "cantidadRequerida", "subcategoria", "duracionDiasPeriodo", "fechaInicioPeriodo", "satisfecha", "cantidadRecibida", "cantidadPendiente", "entidadBeneficiariaId", "entidadBeneficiariaNombre"}) @JsonCreator public Necesidad(Long id, String descripcion, int cantidadRequerida, Subcategoria subcategoria, Integer duracionDiasPeriodo, LocalDate fechaInicioPeriodo, Boolean satisfecha, Integer cantidadRecibida, Integer cantidadPendiente, Long entidadBeneficiariaId, String entidadBeneficiariaNombre) { this.entidadBeneficiariaId = entidadBeneficiariaId; this.entidadBeneficiariaNombre = entidadBeneficiariaNombre; this.id = id; this.descripcion = descripcion; this.cantidadRequerida = cantidadRequerida; this.subcategoria = subcategoria; this.duracionDiasPeriodo = duracionDiasPeriodo; this.fechaInicioPeriodo = fechaInicioPeriodo; this.satisfecha = satisfecha; this.cantidadRecibida = cantidadRecibida; this.cantidadPendiente = cantidadPendiente; } public Long id() { return id; } public String descripcion() { return descripcion; } public int cantidadRequerida() { return cantidadRequerida; } public Subcategoria subcategoria() { return subcategoria; } public Integer duracionDiasPeriodo() { return duracionDiasPeriodo; } public LocalDate fechaInicioPeriodo() { return fechaInicioPeriodo; }
+        /** Sin el dato (API anterior) se la considera abierta: mejor mostrar de más que esconder una necesidad real. */
+        public boolean abierta() { return !Boolean.TRUE.equals(satisfecha); }
+        public int recibida() { return cantidadRecibida == null ? 0 : cantidadRecibida; }
+        public int pendiente() { return cantidadPendiente == null ? cantidadRequerida : cantidadPendiente; }
+        public int porcentaje() { return cantidadRequerida <= 0 ? 100 : Math.min(100, recibida() * 100 / cantidadRequerida); }
+        public Long entidadBeneficiariaId() { return entidadBeneficiariaId; } public String entidadBeneficiariaNombre() { return entidadBeneficiariaNombre; }
+    }
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Entidad { private final Long id; private final String razonSocial; private final String direccion; private final List<Necesidad> necesidades;
         @java.beans.ConstructorProperties({"id", "razonSocial", "direccion", "necesidades"}) @JsonCreator public Entidad(Long id, String razonSocial, String direccion, List<Necesidad> necesidades) { this.id = id; this.razonSocial = razonSocial; this.direccion = direccion; this.necesidades = necesidades == null ? List.of() : List.copyOf(necesidades); }
         public Long id() { return id; } public String razonSocial() { return razonSocial; } public String direccion() { return direccion; } public List<Necesidad> necesidades() { return necesidades; }
+        public List<Necesidad> necesidadesAbiertas() { return necesidades.stream().filter(Necesidad::abierta).toList(); }
+        public long necesidadesCubiertas() { return necesidades.stream().filter(n -> !n.abierta()).count(); }
     }
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static final class Resultado { private final Necesidad necesidad; private final double score; private final int posicion; @java.beans.ConstructorProperties({"necesidad", "score", "posicion"}) @JsonCreator public Resultado(Necesidad necesidad, double score, int posicion) { this.necesidad = necesidad; this.score = score; this.posicion = posicion; } public Necesidad necesidad() { return necesidad; } public double score() { return score; } public int posicion() { return posicion; } }
+    public static final class Resultado { private final Necesidad necesidad; private final double score; private final int posicion; @java.beans.ConstructorProperties({"necesidad", "score", "posicion"}) @JsonCreator public Resultado(Necesidad necesidad, double score, int posicion) { this.necesidad = necesidad; this.score = score; this.posicion = posicion; } public Necesidad necesidad() { return necesidad; } public double score() { return score; } public int posicion() { return posicion; }
+        /** El puntaje del matchmaking (0 a 1) como porcentaje de compatibilidad. */
+        public long compatibilidad() { return Math.round(Math.max(0, Math.min(1, score)) * 100); } }
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Ranking { private final List<Resultado> resultados;
         @java.beans.ConstructorProperties({"resultados"}) @JsonCreator public Ranking(List<Resultado> resultados) { this.resultados = resultados == null ? List.of() : List.copyOf(resultados); }
@@ -77,4 +113,9 @@ public final class DonacionesDtos {
         @java.beans.ConstructorProperties({"id", "estado", "nombreArchivo", "totalFilas", "filasLeidas", "resultado", "error"}) @JsonCreator public ImportJob(UUID id, String estado, String nombreArchivo, int totalFilas, int filasLeidas, ImportacionDonantes resultado, String error) { this.id = id; this.estado = estado; this.nombreArchivo = nombreArchivo; this.totalFilas = totalFilas; this.filasLeidas = filasLeidas; this.resultado = resultado; this.error = error; }
         public UUID id() { return id; } public String estado() { return estado; } public String nombreArchivo() { return nombreArchivo; } public int totalFilas() { return totalFilas; } public int filasLeidas() { return filasLeidas; } public ImportacionDonantes resultado() { return resultado; } public String error() { return error; }
     }
+    /** Catálogo de categorías (GET /categorias de donaciones), para sugerir lo que ya existe en los formularios. */
+    public record CategoriaCatalogo(String nombre, boolean sabeEstado, List<SubcategoriaCatalogo> subcategorias) {
+        public CategoriaCatalogo { subcategorias = subcategorias == null ? List.of() : List.copyOf(subcategorias); }
+    }
+    public record SubcategoriaCatalogo(String nombre, boolean esPerecedera) { }
 }

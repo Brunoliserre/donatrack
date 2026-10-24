@@ -4,6 +4,7 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.AsignacionDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorColumn;
@@ -59,6 +60,36 @@ public abstract class Necesidad {
     }
 
     public abstract boolean fueSatisfecha();
+
+    /** Lo recibido que cuenta para esta necesidad (en una recurrente, solo lo del período actual). */
+    public abstract int cantidadRecibida();
+
+    /** Se publican en la API para que donantes y entidades vean qué falta (no se guardan: se calculan). */
+    @JsonProperty("satisfecha")
+    public boolean isSatisfecha() {
+        return fueSatisfecha();
+    }
+
+    @JsonProperty("cantidadRecibida")
+    public int getCantidadRecibidaPublicada() {
+        return cantidadRecibida();
+    }
+
+    /** La entidad no se serializa entera (tiene la lista de necesidades): solo lo que hace falta para mostrarla. */
+    @JsonProperty("entidadBeneficiariaId")
+    public Long getEntidadBeneficiariaId() {
+        return entidadBeneficiaria == null ? null : entidadBeneficiaria.getId();
+    }
+
+    @JsonProperty("entidadBeneficiariaNombre")
+    public String getEntidadBeneficiariaNombre() {
+        return entidadBeneficiaria == null ? null : entidadBeneficiaria.getRazonSocial();
+    }
+
+    @JsonProperty("cantidadPendiente")
+    public int getCantidadPendiente() {
+        return Math.max(0, cantidadRequerida - cantidadRecibida());
+    }
 
     public void asignarDonacion(Donacion donacion, LocalDate fechaDeAsingacion) {
         cumpleRequisitos(donacion);

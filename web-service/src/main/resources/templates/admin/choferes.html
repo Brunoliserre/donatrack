@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Choferes', ~{::content})}">
+
+<body>
+  <section th:fragment="content">
+    <h1>Administrar choferes</h1>
+    <div class="panel panel-pad clave-gps" th:if="${cuentaChofer != null}" role="alert">
+      <h3 th:text="'Cuenta de ' + ${cuentaChofer.nombre}"></h3>
+      <p>Pasale estos datos al chofer para que ingrese eligiendo <strong>Chofer</strong> en el inicio de sesión.
+        Copiá la contraseña ahora: <strong>no se vuelve a mostrar</strong>.</p>
+      <dl class="cuenta-chofer">
+        <dt>Correo</dt>
+        <dd th:text="${cuentaChofer.email}"></dd>
+        <dt>Contraseña temporal</dt>
+        <dd><code class="clave-gps-valor" th:text="${cuentaChofer.password}"></code></dd>
+      </dl>
+    </div>
+
+    <div class="panel table-scroll">
+      <table class="tabla-flota">
+        <caption>Choferes</caption>
+        <thead>
+          <tr>
+            <th>Chofer</th>
+            <th>Camión</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="ch : ${choferes}">
+            <td data-label="Chofer">
+              <strong class="flota-patente" th:text="${ch.nombre}"></strong>
+              <span class="flota-detalle" th:text="${ch.email}"></span>
+            </td>
+            <td data-label="Camión">
+              <form class="chofer-camion-form" th:action="@{/admin/choferes/{id}/camion(id=${ch.id})}" method="post">
+                <label class="visually-hidden" th:for="'camion-' + ${ch.id}">Camión de <span th:text="${ch.nombre}"></span></label>
+                <select class="filter-select" name="camionId" th:id="'camion-' + ${ch.id}">
+                  <option value="" th:selected="${ch.camionId == null}">Sin camión</option>
+                  <option th:each="c : ${camiones}" th:value="${c.id}" th:text="${c.patente}"
+                    th:selected="${c.id == ch.camionId}"></option>
+                </select>
+                <button class="btn btn-outline btn-sm">Guardar</button>
+              </form>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(choferes) and error == null}">
+            <td colspan="2" class="empty">No hay choferes registrados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="pending-note">Cada chofer maneja siempre el mismo camión: ve las rutas planificadas para ese camión y
+      es quien las inicia.</p>
+
+    <details th:open="${mostrarAlta}" style="margin-top:20px">
+      <summary class="btn btn-primary">+ Agregar chofer</summary>
+      <div class="panel panel-pad">
+        <h3>Registrar chofer</h3>
+        <form th:action="@{/admin/choferes}" method="post" th:object="${choferForm}">
+          <div th:replace="~{fragments/forms :: errors}"></div>
+          <div class="form-row">
+            <div th:replace="~{fragments/forms :: input('nombre', 'Nombre y apellido', 'text')}"></div>
+            <div th:replace="~{fragments/forms :: input('email', 'Correo electrónico', 'email')}"></div>
+          </div>
+          <div class="form-field">
+            <label for="camionId">Camión</label>
+            <select id="camionId" th:field="*{camionId}">
+              <option value="">Sin camión por ahora</option>
+              <option th:each="c : ${camiones}" th:value="${c.id}" th:text="${c.patente}"></option>
+            </select>
+          </div>
+          <p class="pending-note">Se crea la cuenta con una contraseña temporal, que se muestra una sola vez.</p>
+          <button class="btn btn-primary">Registrar chofer</button>
+        </form>
+      </div>
+    </details>
+  </section>
+</body>
+
+</html>

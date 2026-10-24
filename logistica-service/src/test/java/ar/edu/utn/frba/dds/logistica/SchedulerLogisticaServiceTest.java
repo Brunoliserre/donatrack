@@ -4,6 +4,9 @@ import ar.edu.utn.frba.dds.logistica.dto.planificacion.DonacionLogisticaDTO;
 import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient;
 import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
 import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
+import ar.edu.utn.frba.dds.logistica.repositories.PlanificacionRepository;
+import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.EstadoPlanificacion;
+import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificacionRutas;
 import ar.edu.utn.frba.dds.logistica.services.PlanificacionService;
 import ar.edu.utn.frba.dds.logistica.services.SchedulerLogisticaService;
 import org.junit.jupiter.api.DisplayName;
@@ -29,6 +32,8 @@ class SchedulerLogisticaServiceTest {
     PlanificacionService planificacionService;
     @Mock
     CamionRepository camionRepository;
+    @Mock
+    PlanificacionRepository planificacionRepository;
     @InjectMocks
     SchedulerLogisticaService scheduler;
 
@@ -83,5 +88,42 @@ class SchedulerLogisticaServiceTest {
         scheduler.planificarJornadaAutomatica();
 
         verify(planificacionService).planificarJornada(List.of(donacion), List.of(camion));
+    }
+
+    @Test
+    @DisplayName("planificarPendientes - saltea las donaciones que ya esperan el resultado de una solicitud anterior")
+    void planificarPendientes_salteaLasQueYaEsperanResultado() {
+        DonacionLogisticaDTO enEspera = donacionDeTest("don-1");
+        DonacionLogisticaDTO nueva = donacionDeTest("don-2");
+        PlanificacionRutas solicitada = new PlanificacionRutas("req-1", java.time.LocalDate.now(), List.of(enEspera));
+        List<Camion> camiones = List.of(new Camion());
+        when(planificacionRepository.findByEstado(EstadoPlanificacion.SOLICITADA)).thenReturn(List.of(solicitada));
+        when(donacionesClient.obtenerDonacionesAsignadas()).thenReturn(List.of(enEspera, nueva));
+        when(camionRepository.findAll()).thenReturn(camiones);
+        when(planificacionService.planificarJornada(List.of(nueva), camiones)).thenReturn(List.of("req-2"));
+
+        var resultado = scheduler.planificarPendientes();
+
+        verify(planificacionService).planificarJornada(List.of(nueva), camiones);
+        org.junit.jupiter.api.Assertions.assertEquals(1, resultado.donaciones());
+        org.junit.jupiter.api.Assertions.assertEquals(List.of("req-2"), resultado.requestIds());
+    }
+
+    @Test
+    @DisplayName("planificarPendientes - una solicitud sin respuesta hace rato ya no bloquea a sus donaciones")
+    void planificarPendientes_unaSolicitudPerdidaNoBloquea() throws Exception {
+        DonacionLogisticaDTO donacion = donacionDeTest("don-1");
+        PlanificacionRutas vieja = new PlanificacionRutas("req-viejo", java.time.LocalDate.now(), List.of(donacion));
+        var campo = PlanificacionRutas.class.getDeclaredField("fechaHoraSolicitud");
+        campo.setAccessible(true);
+        campo.set(vieja, java.time.LocalDateTime.now().minusHours(2));
+        List<Camion> camiones = List.of(new Camion());
+        when(planificacionRepository.findByEstado(EstadoPlanificacion.SOLICITADA)).thenReturn(List.of(vieja));
+        when(donacionesClient.obtenerDonacionesAsignadas()).thenReturn(List.of(donacion));
+        when(camionRepository.findAll()).thenReturn(camiones);
+
+        scheduler.planificarPendientes();
+
+        verify(planificacionService).planificarJornada(List.of(donacion), camiones);
     }
 }

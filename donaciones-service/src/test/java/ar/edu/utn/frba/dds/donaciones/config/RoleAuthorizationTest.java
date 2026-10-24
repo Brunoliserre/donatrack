@@ -92,6 +92,7 @@ class RoleAuthorizationTest {
             new Rule("PUT", "/entidades-beneficiarias/1", "ADMIN"),
             new Rule("DELETE", "/entidades-beneficiarias/1", "ADMIN"),
             // necesidades
+            new Rule("GET", "/categorias", "ADMIN", "DONANTE", "ENTIDAD"),
             new Rule("GET", "/necesidades", "ADMIN", "DONANTE", "ENTIDAD"),
             new Rule("GET", "/necesidades/1", "ADMIN", "DONANTE", "ENTIDAD"),
             new Rule("POST", "/necesidades/entidad/1/extraordinaria", "ADMIN", "ENTIDAD"),

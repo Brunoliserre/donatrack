@@ -27,10 +27,13 @@ public class NecesidadRecurrente extends Necesidad {
 
     @Override
     public boolean fueSatisfecha() {
-        return getCantidadDentroDelPeriodo() >= getCantidadRequerida();
+        return cantidadRecibida() >= getCantidadRequerida();
     }
 
-    private int getCantidadDentroDelPeriodo() {
+    @Override
+    public int cantidadRecibida() {
+        // Se calcula también al publicar la necesidad en la API: sin período cargado no hay nada que contar.
+        if (this.fechaInicioPeriodo == null) return 0;
         LocalDate fechaFin = getFechaFinPeriodo();
         return getAsignaciones().stream()
                 .filter(a -> estaDentroDelPeriodo(a.getFechaConfirmacion(), fechaFin))
@@ -39,7 +42,7 @@ public class NecesidadRecurrente extends Necesidad {
     }
 
     private boolean estaDentroDelPeriodo(LocalDate fecha, LocalDate fechaFin) {
-        return !fecha.isBefore(this.fechaInicioPeriodo) && !fecha.isAfter(fechaFin);
+        return fecha != null && !fecha.isBefore(this.fechaInicioPeriodo) && !fecha.isAfter(fechaFin);
     }
 
     private LocalDate getFechaFinPeriodo() {

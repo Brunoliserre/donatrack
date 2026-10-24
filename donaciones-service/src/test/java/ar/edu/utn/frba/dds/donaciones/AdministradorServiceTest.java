@@ -92,7 +92,13 @@ public class AdministradorServiceTest {
                 new ServiceTokenInterceptor(mock(OAuth2AuthorizedClientManager.class)));
         ImportadorDonantesCSV importadorDonantesCSV = mock(ImportadorDonantesCSV.class);
 
-        DonacionService donacionService = new DonacionService(donacionRepo, donanteRepo, cargaDonacionRepo, notificacionesClient);
+        // Catálogo vacío: cada subcategoría nueva se "guarda" y se devuelve tal cual.
+        var subcategorias = mock(ar.edu.utn.frba.dds.donaciones.repositories.SubcategoriaRepository.class);
+        var categorias = mock(ar.edu.utn.frba.dds.donaciones.repositories.CategoriaRepository.class);
+        when(subcategorias.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(categorias.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        DonacionService donacionService = new DonacionService(donacionRepo, donanteRepo, cargaDonacionRepo, notificacionesClient,
+                new ar.edu.utn.frba.dds.donaciones.services.CatalogoService(subcategorias, categorias));
         service = new AdministradorService(administradorRepo, donanteRepo, donacionService, importadorDonantesCSV);
 
         Categoria vestimenta = new Categoria("Vestimenta", true);

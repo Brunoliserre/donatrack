@@ -10,12 +10,18 @@ import java.util.List;
 public class EntidadBeneficiariaService {
 
     private final EntidadBeneficiariaRepository entidadRepository;
+    private final CatalogoService catalogo;
 
-    public EntidadBeneficiariaService(EntidadBeneficiariaRepository entidadRepository) {
+    public EntidadBeneficiariaService(EntidadBeneficiariaRepository entidadRepository, CatalogoService catalogo) {
         this.entidadRepository = entidadRepository;
+        this.catalogo = catalogo;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public EntidadBeneficiaria registrar(EntidadBeneficiaria entidad) {
+        if (entidad.getNecesidades() != null) {
+            entidad.getNecesidades().forEach(n -> n.setSubcategoria(catalogo.resolver(n.getSubcategoria())));
+        }
         return entidadRepository.guardar(entidad);
     }
 

@@ -16,7 +16,7 @@ public final class WebIdentity implements Serializable {
         this.businessId = businessId;
     }
 
-    public enum Role { ADMIN, DONANTE, ENTIDAD }
+    public enum Role { ADMIN, DONANTE, ENTIDAD, CHOFER }
 
     public static WebIdentity from(org.springframework.security.oauth2.core.oidc.user.OidcUser user) {
         try {
@@ -37,6 +37,7 @@ public final class WebIdentity implements Serializable {
             case ADMIN -> "/admin/estado-donaciones";
             case DONANTE -> "/donante/donaciones";
             case ENTIDAD -> "/entidad/necesidades";
+            case CHOFER -> "/chofer/rutas";
         };
     }
 

@@ -9,6 +9,7 @@ import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.SeguimientoRuta;
 import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.dds.logistica.repositories.RutaRepository;
+import ar.edu.utn.frba.dds.logistica.validaciones.DispositivoNoAutorizadoException;
 import ar.edu.utn.frba.dds.logistica.validaciones.ValidadorGps;
 import org.springframework.stereotype.Service;
 
@@ -23,18 +24,25 @@ public class GpsService {
         this.camionRepository = camionRepository;
     }
 
-    public SeguimientoRutaResponseDTO registrarReporte(ReporteGpsRequestDTO request) {
+    /**
+     * Registra la posición que manda el GPS de un camión. Primero se autentica el dispositivo con su clave (401 si no
+     * existe o la clave no coincide, sin decir cuál de las dos); después, la ruta tiene que ser de ese camión.
+     */
+    public SeguimientoRutaResponseDTO registrarReporte(ReporteGpsRequestDTO request, String clave) {
         ReporteUbicacion reporte = request.aReporte();
         ValidadorGps.validarReporte(reporte);
+        Camion camion = autenticar(reporte.getIdentificadorDispositivo(), clave);
 
         RutaReparto ruta = request.getRutaId() != null
             ? buscarRuta(request.getRutaId())
-            : buscarRutaActivaPorDispositivo(reporte.getIdentificadorDispositivo());
-
-        Camion camion = ruta.getCamionId() != null ? buscarCamion(ruta.getCamionId()) : null;
-        if (camion != null) {
-            ValidadorGps.validarDispositivo(camion.getDispositivoGPS(), reporte);
+            : buscarRutaActivaDelCamion(camion.getId(), reporte.getIdentificadorDispositivo());
+        if (!camion.getId().equals(ruta.getCamionId())) {
+            throw new IllegalArgumentException("El reporte GPS no corresponde al camion de la ruta");
         }
+        if (ruta.getEstado() != EstadoRuta.INICIADA) {
+            throw new IllegalArgumentException("La ruta no está en curso: solo se registran posiciones de rutas iniciadas");
+        }
+        ValidadorGps.validarDispositivo(camion.getDispositivoGPS(), reporte);
 
         if (ruta.getSeguimientoRuta() == null) {
             ruta.setSeguimientoRuta(new SeguimientoRuta());
@@ -62,15 +70,16 @@ public class GpsService {
             .orElseThrow(() -> new IllegalArgumentException("Camion no encontrado: " + camionId));
     }
 
-    private RutaReparto buscarRutaActivaPorDispositivo(String identificadorDispositivo) {
+    private Camion autenticar(String identificadorDispositivo, String clave) {
+        return camionRepository.findByDispositivoGPS_Identificador(identificadorDispositivo)
+            .filter(camion -> camion.getDispositivoGPS().claveValida(clave))
+            .orElseThrow(DispositivoNoAutorizadoException::new);
+    }
+
+    private RutaReparto buscarRutaActivaDelCamion(String camionId, String identificadorDispositivo) {
         return rutaRepository.findAll().stream()
             .filter(ruta -> ruta.getEstado() == EstadoRuta.INICIADA)
-            .filter(ruta -> ruta.getCamionId() != null)
-            .filter(ruta -> {
-                Camion camion = buscarCamion(ruta.getCamionId());
-                return camion.getDispositivoGPS() != null
-                    && identificadorDispositivo.equals(camion.getDispositivoGPS().getIdentificador());
-            })
+            .filter(ruta -> camionId.equals(ruta.getCamionId()))
             .findFirst()
             .orElseThrow(() -> new IllegalArgumentException(
                 "No se encontro una ruta iniciada para el dispositivo GPS: " + identificadorDispositivo));

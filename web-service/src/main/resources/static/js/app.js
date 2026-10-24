@@ -51,11 +51,15 @@ document.querySelectorAll('[data-role-tabs]').forEach(tabs => {
       button.setAttribute('aria-selected', String(active));
       button.tabIndex = active ? 0 : -1;
     });
-    const labels = {DONANTE: 'donante', ENTIDAD: 'entidad beneficiaria', ADMIN: 'administrador/a'};
+    const labels = {DONANTE: 'donante', ENTIDAD: 'entidad beneficiaria', CHOFER: 'chofer', ADMIN: 'administrador/a'};
     const submit = form.querySelector('[data-login-submit]');
     if (submit) submit.textContent = 'Ingresar como ' + labels[role];
     const register = document.getElementById('registerLink');
-    if (register) {
+    // Los choferes no se registran: la cuenta se la crea la administración.
+    const choferNote = document.getElementById('choferNote');
+    if (register) register.parentElement.hidden = role === 'CHOFER';
+    if (choferNote) choferNote.hidden = role !== 'CHOFER';
+    if (register && role !== 'CHOFER') {
       register.textContent = role === 'ADMIN' ? 'Solicitar acceso de administrador' : 'Registrate como ' + labels[role];
       register.href = '/auth/registro?role=' + (role === 'ENTIDAD' ? 'ENTIDAD' : 'DONANTE');
     }

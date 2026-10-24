@@ -45,6 +45,8 @@ class AuthIntegrationTest {
     static final List<String> requests = new CopyOnWriteArrayList<>();
     static final List<String> authorizations = new CopyOnWriteArrayList<>();
     static volatile boolean unavailable;
+    /** La API responde 400: rechazó los datos y no creó nada. */
+    static volatile boolean rejected;
     static {
         try {
             KEY = Files.createTempDirectory("donatrack-auth-test").resolve("signing.jwk").toString();
@@ -59,9 +61,9 @@ class AuthIntegrationTest {
             API.createContext("/", exchange -> {
                 authorizations.add(String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")));
                 requests.add(exchange.getRequestURI().getPath() + " " + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-                byte[] bytes = (unavailable ? "{}" : "{\"id\":42}").getBytes(StandardCharsets.UTF_8);
+                byte[] bytes = (unavailable || rejected ? "{}" : "{\"id\":42}").getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().set("Content-Type", "application/json");
-                exchange.sendResponseHeaders(unavailable ? 503 : 200, bytes.length);
+                exchange.sendResponseHeaders(unavailable ? 503 : rejected ? 400 : 200, bytes.length);
                 exchange.getResponseBody().write(bytes); exchange.close();
             });
             API.start();
@@ -70,6 +72,7 @@ class AuthIntegrationTest {
     @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {
         registry.add("auth.signing-key-path", () -> KEY);
         registry.add("auth.donaciones-url", () -> "http://127.0.0.1:" + API.getAddress().getPort());
+        registry.add("auth.logistica-url", () -> "http://127.0.0.1:" + API.getAddress().getPort());
         registry.add("auth.service-token-uri", () -> "http://127.0.0.1:" + API.getAddress().getPort() + "/oauth2/token");
     }
     @Autowired MockMvc mvc;
@@ -78,7 +81,7 @@ class AuthIntegrationTest {
     @Autowired ObjectMapper json;
     @Autowired JwtDecoder decoder;
     @Autowired RSAKey key;
-    @BeforeEach void reset() { requests.clear(); authorizations.clear(); unavailable = false; }
+    @BeforeEach void reset() { requests.clear(); authorizations.clear(); unavailable = false; rejected = false; }
     @AfterAll static void stop() throws Exception { API.stop(0); Files.deleteIfExists(java.nio.file.Path.of(KEY)); }
 
     String email() { return UUID.randomUUID() + "@example.org"; }
@@ -253,5 +256,76 @@ class AuthIntegrationTest {
                         .expirationTime(Date.from(Instant.now().minusSeconds(300))).build());
         token.sign(new RSASSASigner(key));
         assertThatThrownBy(() -> decoder.decode(token.serialize())).isInstanceOf(org.springframework.security.oauth2.jwt.JwtValidationException.class);
+    }
+
+    // ---- alta de choferes: la pide la web con el token de la persona administradora
+
+    private String apiToken(String role, String audience) throws Exception {
+        SignedJWT token = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.getKeyID()).build(),
+                new JWTClaimsSet.Builder().subject("admin").issuer("http://localhost:8085").audience(audience)
+                        .claim("role", role).claim("business_id", "1")
+                        .issueTime(Date.from(Instant.now().minusSeconds(5)))
+                        .expirationTime(Date.from(Instant.now().plusSeconds(300))).build());
+        token.sign(new RSASSASigner(key));
+        return token.serialize();
+    }
+    private MockHttpServletRequestBuilder altaChofer(String bearer, String email) {
+        var request = post("/api/choferes").contentType("application/json")
+                .content("{\"nombre\":\"Ana Chofer\",\"email\":\"" + email + "\",\"camionId\":\"cam-1\"}");
+        return bearer == null ? request : request.header("Authorization", "Bearer " + bearer);
+    }
+    @Test void adminCreatesDriverAccountWithATemporaryPasswordShownOnce() throws Exception {
+        String email = email();
+        String body = mvc.perform(altaChofer(apiToken("ADMIN", "donatrack-api"), email.toUpperCase(Locale.ROOT)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        var respuesta = json.readTree(body);
+        String temporal = respuesta.get("passwordTemporal").asText();
+        assertThat(respuesta.get("choferId").asLong()).isEqualTo(42);
+        assertThat(temporal).hasSizeGreaterThanOrEqualTo(12);
+
+        var account = accounts.byEmail(email).orElseThrow();
+        assertThat(account.status()).isEqualTo("ACTIVE"); assertThat(account.role()).isEqualTo("CHOFER");
+        assertThat(account.businessId()).isEqualTo(42);
+        assertThat(account.passwordHash()).doesNotContain(temporal);
+        assertThat(passwords.matches(temporal, account.passwordHash())).isTrue();
+        assertThat(requests).singleElement().satisfies(r -> assertThat(r).startsWith("/choferes ")
+                .contains("\"camionId\":\"cam-1\"", "\"email\":\"" + email + "\""));
+        assertThat(authorizations).containsExactly("Bearer tok-1");
+    }
+    @Test void onlyAnAdminTokenForThisApiCanCreateDrivers() throws Exception {
+        mvc.perform(altaChofer(null, email())).andExpect(status().isUnauthorized());
+        mvc.perform(altaChofer(apiToken("DONANTE", "donatrack-api"), email())).andExpect(status().isForbidden());
+        mvc.perform(altaChofer(apiToken("CHOFER", "donatrack-api"), email())).andExpect(status().isForbidden());
+        mvc.perform(altaChofer(apiToken("ADMIN", "otra-api"), email())).andExpect(status().isUnauthorized());
+        assertThat(requests).isEmpty();
+    }
+    @Test void aDriverRejectedByLogisticsFreesTheEmail() throws Exception {
+        String email = email();
+        rejected = true;
+        mvc.perform(altaChofer(apiToken("ADMIN", "donatrack-api"), email)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(containsString("Logística rechazó")));
+        assertThat(accounts.byEmail(email)).isEmpty();
+        rejected = false;
+        mvc.perform(altaChofer(apiToken("ADMIN", "donatrack-api"), email)).andExpect(status().isCreated());
+    }
+    @Test void aDriverWhoseProfileMayExistStaysDisabled() throws Exception {
+        String email = email();
+        unavailable = true;
+        mvc.perform(altaChofer(apiToken("ADMIN", "donatrack-api"), email)).andExpect(status().isBadRequest());
+        assertThat(accounts.byEmail(email).orElseThrow().status()).isEqualTo("PROVISIONING_FAILED");
+    }
+    @Test void anExistingEmailCannotBecomeADriver() throws Exception {
+        String email = email();
+        account(email, "DONANTE");
+        mvc.perform(altaChofer(apiToken("ADMIN", "donatrack-api"), email)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Ese correo ya tiene una cuenta."));
+        assertThat(requests).isEmpty();
+    }
+    @Test void theLoginHasADriverTabButNoDriverRegistration() throws Exception {
+        mvc.perform(get("/auth/login?role=CHOFER")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ingresar como chofer")))
+                .andExpect(content().string(containsString("Las cuentas")));
+        mvc.perform(get("/auth/registro?role=CHOFER")).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("value=\"CHOFER\""))));
     }
 }

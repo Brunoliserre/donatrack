@@ -90,6 +90,10 @@ if [ -z "$CAMION" ]; then
   [ -n "$CAMION" ] || die "No se pudo crear el camión de la simulación."
   echo "Se creó el camión de la simulación ($PATENTE, dispositivo $DISPOSITIVO)."
 fi
+# Cada GPS se autentica con la clave de su dispositivo (header X-Dispositivo-Clave), que se muestra una sola vez.
+# El camión es de la simulación: en cada corrida se le genera una clave nueva y se usa esa.
+CLAVE_GPS=$(api "$LOGISTICA" POST "/camiones/$CAMION/dispositivo-gps/clave" | campo 1 claveDispositivo)
+[ -n "$CLAVE_GPS" ] || die "No se pudo generar la clave del GPS del camión $PATENTE."
 
 # --- 2) la donación, lista para entregar
 if ! DONACION=$(bash scripts/crear-donacion.sh lista-para-entregar --solo-id --entidad "$ENTIDAD" \
@@ -132,7 +136,8 @@ while read -r lat lon; do
   cuerpo=$(printf '{"rutaId":"%s","identificadorDispositivo":"%s","latitud":%s,"longitud":%s,"velocidadKmH":%s,"fechaHora":"%s"}' \
     "$RUTA" "$DISPOSITIVO" "$lat" "$lon" "$((28 + RANDOM % 17))" "$(TZ=ART3 date +%Y-%m-%dT%H:%M:%S)")
   resp=$(printf '%s' "$cuerpo" | curl -s -w '\n%{http_code}' -X POST -H 'Content-Type: application/json' \
-    --data-binary @- "$LOGISTICA/gps/reportes") || die "No se pudo conectar con $LOGISTICA."
+    -H "X-Dispositivo-Clave: $CLAVE_GPS" --data-binary @- "$LOGISTICA/gps/reportes") \
+    || die "No se pudo conectar con $LOGISTICA."
   codigo=${resp##*$'\n'}
   [ "$codigo" -lt 400 ] || die "El GPS rechazó el reporte (HTTP $codigo): ${resp%$'\n'*}"
   printf '  %2d/%d  camión en %s, %s\n' "$paso" "$PASOS" "$lat" "$lon"

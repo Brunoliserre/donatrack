@@ -15,10 +15,11 @@ public class NecesidadExtraordinaria extends Necesidad {
 
     @Override
     public boolean fueSatisfecha() {
-        return getCantidadRecibida() >= getCantidadRequerida();
+        return cantidadRecibida() >= getCantidadRequerida();
     }
 
-    private int getCantidadRecibida() {
+    @Override
+    public int cantidadRecibida() {
         return getAsignaciones().stream()
                 .mapToInt(a -> a.getDonacion().getCantidad())
                 .sum();

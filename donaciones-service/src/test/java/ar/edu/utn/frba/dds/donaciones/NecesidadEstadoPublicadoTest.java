@@ -1,0 +1,89 @@
+package ar.edu.utn.frba.dds.donaciones;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.BienUsable;
+import ar.edu.utn.frba.dds.donaciones.models.entities.bienes.UnidadMedida;
+import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Categoria;
+import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.AsignacionDonacion;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
+import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.Necesidad;
+import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.NecesidadExtraordinaria;
+import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.NecesidadRecurrente;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/** La API publica si cada necesidad está satisfecha y cuánto falta, con la misma regla que usa el matchmaking. */
+@DisplayName("Estado publicado de las necesidades")
+class NecesidadEstadoPublicadoTest {
+
+    private static final Subcategoria SILLAS = new Subcategoria("sillas", new Categoria("muebles", true), false);
+
+    private static Donacion donacion(int cantidad) {
+        return new Donacion(List.of(new BienUsable("Silla", "foto", SILLAS, cantidad, new UnidadMedida("unidad"), true)));
+    }
+
+    private static void asignar(Necesidad necesidad, int cantidad, LocalDate fecha) {
+        necesidad.registrarAsignacionParcial(new AsignacionDonacion(donacion(cantidad), necesidad, 1.0, fecha));
+    }
+
+    private static JsonNode json(Necesidad necesidad) throws Exception {
+        return new ObjectMapper().findAndRegisterModules().valueToTree(necesidad);
+    }
+
+    @Test
+    @DisplayName("una extraordinaria parcialmente cubierta informa lo recibido y lo que falta")
+    void extraordinariaParcial() throws Exception {
+        Necesidad necesidad = new NecesidadExtraordinaria(SILLAS, "Sillas", 5);
+        asignar(necesidad, 2, LocalDate.now());
+
+        JsonNode publicada = json(necesidad);
+        assertFalse(publicada.get("satisfecha").asBoolean());
+        assertEquals(2, publicada.get("cantidadRecibida").asInt());
+        assertEquals(3, publicada.get("cantidadPendiente").asInt());
+    }
+
+    @Test
+    @DisplayName("cubierta (o de más) queda satisfecha y sin pendiente negativo")
+    void extraordinariaSatisfecha() throws Exception {
+        Necesidad necesidad = new NecesidadExtraordinaria(SILLAS, "Sillas", 3);
+        asignar(necesidad, 4, LocalDate.now());
+
+        JsonNode publicada = json(necesidad);
+        assertTrue(publicada.get("satisfecha").asBoolean());
+        assertEquals(0, publicada.get("cantidadPendiente").asInt());
+    }
+
+    @Test
+    @DisplayName("en una recurrente solo cuenta lo recibido dentro del período actual")
+    void recurrenteSoloPeriodoActual() throws Exception {
+        LocalDate inicio = LocalDate.now().minusDays(2);
+        Necesidad necesidad = new NecesidadRecurrente(SILLAS, "Sillas", 4, 7, inicio);
+        asignar(necesidad, 4, inicio.minusDays(10));   // del período anterior
+        asignar(necesidad, 1, LocalDate.now());
+
+        JsonNode publicada = json(necesidad);
+        assertFalse(publicada.get("satisfecha").asBoolean());
+        assertEquals(1, publicada.get("cantidadRecibida").asInt());
+        assertEquals(3, publicada.get("cantidadPendiente").asInt());
+    }
+
+    @Test
+    @DisplayName("datos incompletos (sin período o sin fecha de confirmación) no rompen la publicación")
+    void datosIncompletos() throws Exception {
+        Necesidad sinPeriodo = new NecesidadRecurrente(SILLAS, "Sillas", 2, 7, null);
+        asignar(sinPeriodo, 1, LocalDate.now());
+        assertEquals(2, json(sinPeriodo).get("cantidadPendiente").asInt());
+
+        Necesidad sinFecha = new NecesidadRecurrente(SILLAS, "Sillas", 2, 7, LocalDate.now());
+        asignar(sinFecha, 1, null);
+        assertEquals(2, json(sinFecha).get("cantidadPendiente").asInt());
+    }
+}

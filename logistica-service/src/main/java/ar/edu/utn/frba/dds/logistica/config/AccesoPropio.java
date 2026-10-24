@@ -1,6 +1,8 @@
 package ar.edu.utn.frba.dds.logistica.config;
 
 import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient;
+import ar.edu.utn.frba.dds.logistica.models.entities.choferes.Chofer;
+import ar.edu.utn.frba.dds.logistica.repositories.ChoferRepository;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import java.util.List;
@@ -18,19 +20,28 @@ import org.springframework.web.server.ResponseStatusException;
  * Autorización por propiedad sobre rutas y entregas. Una ruta lleva entregas de muchas personas, así que no se
  * niega la ruta entera: se devuelve una copia recortada a las entregas del solicitante. Un administrador ve todo;
  * una entidad, las entregas que son para ella; un donante, las de sus donaciones (se le pregunta a donaciones
- * cuáles son, y si no se puede averiguar se niega: nunca se muestra de más).
+ * cuáles son, y si no se puede averiguar se niega: nunca se muestra de más); un chofer, las rutas de su camión.
  */
 @Component
 public class AccesoPropio {
     private final DonacionesClient donaciones;
+    private final ChoferRepository choferes;
 
-    public AccesoPropio(DonacionesClient donaciones) {
+    public AccesoPropio(DonacionesClient donaciones, ChoferRepository choferes) {
         this.donaciones = donaciones;
+        this.choferes = choferes;
     }
 
-    /** Las rutas recortadas a lo que el solicitante puede ver; las que quedan vacías se descartan. */
+    /**
+     * Las rutas recortadas a lo que el solicitante puede ver; las que quedan vacías se descartan. Un chofer ve
+     * enteras las rutas de su camión (las va a recorrer) y ninguna otra.
+     */
     public List<RutaReparto> visibles(List<RutaReparto> rutas, Authentication auth) {
         if (tieneRol(auth, "ADMIN")) return rutas;
+        if (tieneRol(auth, "CHOFER")) {
+            Chofer chofer = choferDe(auth);
+            return rutas.stream().filter(r -> chofer.manejaCamion(r.getCamionId())).toList();
+        }
         Predicate<Entrega> visible = entregasVisibles(auth);
         return rutas.stream().map(r -> r.soloEntregas(visible)).filter(r -> !r.getDestinos().isEmpty()).toList();
     }
@@ -38,6 +49,10 @@ public class AccesoPropio {
     /** La ruta recortada; si no tiene ninguna entrega del solicitante, se le niega. */
     public RutaReparto visible(RutaReparto ruta, Authentication auth) {
         if (tieneRol(auth, "ADMIN")) return ruta;
+        if (tieneRol(auth, "CHOFER")) {
+            exigirRutaDelChofer(ruta, auth);
+            return ruta;
+        }
         RutaReparto recortada = ruta.soloEntregas(entregasVisibles(auth));
         if (recortada.getDestinos().isEmpty()) {
             throw new AccessDeniedException("La ruta no tiene entregas del solicitante");
@@ -50,6 +65,20 @@ public class AccesoPropio {
         if (tieneRol(auth, "ADMIN")) return;
         if (!tieneRol(auth, "ENTIDAD") || !entregaEsDeLaEntidad(entrega, auth)) {
             throw new AccessDeniedException("La entrega no es del solicitante");
+        }
+    }
+
+    /** El chofer que llama. Sin un chofer registrado con ese business_id, se le niega todo. */
+    public Chofer choferDe(Authentication auth) {
+        Long yo = businessId(auth);
+        if (!tieneRol(auth, "CHOFER") || yo == null) throw new AccessDeniedException("No es un chofer");
+        return choferes.findById(yo).orElseThrow(() -> new AccessDeniedException("Chofer no registrado"));
+    }
+
+    /** Para iniciar una ruta: tiene que ser del camión que maneja el chofer que llama. */
+    public void exigirRutaDelChofer(RutaReparto ruta, Authentication auth) {
+        if (!choferDe(auth).manejaCamion(ruta.getCamionId())) {
+            throw new AccessDeniedException("La ruta no es del camión del chofer");
         }
     }
 
@@ -89,7 +118,7 @@ public class AccesoPropio {
         }
     }
 
-    private static boolean tieneRol(Authentication auth, String rol) {
+    public static boolean tieneRol(Authentication auth, String rol) {
         return auth != null && auth.getAuthorities().stream().anyMatch(a -> ("ROLE_" + rol).equals(a.getAuthority()));
     }
 
