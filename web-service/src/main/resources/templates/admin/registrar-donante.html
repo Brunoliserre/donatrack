@@ -68,7 +68,7 @@
                   th:errors="*{bienes[__${s.index}__].descripcion}"></small></div>
               <div class="form-field"><label th:for="'bien-' + ${s.index} + '-subcategoria'">Subcategoría</label><input
                   th:id="'bien-' + ${s.index} + '-subcategoria'" th:field="*{bienes[__${s.index}__].subcategoria}"
-                  placeholder="Sillas"><small class="field-error"
+                  placeholder="Sillas" list="lista-subcategorias" autocomplete="off"><small class="field-error"
                   th:errors="*{bienes[__${s.index}__].subcategoria}"></small></div>
               <div class="form-field"><label th:for="'bien-' + ${s.index} + '-cantidad'">Cantidad</label><input
                   type="number" min="1" step="1" th:id="'bien-' + ${s.index} + '-cantidad'"
@@ -76,7 +76,8 @@
                   th:errors="*{bienes[__${s.index}__].cantidad}"></small></div>
               <label class="check"><input type="checkbox" th:field="*{bienes[__${s.index}__].usado}"> Bien usado</label>
               <div class="form-field"><label th:for="'bien-' + ${s.index} + '-categoria'">Categoría</label><input
-                  th:id="'bien-' + ${s.index} + '-categoria'" th:field="*{bienes[__${s.index}__].categoria}"><small
+                  th:id="'bien-' + ${s.index} + '-categoria'" th:field="*{bienes[__${s.index}__].categoria}"
+                  list="lista-categorias" autocomplete="off"><small
                   class="field-error" th:errors="*{bienes[__${s.index}__].categoria}"></small></div>
               <div class="form-field"><label th:for="'bien-' + ${s.index} + '-unidad'">Unidad de medida</label><input
                   th:id="'bien-' + ${s.index} + '-unidad'" th:field="*{bienes[__${s.index}__].unidadMedida}"><small
@@ -103,6 +104,7 @@
         <button class="btn btn-primary">Registrar donación</button>
       </form>
     </div>
+    <th:block th:replace="~{fragments/forms :: catalogo}"></th:block>
   </section>
 </body>
 

@@ -51,6 +51,7 @@ public class AdminController {
     public String estados(@RequestParam(defaultValue = "") String estado,
             @RequestParam(defaultValue = "") String subcategoria, Model model) {
         PageData.load(model, "donaciones", () -> client.donaciones(null, estado, subcategoria), List.of());
+        PageData.load(model, "catalogo", client::catalogo, List.of());
         model.addAttribute("estado", estado);
         model.addAttribute("subcategoria", subcategoria);
         return "admin/estado-donaciones";
@@ -134,6 +135,8 @@ public class AdminController {
     }
 
     private String registroPage(Model model) {
+        // Si el catálogo no está disponible, los campos siguen siendo de texto libre (sin sugerencias).
+        PageData.load(model, "catalogo", client::catalogo, List.of());
         return "admin/registrar-donante";
     }
 

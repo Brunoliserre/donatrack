@@ -113,4 +113,9 @@ public final class DonacionesDtos {
         @java.beans.ConstructorProperties({"id", "estado", "nombreArchivo", "totalFilas", "filasLeidas", "resultado", "error"}) @JsonCreator public ImportJob(UUID id, String estado, String nombreArchivo, int totalFilas, int filasLeidas, ImportacionDonantes resultado, String error) { this.id = id; this.estado = estado; this.nombreArchivo = nombreArchivo; this.totalFilas = totalFilas; this.filasLeidas = filasLeidas; this.resultado = resultado; this.error = error; }
         public UUID id() { return id; } public String estado() { return estado; } public String nombreArchivo() { return nombreArchivo; } public int totalFilas() { return totalFilas; } public int filasLeidas() { return filasLeidas; } public ImportacionDonantes resultado() { return resultado; } public String error() { return error; }
     }
+    /** Catálogo de categorías (GET /categorias de donaciones), para sugerir lo que ya existe en los formularios. */
+    public record CategoriaCatalogo(String nombre, boolean sabeEstado, List<SubcategoriaCatalogo> subcategorias) {
+        public CategoriaCatalogo { subcategorias = subcategorias == null ? List.of() : List.copyOf(subcategorias); }
+    }
+    public record SubcategoriaCatalogo(String nombre, boolean esPerecedera) { }
 }

@@ -18,8 +18,8 @@
           </select></div>
         <div th:replace="~{fragments/forms :: input('descripcion', 'Descripción', 'text')}"></div>
         <div class="form-row">
-          <div th:replace="~{fragments/forms :: input('categoria', 'Categoría', 'text')}"></div>
-          <div th:replace="~{fragments/forms :: input('subcategoria', 'Subcategoría', 'text')}"></div>
+          <div th:replace="~{fragments/forms :: inputLista('categoria', 'Categoría', 'lista-categorias')}"></div>
+          <div th:replace="~{fragments/forms :: inputLista('subcategoria', 'Subcategoría', 'lista-subcategorias')}"></div>
           <div th:replace="~{fragments/forms :: input('cantidadRequerida', 'Cantidad requerida', 'number')}"></div>
           <label class="check"><input type="checkbox" th:field="*{perecedera}"> Bien perecedero</label>
           <div data-recurring>
@@ -32,7 +32,11 @@
               th:replace="~{fragments/forms :: input('fechaInicioPeriodo', 'Inicio del período (solo recurrentes)', 'date')}">
             </div>
           </div>
-        </div><button class="btn btn-primary">Registrar necesidad</button>
+        </div>
+        <p class="pending-note">Elegí una categoría y subcategoría de las sugeridas para que tu necesidad coincida con
+          las donaciones; si no está, escribila.</p>
+        <th:block th:replace="~{fragments/forms :: catalogo}"></th:block>
+        <button class="btn btn-primary">Registrar necesidad</button>
       </form>
     </div>
     <h3>Necesidades registradas</h3>

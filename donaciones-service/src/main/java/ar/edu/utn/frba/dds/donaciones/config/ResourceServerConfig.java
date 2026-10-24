@@ -82,6 +82,8 @@ public class ResourceServerConfig {
                                 .hasAnyRole(ADMIN, DONANTE, ENTIDAD)
                         .requestMatchers(HttpMethod.POST, "/entidades-beneficiarias").hasRole(SERVICE)
                         // Necesidades: las ve cualquier persona; las gestiona la entidad (o un administrador).
+                        // Catálogo de categorías: solo lectura, para sugerir en los formularios.
+                        .requestMatchers(HttpMethod.GET, "/categorias").hasAnyRole(ADMIN, DONANTE, ENTIDAD)
                         .requestMatchers(HttpMethod.GET, "/necesidades", "/necesidades/*").hasAnyRole(ADMIN, DONANTE, ENTIDAD)
                         // Alta de necesidades: cada entidad las crea para sí misma (un administrador, para cualquiera).
                         .requestMatchers(HttpMethod.POST, "/necesidades/entidad/{entidadId}/extraordinaria",

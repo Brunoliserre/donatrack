@@ -187,6 +187,10 @@ final class ApiFixture implements AutoCloseable {
                     {"rutaId":"ruta1","patenteCamion":"AA123BB","avance":50.0,
                      "ubicacion":{"latitud":-34.6037,"longitud":-58.3816,"velocidadKmH":38.5,"fechaHora":"2026-10-23T15:30:00"}}
                     """;
+            case "/categorias" -> """
+                    [{"nombre":"Abrigo","sabeEstado":true,"subcategorias":[{"nombre":"Frazadas","esPerecedera":false}]},
+                     {"nombre":"Mobiliario","sabeEstado":true,"subcategorias":[{"nombre":"Mesas","esPerecedera":false},{"nombre":"Sillas","esPerecedera":false}]}]
+                    """;
             case "/choferes" -> "[" + chofer() + "]";
             case "/choferes/yo" -> chofer();
             case "/camiones/cam1" -> """

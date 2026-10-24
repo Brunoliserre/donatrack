@@ -116,6 +116,7 @@ public class EntidadController {
     }
 
     private String page(Model model) {
+        PageData.load(model, "catalogo", client::catalogo, List.of());
         try {
             var entidad = client.entidad(identity.require().businessId());
             // Primero las que todavía necesitan donaciones; las satisfechas quedan al final, marcadas.

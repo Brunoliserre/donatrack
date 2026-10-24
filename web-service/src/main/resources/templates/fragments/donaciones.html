@@ -14,7 +14,17 @@
         <option th:each="c : ${categorias}" th:value="${c}" th:text="${c}"
           th:selected="${#strings.equalsIgnoreCase(c, categoria)}"></option>
       </select></div>
-    <div class="form-field"><label for="subcategoria">Subcategoría</label><input id="subcategoria" name="subcategoria"
+    <!-- Las subcategorías del catálogo, agrupadas por categoría; sin catálogo, texto libre. -->
+    <div class="form-field" th:if="${catalogo != null and !#lists.isEmpty(catalogo)}"><label
+        for="subcategoria">Subcategoría</label><select name="subcategoria" id="subcategoria">
+        <option value="">Todas las subcategorías</option>
+        <optgroup th:each="c : ${catalogo}" th:label="${c.nombre}" th:unless="${#lists.isEmpty(c.subcategorias)}">
+          <option th:each="s : ${c.subcategorias}" th:value="${s.nombre}" th:text="${s.nombre}"
+            th:selected="${#strings.equalsIgnoreCase(s.nombre, subcategoria)}"></option>
+        </optgroup>
+      </select></div>
+    <div class="form-field" th:unless="${catalogo != null and !#lists.isEmpty(catalogo)}"><label
+        for="subcategoria">Subcategoría</label><input id="subcategoria" name="subcategoria"
         th:value="${subcategoria}" maxlength="100"></div>
     <button class="btn btn-primary">Filtrar</button><a class="btn btn-outline" th:href="${action}">Limpiar</a>
   </form>

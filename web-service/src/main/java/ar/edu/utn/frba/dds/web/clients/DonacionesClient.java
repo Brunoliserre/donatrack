@@ -48,6 +48,11 @@ public class DonacionesClient {
                 .retrieve().body(Cambio[].class)));
     }
 
+    public List<CategoriaCatalogo> catalogo() {
+        return ApiCalls.execute("Donaciones", () -> list(http.get().uri("/categorias")
+                .retrieve().body(CategoriaCatalogo[].class)));
+    }
+
     public List<Entidad> entidades() {
         return ApiCalls.execute("Donaciones", () -> list(http.get().uri("/entidades-beneficiarias")
                 .retrieve().body(Entidad[].class)));

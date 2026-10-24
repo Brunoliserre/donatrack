@@ -49,6 +49,7 @@ public class DonanteController {
         long id = identity.require().businessId();
         List<Donacion> datos = PageData.load(model, "donaciones", () -> donaciones.donaciones(id, estado, subcategoria).stream()
                 .filter(d -> d.donante() != null && Long.valueOf(id).equals(d.donante().id())).toList(), List.of());
+        PageData.load(model, "catalogo", donaciones::catalogo, List.of());
         var categorias = new java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
         categorias.addAll(List.of("Alimentos", "Mobiliario", "Vestimenta"));
         datos.stream().filter(d -> d.subcategoria() != null && d.subcategoria().categoria() != null)

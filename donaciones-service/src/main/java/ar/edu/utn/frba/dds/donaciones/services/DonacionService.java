@@ -20,18 +20,22 @@ public class DonacionService {
     private final DonanteRepository donanteRepository;
     private final CargaDonacionRepository cargaDonacionRepository;
     private final NotificacionesClient notificacionesClient;
+    private final CatalogoService catalogo;
 
     public DonacionService(DonacionRepository donacionRepository, DonanteRepository donanteRepository,
                            CargaDonacionRepository cargaDonacionRepository,
-                           NotificacionesClient notificacionesClient) {
+                           NotificacionesClient notificacionesClient, CatalogoService catalogo) {
         this.donacionRepository = donacionRepository;
         this.donanteRepository = donanteRepository;
         this.cargaDonacionRepository = cargaDonacionRepository;
         this.notificacionesClient = notificacionesClient;
+        this.catalogo = catalogo;
     }
 
     @Transactional
     public List<Donacion> procesarCarga(Long donanteId, CargaDonacion carga) {
+        // Cada bien usa la subcategoría del catálogo (la misma fila para el mismo nombre), no una copia nueva.
+        carga.getBienes().forEach(bien -> bien.setSubcategoria(catalogo.resolver(bien.getSubcategoria())));
         Donante donante = donanteRepository.buscarPorId(donanteId)
                 .orElseThrow(() -> new IllegalArgumentException("Donante no encontrado: " + donanteId));
         carga.setDonante(donante);
