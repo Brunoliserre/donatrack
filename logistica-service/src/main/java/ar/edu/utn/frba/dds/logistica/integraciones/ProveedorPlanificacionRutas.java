@@ -12,6 +12,7 @@ import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificadorR
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
@@ -25,7 +26,9 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 
+/** El proveedor externo real (planificador.modo=externo, el valor por defecto). Ver PlanificadorSimulado para local. */
 @Service
+@ConditionalOnProperty(name = "planificador.modo", havingValue = "externo", matchIfMissing = true)
 public class ProveedorPlanificacionRutas implements PlanificadorRutas {
 
     private static final Logger log = LoggerFactory.getLogger(ProveedorPlanificacionRutas.class);

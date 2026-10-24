@@ -10,24 +10,6 @@
     <small class="field-error" th:id="${field} + '-error'" th:if="${#fields.hasErrors(field)}"
       th:errors="*{__${field}__}"></small>
   </div>
-  <!-- Campo de texto con sugerencias del catálogo: se puede elegir una existente o escribir una nueva. -->
-  <div th:fragment="inputLista(field, label, lista)" class="form-field">
-    <label th:for="${field}" th:text="${label}"></label>
-    <input type="text" th:field="*{__${field}__}" th:attr="list=${lista},aria-describedby=${field} + '-error',aria-invalid=${#fields.hasErrors(field)}"
-      autocomplete="off">
-    <small class="field-error" th:id="${field} + '-error'" th:if="${#fields.hasErrors(field)}"
-      th:errors="*{__${field}__}"></small>
-  </div>
-  <th:block th:fragment="catalogo">
-    <datalist id="lista-categorias">
-      <option th:each="c : ${catalogo}" th:value="${c.nombre}"></option>
-    </datalist>
-    <datalist id="lista-subcategorias">
-      <th:block th:each="c : ${catalogo}">
-        <option th:each="s : ${c.subcategorias}" th:value="${s.nombre}" th:label="${c.nombre}"></option>
-      </th:block>
-    </datalist>
-  </th:block>
   <div th:fragment="errors" th:if="${#fields.hasAnyErrors()}" class="message error" role="alert">
     <p>Revisá los datos del formulario:</p>
     <ul>

@@ -31,6 +31,13 @@ public abstract class Bien {
     @JoinColumn(name = "unidad_medida_id")
     private UnidadMedida unidadMedida;
 
+    // Para planificar las rutas con la capacidad de los camiones. Opcionales: si faltan, logística los estima.
+    @Column(name = "peso_kg_por_unidad")
+    private Double pesoKgPorUnidad;
+
+    @Column(name = "volumen_m3_por_unidad")
+    private Double volumenM3PorUnidad;
+
     protected Bien() {}
 
     public Bien(String descripcion, String foto, Subcategoria subcategoria, int cantidad, UnidadMedida unidadMedida) {
@@ -64,6 +71,10 @@ public abstract class Bien {
     public void setSubcategoria(Subcategoria subcategoria) { this.subcategoria = subcategoria; }
     public void setCantidad(int cantidad) { this.cantidad = cantidad; }
     public void setUnidadMedida(UnidadMedida unidadMedida) { this.unidadMedida = unidadMedida; }
+    public Double getPesoKgPorUnidad() { return pesoKgPorUnidad; }
+    public void setPesoKgPorUnidad(Double pesoKgPorUnidad) { this.pesoKgPorUnidad = pesoKgPorUnidad; }
+    public Double getVolumenM3PorUnidad() { return volumenM3PorUnidad; }
+    public void setVolumenM3PorUnidad(Double volumenM3PorUnidad) { this.volumenM3PorUnidad = volumenM3PorUnidad; }
 
     public abstract boolean esDonable();
 

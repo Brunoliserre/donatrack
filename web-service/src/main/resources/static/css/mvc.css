@@ -197,3 +197,16 @@ caption{text-align:left;padding:var(--sp-12) var(--sp-24);color:var(--ink-500);f
   .cuenta-chofer{grid-template-columns:1fr;gap:var(--sp-4)}
   .ruta-destinos{padding-left:var(--sp-20)}
 }
+
+/* ---- Registrar donante y donación: formularios plegables y campos que no aplican al tipo de persona ---- */
+.form-plegable>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:var(--sp-12);padding:var(--sp-20) var(--sp-24)}
+.form-plegable>summary::-webkit-details-marker{display:none}
+.form-plegable>summary h2{margin:0;font-size:1.25rem}
+.form-plegable>summary::after{content:"▾";font-size:1.1rem;color:var(--ink-500);transition:transform .15s}
+.form-plegable:not([open])>summary::after{transform:rotate(-90deg)}
+.form-plegable[open]>summary{border-bottom:1px solid var(--border-soft)}
+.form-plegable>summary:focus-visible{outline:2px solid var(--green-700);outline-offset:-2px;border-radius:var(--radius-m)}
+.form-plegable+.form-plegable{margin-top:var(--sp-24)}
+.solo-tipo{display:contents}
+.solo-tipo.no-aplica .form-field{opacity:.45}
+@media (max-width:640px){.form-plegable>summary{padding:var(--sp-16)}}

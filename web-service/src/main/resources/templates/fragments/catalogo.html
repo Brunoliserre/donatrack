@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<!-- Separado de fragments/forms.html a propósito: allí las páginas incluyen "forms :: input(...)", y Thymeleaf también
+     toma "input" como selector de elementos <input>; cualquier <input> suelto en ese archivo se colaba en cada campo. -->
+<body>
+  <!-- Campo de texto con sugerencias del catálogo: se puede elegir una existente o escribir una nueva. -->
+  <div th:fragment="inputLista(field, label, lista)" class="form-field">
+    <label th:for="${field}" th:text="${label}"></label>
+    <input type="text" th:field="*{__${field}__}" th:attr="list=${lista},aria-describedby=${field} + '-error',aria-invalid=${#fields.hasErrors(field)}"
+      autocomplete="off">
+    <small class="field-error" th:id="${field} + '-error'" th:if="${#fields.hasErrors(field)}"
+      th:errors="*{__${field}__}"></small>
+  </div>
+  <th:block th:fragment="catalogo">
+    <datalist id="lista-categorias">
+      <option th:each="c : ${catalogo}" th:value="${c.nombre}" th:attr="data-sabe-estado=${c.sabeEstado}"></option>
+    </datalist>
+    <datalist id="lista-subcategorias">
+      <th:block th:each="c : ${catalogo}">
+        <option th:each="s : ${c.subcategorias}" th:value="${s.nombre}" th:label="${c.nombre}"
+          th:attr="data-categoria=${c.nombre},data-perecedera=${s.esPerecedera}"></option>
+      </th:block>
+    </datalist>
+  </th:block>
+  <datalist th:fragment="unidades" id="lista-unidades">
+    <option value="unidades"></option>
+    <option value="kilogramos"></option>
+    <option value="litros"></option>
+    <option value="paquetes"></option>
+    <option value="cajas"></option>
+  </datalist>
+</body>
+
+</html>

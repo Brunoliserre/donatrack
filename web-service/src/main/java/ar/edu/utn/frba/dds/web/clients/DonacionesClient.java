@@ -74,12 +74,17 @@ public class DonacionesClient {
                 .retrieve().body(DonanteSelectorPage.class));
     }
 
-    public void registrarDonante(long adminId, Object request) {
-        post("/administradores/{id}/registrar-donante", request, adminId);
+    /** Devuelve el donante creado (con su id), para seguir con la carga de su donación. */
+    public Donante registrarDonante(long adminId, Object request) {
+        return ApiCalls.execute("Donaciones", () -> http.post().uri("/administradores/{id}/registrar-donante", adminId)
+                .body(request).retrieve().body(Donante.class));
     }
 
-    public void cargar(long adminId, long donanteId, Object request) {
-        post("/administradores/{id}/carga-donacion/{donanteId}", request, adminId, donanteId);
+    /** Devuelve las donaciones en que el sistema separó la carga (una por subcategoría y vencimiento). */
+    public List<Donacion> cargar(long adminId, long donanteId, Object request) {
+        return ApiCalls.execute("Donaciones", () -> list(http.post()
+                .uri("/administradores/{id}/carga-donacion/{donanteId}", adminId, donanteId)
+                .body(request).retrieve().body(Donacion[].class)));
     }
 
     public void cambiarEstado(long id, String accion, String justificacion) {

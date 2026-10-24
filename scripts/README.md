@@ -76,6 +76,26 @@ la de la entidad (o el donante) cuyo id figura en el mensaje.
 - Con `--solo-id`, `crear-donacion.sh` imprime únicamente el id de la donación (el resto va por stderr); es lo que
   usa el simulador.
 
+## Planificar las rutas
+
+Las rutas salen de planificar las donaciones **asignadas** con los camiones: todos los días a las 3:00, o con
+*Planificar ahora* en Admin → Rutas. Cada entrega lleva adónde va (la dirección y la ubicación de la entidad) y cuánto
+ocupa (el peso y el volumen que se cargan con cada bien; si se dejan vacíos se estiman: 1 kg y 0,02 m³ por unidad).
+
+- **La ubicación de la entidad** se obtiene de su dirección con Georef, la API pública de direcciones del gobierno. Lo
+  que va después de la coma se toma como provincia (`Av. Corrientes 1234, CABA`); sin provincia se busca en CABA. Las
+  entidades viejas se ubican solas al arrancar donaciones. Si Georef no encuentra la dirección, la entidad queda sin
+  ubicación y sus donaciones no se planifican (*Planificar ahora* lo avisa): corregir la dirección de la entidad.
+- **`PLANIFICADOR_MODO`** en el `.env`:
+  - `externo` (por defecto): el proveedor de la cátedra. Recibe el pedido y devuelve el resultado **por webhook** a la
+    URL de callback registrada para el grupo (`http://localhost:8084/webhook`), que desde internet no se alcanza. Para
+    probarlo en local hace falta un túnel público, por ejemplo `cloudflared tunnel --url http://localhost:8084`, y
+    registrar el grupo con esa URL + `/webhook` (`POST /api/v1/groups` del proveedor, que da otras claves).
+  - `simulado`: arma las rutas en el momento (reparte respetando la capacidad de los camiones y ordena las paradas por
+    cercanía) y las procesa igual que si hubieran llegado por webhook. Para la demo y el desarrollo local.
+- Para cambiar de modo: editar el `.env` y `docker compose up -d logistica-service`.
+- Lo que no entra en ningún camión queda asignado y lo toma la próxima planificación.
+
 ## Los mismos pasos a mano, con curl
 
 Para entender qué hace el script o probar una sola llamada. Los tokens duran 5 minutos.

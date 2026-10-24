@@ -4,6 +4,7 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
 import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.EntidadBeneficiaria;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -175,6 +176,36 @@ public class Donacion {
     @JsonIgnore
     public AsignacionDonacion getAsignacion() {
         return asignacion;
+    }
+
+    /**
+     * Peso total para planificar: cantidad × peso por unidad de cada bien. Null si algún bien no lo informa (logística
+     * estima en ese caso; mezclar datos reales con faltantes daría un total engañoso).
+     */
+    @JsonProperty("pesoTotalKg")
+    public Double getPesoTotalKg() {
+        return total(Bien::getPesoKgPorUnidad);
+    }
+
+    @JsonProperty("volumenTotalM3")
+    public Double getVolumenTotalM3() {
+        return total(Bien::getVolumenM3PorUnidad);
+    }
+
+    private Double total(java.util.function.Function<Bien, Double> porUnidad) {
+        if (bienes == null || bienes.isEmpty() || bienes.stream().anyMatch(b -> porUnidad.apply(b) == null)) return null;
+        return bienes.stream().mapToDouble(b -> b.getCantidad() * porUnidad.apply(b)).sum();
+    }
+
+    /** La entidad a la que va la donación, con lo que logística necesita para llevarla. Null si no está asignada. */
+    public record EntidadDestino(Long id, String razonSocial, String direccion, Double latitud, Double longitud) { }
+
+    @JsonProperty("entidadDestino")
+    public EntidadDestino getEntidadDestino() {
+        if (asignacion == null || asignacion.getNecesidad() == null) return null;
+        EntidadBeneficiaria entidad = asignacion.getNecesidad().getEntidadBeneficiaria();
+        return entidad == null ? null : new EntidadDestino(entidad.getId(), entidad.getRazonSocial(),
+                entidad.getDireccion(), entidad.getLatitud(), entidad.getLongitud());
     }
 
     public String getEntidadBeneficiariaDestino() {

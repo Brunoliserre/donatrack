@@ -16,6 +16,9 @@ public class BienForm {
     private boolean usado;
     @Size(max = 1000) @Pattern(regexp = "|https?://[^\\s]+") private String foto;
     @FutureOrPresent @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) private LocalDate fechaDeVencimiento;
+    /** Por unidad, para planificar las rutas con la capacidad de los camiones. Opcionales: si faltan, se estiman. */
+    @Positive @Max(100000) private Double pesoKg;
+    @Positive @Max(1000) private Double volumenM3;
 
     public Map<String, Object> request() {
         Map<String, Object> body = new LinkedHashMap<>();
@@ -26,6 +29,8 @@ public class BienForm {
         body.put("usado", usado);
         body.put("fechaDeVencimiento", fechaDeVencimiento);
         body.put("foto", foto);
+        body.put("pesoKgPorUnidad", pesoKg);
+        body.put("volumenM3PorUnidad", volumenM3);
         return body;
     }
 
@@ -47,4 +52,8 @@ public class BienForm {
     public void setFechaDeVencimiento(LocalDate value) { fechaDeVencimiento = value; }
     public String getFoto() { return foto; }
     public void setFoto(String value) { foto = value; }
+    public Double getPesoKg() { return pesoKg; }
+    public void setPesoKg(Double value) { pesoKg = value; }
+    public Double getVolumenM3() { return volumenM3; }
+    public void setVolumenM3(Double value) { volumenM3 = value; }
 }

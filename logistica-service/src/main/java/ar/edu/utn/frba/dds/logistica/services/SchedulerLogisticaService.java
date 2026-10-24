@@ -35,15 +35,18 @@ public class SchedulerLogisticaService {
         this.planificacionRepository = planificacionRepository;
     }
 
-    /** Cuántas donaciones y camiones se mandaron al planificador (0 donaciones: no había nada que planificar). */
-    public record Resultado(int donaciones, int camiones, List<String> requestIds) { }
+    /**
+     * Cuántas donaciones y camiones se mandaron al planificador (0 donaciones: no había nada que planificar) y cuántas
+     * quedaron afuera porque su entidad no tiene ubicación (sin coordenadas el planificador no puede ordenar la ruta).
+     */
+    public record Resultado(int donaciones, int camiones, int sinUbicacion, List<String> requestIds) { }
 
     @Scheduled(cron = "${planificador.cron}")
     public void planificarJornadaAutomatica() {
         System.out.println("[Scheduler] Iniciando planificación automática de jornada...");
         Resultado resultado = planificarPendientes();
         System.out.println("[Scheduler] Planificadas " + resultado.donaciones() + " donaciones con "
-                + resultado.camiones() + " camiones.");
+                + resultado.camiones() + " camiones (" + resultado.sinUbicacion() + " sin ubicación, no enviadas).");
     }
 
     /**
@@ -58,14 +61,17 @@ public class SchedulerLogisticaService {
                 .flatMap(List::stream)
                 .map(DonacionLogisticaDTO::getDonacionId)
                 .collect(Collectors.toSet());
-        List<DonacionLogisticaDTO> donaciones = donacionesClient.obtenerDonacionesAsignadas().stream()
+        List<DonacionLogisticaDTO> pendientes = donacionesClient.obtenerDonacionesAsignadas().stream()
                 .filter(d -> !enEspera.contains(d.getDonacionId()))
                 .toList();
+        List<DonacionLogisticaDTO> donaciones = pendientes.stream()
+                .filter(d -> d.getLatitudDestino() != null && d.getLongitudDestino() != null).toList();
+        int sinUbicacion = pendientes.size() - donaciones.size();
         List<Camion> camiones = camionRepository.findAll();
         if (donaciones.isEmpty() || camiones.isEmpty()) {
-            return new Resultado(donaciones.size(), camiones.size(), List.of());
+            return new Resultado(donaciones.size(), camiones.size(), sinUbicacion, List.of());
         }
-        return new Resultado(donaciones.size(), camiones.size(),
+        return new Resultado(donaciones.size(), camiones.size(), sinUbicacion,
                 planificacionService.planificarJornada(donaciones, camiones));
     }
 }
