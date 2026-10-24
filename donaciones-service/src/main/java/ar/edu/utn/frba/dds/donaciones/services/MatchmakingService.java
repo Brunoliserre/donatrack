@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.dds.donaciones.services;
 
+import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.NombreCatalogo;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.AsignacionDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadosDonacion;
@@ -112,7 +113,9 @@ public class MatchmakingService {
     private RankingNecesidades generarRanking(Donacion donacion) {
         List<Necesidad> necesidadesCompatibles = necesidadRepository.listarTodas().stream()
                 .filter(n -> !n.fueSatisfecha())
-                .filter(n -> n.getSubcategoria().getNombre().equals(donacion.getSubcategoria().getNombre()))
+                // Las subcategorías se escriben a mano: "Abrigo" y "abrigo " son la misma.
+                .filter(n -> n.getSubcategoria() != null && NombreCatalogo.mismo(n.getSubcategoria().getNombre(),
+                        donacion.getSubcategoria().getNombre()))
                 .toList();
         return matchmaking.ejecutar(donacion, necesidadesCompatibles);
     }

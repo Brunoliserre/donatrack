@@ -109,6 +109,26 @@ class MatchmakingServiceTest {
         assertThrows(IllegalStateException.class, () -> service.confirmarAsignacion(10L, 1L));
     }
 
+    @Test
+    void matchesSubcategoriesWrittenWithDifferentCaseAccentsOrSpaces() {
+        Necesidad escritaDistinto = necesidad(3L, new Subcategoria("  ABRIGÓ ", new Categoria("Ropa", true), false));
+        Necesidad otraCosa = necesidad(4L, new Subcategoria("Abrigos de verano", new Categoria("Ropa", true), false));
+        when(necesidades.listarTodas()).thenReturn(List.of(escritaDistinto, otraCosa));
+
+        var ranking = service.ejecutarParaDonacion(10L);
+
+        assertEquals(List.of(3L), ranking.getResultados().stream().map(r -> r.getNecesidad().getId()).toList());
+    }
+
+    @Test
+    void theRankingTellsWhichEntityEachNeedBelongsTo() throws Exception {
+        var json = new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules()
+                .valueToTree(service.ejecutarParaDonacion(10L));
+        var necesidad = json.get("resultados").get(0).get("necesidad");
+        assertEquals(7L, necesidad.get("entidadBeneficiariaId").asLong());
+        assertEquals("Entidad", necesidad.get("entidadBeneficiariaNombre").asText());
+    }
+
     private static Necesidad necesidad(Long id, Subcategoria subcategoria) {
         EntidadBeneficiaria entidad = new EntidadBeneficiaria("Entidad", "Calle 1");
         entidad.setId(7L);

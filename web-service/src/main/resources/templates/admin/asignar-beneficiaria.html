@@ -21,23 +21,37 @@
     </form>
     <div class="panel panel-pad">
       <h3>Resultado del algoritmo de selección</h3>
-      <p>Necesidades compatibles, ordenadas por prioridad:</p>
+      <p th:if="${donacionSeleccionada != null}"
+        th:text="'Donación #' + ${donacionSeleccionada.id} + ' · subcategoría «' + ${donacionSeleccionada.subcategoria != null ? donacionSeleccionada.subcategoria.nombre : 'sin subcategoría'} + '»'"></p>
+      <p>Necesidades abiertas de la misma subcategoría, ordenadas por prioridad:</p>
       <th:block th:if="${ranking != null}">
         <article class="entity-card match-card" th:each="r : ${ranking.resultados}">
           <div>
-            <h3 th:text="${r.posicion} + '. Necesidad #' + ${r.necesidad.id}"></h3>
+            <h3 th:text="${r.posicion} + '. ' + ${r.necesidad.entidadBeneficiariaNombre != null ? r.necesidad.entidadBeneficiariaNombre : 'Necesidad #' + r.necesidad.id}"></h3>
             <p th:text="${r.necesidad.descripcion}"></p>
-            <p th:text="'Puntaje: ' + ${r.score}"></p>
+            <p class="flota-detalle"
+              th:text="'Faltan ' + ${r.necesidad.pendiente()} + ' de ' + ${r.necesidad.cantidadRequerida} + ' · Compatibilidad ' + ${r.compatibilidad()} + '%'"></p>
           </div>
-          <form th:action="@{/admin/asignar-beneficiaria/confirmar}" method="post"><input type="hidden"
-              name="donacionId" th:value="${donacionId}"><input type="hidden" name="necesidadId"
-              th:value="${r.necesidad.id}"><button class="btn btn-primary btn-sm">Asignar</button></form>
+          <form th:action="@{/admin/asignar-beneficiaria/confirmar}" method="post"
+            th:attr="data-confirm='¿Asignar la donación a ' + ${r.necesidad.entidadBeneficiariaNombre != null ? r.necesidad.entidadBeneficiariaNombre : 'esta necesidad'} + '?'">
+            <input type="hidden" name="donacionId" th:value="${donacionId}">
+            <input type="hidden" name="necesidadId" th:value="${r.necesidad.id}">
+            <input type="hidden" name="entidad" th:value="${r.necesidad.entidadBeneficiariaNombre}">
+            <button class="btn btn-primary btn-sm">Asignar</button>
+          </form>
         </article>
-        <p th:if="${#lists.isEmpty(ranking.resultados)}" class="empty">No se encontraron necesidades compatibles.</p>
+        <div th:if="${#lists.isEmpty(ranking.resultados)}" class="message info">
+          <p th:text="'Ninguna entidad tiene una necesidad abierta de la subcategoría «' + ${donacionSeleccionada != null and donacionSeleccionada.subcategoria != null ? donacionSeleccionada.subcategoria.nombre : 'de esta donación'} + '».'"></p>
+          <p th:if="${subcategoriasConDemanda != null and !#lists.isEmpty(subcategoriasConDemanda)}"
+            th:text="'Hoy hay necesidades abiertas de: ' + ${#strings.listJoin(subcategoriasConDemanda, ', ')} + '.'"></p>
+          <p th:if="${subcategoriasConDemanda != null and #lists.isEmpty(subcategoriasConDemanda)}">No hay necesidades
+            abiertas en ninguna entidad.</p>
+        </div>
       </th:block>
       <p th:if="${ranking == null and rankingError == null}" class="empty">Seleccioná una donación para generar las
         propuestas.</p>
-      <p class="pending-note">La API todavía no identifica la entidad beneficiaria en el resultado del ranking.</p>
+      <p class="pending-note">Solo se comparan necesidades de la misma subcategoría (sin importar mayúsculas ni tildes)
+        que todavía no estén cubiertas.</p>
     </div>
   </section>
 </body>

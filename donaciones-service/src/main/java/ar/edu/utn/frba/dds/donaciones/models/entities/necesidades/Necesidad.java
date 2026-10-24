@@ -75,6 +75,17 @@ public abstract class Necesidad {
         return cantidadRecibida();
     }
 
+    /** La entidad no se serializa entera (tiene la lista de necesidades): solo lo que hace falta para mostrarla. */
+    @JsonProperty("entidadBeneficiariaId")
+    public Long getEntidadBeneficiariaId() {
+        return entidadBeneficiaria == null ? null : entidadBeneficiaria.getId();
+    }
+
+    @JsonProperty("entidadBeneficiariaNombre")
+    public String getEntidadBeneficiariaNombre() {
+        return entidadBeneficiaria == null ? null : entidadBeneficiaria.getRazonSocial();
+    }
+
     @JsonProperty("cantidadPendiente")
     public int getCantidadPendiente() {
         return Math.max(0, cantidadRequerida - cantidadRecibida());

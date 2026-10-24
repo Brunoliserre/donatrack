@@ -55,6 +55,8 @@ final class ApiFixture implements AutoCloseable {
     volatile boolean rutaTerminada;
     /** "Planificar ahora" falla porque el planificador externo no responde (logística devuelve 409). */
     volatile boolean planificadorCaido;
+    /** El matchmaking no encuentra ninguna necesidad compatible. */
+    volatile boolean rankingVacio;
     private final HttpServer server;
 
     ApiFixture() {
@@ -142,7 +144,8 @@ final class ApiFixture implements AutoCloseable {
             case "/donantes" -> "[{\"id\":1,\"nombreRazonSocial\":\"Donante real\",\"tipoDonante\":\"HUMANO\",\"tipoDocumento\":\"DNI\",\"documento\":12345678}]";
             case "/donantes/selector" -> "{\"donantes\":[{\"id\":1,\"nombreRazonSocial\":\"Donante real\",\"tipoDonante\":\"HUMANO\",\"tipoDocumento\":\"DNI\",\"documento\":12345678}],\"hayMas\":false}";
             case "/public/landing" -> landing();
-            case "/donaciones/10/ranking" -> "{\"resultados\":[{\"necesidad\":" + NECESIDAD + ",\"score\":0.9,\"posicion\":1}]}";
+            case "/donaciones/10/ranking" -> rankingVacio ? "{\"resultados\":[]}"
+                    : "{\"resultados\":[{\"necesidad\":" + NECESIDAD + ",\"score\":0.9,\"posicion\":1}]}";
             case "/rankings/mensual" -> """
                     {"periodo":"2026-10","cerrado":false,"entradas":[
                       {"posicion":1,"donanteId":1,"misionesCumplidas":3,"donaciones":5},
@@ -262,7 +265,7 @@ final class ApiFixture implements AutoCloseable {
 
     private static final String NECESIDAD = """
             {"id":5,"descripcion":"Sillas para aula","cantidadRequerida":10,"subcategoria":{"id":2,"nombre":"Sillas","categoria":{"nombre":"Mobiliario"}},"asignaciones":[],
-             "satisfecha":false,"cantidadRecibida":4,"cantidadPendiente":6}
+             "satisfecha":false,"cantidadRecibida":4,"cantidadPendiente":6,"entidadBeneficiariaId":1,"entidadBeneficiariaNombre":"Escuela real"}
             """;
     /** Ya cubierta: el donante no la ve; la entidad, sí, marcada. */
     private static final String NECESIDAD_CUBIERTA = """
