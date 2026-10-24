@@ -39,7 +39,7 @@ public final class LogisticaDtos {
     /** Chofer de la flota y el camión que maneja (patente null si no tiene uno asignado). */
     public record Chofer(Long id, String nombre, String email, String camionId, String patenteCamion) { }
     /** Resultado de "Planificar ahora": cuántas donaciones y camiones se mandaron al planificador. */
-    public record PlanificacionPedida(int donaciones, int camiones, List<String> requestIds) { }
+    public record PlanificacionPedida(int donaciones, int camiones, int sinUbicacion, List<String> requestIds) { }
     /** Respuesta del alta de un chofer: la contraseña temporal solo viene acá. */
     public record NuevoChofer(Long choferId, String email, String passwordTemporal) { }
     /** Última posición reportada por el camión de una ruta. */

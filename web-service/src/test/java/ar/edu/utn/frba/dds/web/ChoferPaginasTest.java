@@ -170,7 +170,8 @@ class ChoferPaginasTest {
                 .andExpect(content().string(containsString("Se conserva el botón para entorno de desarrollo.")));
         mvc.perform(post("/admin/rutas/planificar").with(as("ADMIN")).with(csrf()))
                 .andExpect(redirectedUrl("/admin/rutas"))
-                .andExpect(flash().attribute("exito", containsString("2 donaciones con 1 camiones")));
+                .andExpect(flash().attribute("exito", containsString("2 donaciones con 1 camiones")))
+                .andExpect(flash().attribute("error", containsString("1 donación no se planificó porque su entidad no tiene ubicación")));
         assertThat(API.requests).anySatisfy(r -> {
             assertThat(r.method()).isEqualTo("POST");
             assertThat(r.path()).isEqualTo("/planificaciones/ahora");

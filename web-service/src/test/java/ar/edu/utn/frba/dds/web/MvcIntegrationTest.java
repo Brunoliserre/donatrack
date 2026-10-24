@@ -192,6 +192,28 @@ class MvcIntegrationTest {
     }
 
     @Test
+    void aLegalPersonRegistersWithItsCuitAndAHumanWithDniOrCuil() throws Exception {
+        mvc.perform(post("/admin/registrar-donante").with(as("ADMIN")).with(csrf())
+                .param("nombreRazonSocial", "Empresa SA").param("documento", "30712345678")
+                .param("tipoDocumento", "CUIT").param("tipoDonante", "JURIDICO").param("tipoJuridico", "EMPRESA")
+                .param("rubro", "Alimentos").param("direccion", "Medrano 951").param("email", "empresa@example.org"))
+                .andExpect(redirectedUrl("/admin/registrar-donante"));
+
+        mvc.perform(post("/admin/registrar-donante").with(as("ADMIN")).with(csrf())
+                .param("nombreRazonSocial", "Empresa SA").param("documento", "12345678")
+                .param("tipoDocumento", "DNI").param("tipoDonante", "JURIDICO").param("tipoJuridico", "EMPRESA")
+                .param("direccion", "Medrano 951").param("email", "empresa@example.org"))
+                .andExpect(status().isOk()).andExpect(model().attributeHasFieldErrors("donanteForm", "tipoDocumento"));
+
+        mvc.perform(post("/admin/registrar-donante").with(as("ADMIN")).with(csrf())
+                .param("nombreRazonSocial", "Persona").param("documento", "20123456789")
+                .param("tipoDocumento", "DNI").param("tipoDonante", "HUMANO").param("fechaNacimiento", "1990-05-20")
+                .param("direccion", "Medrano 951").param("email", "persona@example.org"))
+                .andExpect(status().isOk()).andExpect(model().attributeHasFieldErrors("donanteForm", "documento"))
+                .andExpect(content().string(containsString("El DNI tiene 7 u 8 dígitos.")));
+    }
+
+    @Test
     void recurringNeedUsesIdentityAndIsoDate() throws Exception {
         mvc.perform(post("/entidad/necesidades").with(as("ENTIDAD")).with(csrf())
                 .param("entidadId", "2").param("tipo", "recurrente").param("descripcion", "Sillas")
@@ -212,13 +234,15 @@ class MvcIntegrationTest {
                 .param("bienes[0].descripcion", "Seis sillas")
                 .param("bienes[0].categoria", "Mobiliario").param("bienes[0].subcategoria", "Sillas")
                 .param("bienes[0].cantidad", "6").param("bienes[0].unidadMedida", "unidades").param("bienes[0].usado", "true")
+                .param("bienes[0].pesoKg", "4.5").param("bienes[0].volumenM3", "0.2")
                 .param("bienes[1].descripcion", "Una mesa").param("bienes[1].categoria", "Mobiliario")
                 .param("bienes[1].subcategoria", "Mesas").param("bienes[1].cantidad", "1")
                 .param("bienes[1].unidadMedida", "unidades"))
                 .andExpect(redirectedUrl("/admin/registrar-donante"));
         assertThat(API.requests).anySatisfy(r -> {
             assertThat(r.path()).isEqualTo("/administradores/1/carga-donacion/1");
-            assertThat(r.body()).contains("\"bienes\":[", "\"cantidad\":6", "\"usado\":true", "Una mesa");
+            assertThat(r.body()).contains("\"bienes\":[", "\"cantidad\":6", "\"usado\":true", "Una mesa",
+                    "\"pesoKgPorUnidad\":4.5", "\"volumenM3PorUnidad\":0.2");   // la mesa sin datos: se estiman
         });
     }
 

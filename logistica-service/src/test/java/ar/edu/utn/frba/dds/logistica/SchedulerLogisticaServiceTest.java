@@ -126,4 +126,20 @@ class SchedulerLogisticaServiceTest {
 
         verify(planificacionService).planificarJornada(List.of(donacion), camiones);
     }
+
+    @Test
+    @DisplayName("planificarPendientes - las donaciones cuya entidad no tiene ubicación no se mandan y se cuentan aparte")
+    void planificarPendientes_sinUbicacionQuedanAfuera() {
+        DonacionLogisticaDTO ubicada = donacionDeTest("don-1");
+        DonacionLogisticaDTO sinUbicacion = new DonacionLogisticaDTO("don-2", "Calle 1", null, null, 1.0, 0.1, "Entidad", "eb-2");
+        List<Camion> camiones = List.of(new Camion());
+        when(donacionesClient.obtenerDonacionesAsignadas()).thenReturn(List.of(ubicada, sinUbicacion));
+        when(camionRepository.findAll()).thenReturn(camiones);
+
+        var resultado = scheduler.planificarPendientes();
+
+        verify(planificacionService).planificarJornada(List.of(ubicada), camiones);
+        org.junit.jupiter.api.Assertions.assertEquals(1, resultado.donaciones());
+        org.junit.jupiter.api.Assertions.assertEquals(1, resultado.sinUbicacion());
+    }
 }

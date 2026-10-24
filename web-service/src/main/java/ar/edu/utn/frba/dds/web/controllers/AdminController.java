@@ -16,6 +16,7 @@ import jakarta.validation.Valid;
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -85,8 +86,32 @@ public class AdminController {
     @GetMapping("/registrar-donante")
     public String registrar(Model model) {
         model.addAttribute("donanteForm", DonanteForm.empty());
-        model.addAttribute("cargaForm", CargaForm.empty());
+        CargaForm carga = CargaForm.empty();
+        // Recién registrado (atributo flash): su donación se carga a continuación, con el donante ya elegido.
+        if (model.getAttribute("donanteRegistrado") instanceof Map<?, ?> registrado && registrado.get("id") instanceof Long id) {
+            carga.setDonanteId(id);
+        }
+        model.addAttribute("cargaForm", carga);
         return registroPage(model);
+    }
+
+    /** Persona humana: DNI (7 u 8 dígitos) o CUIL (11). Persona jurídica: CUIT (11 dígitos). */
+    private static void validarDocumento(DonanteForm form, BindingResult errors) {
+        boolean juridica = "JURIDICO".equals(form.getTipoDonante());
+        String tipo = form.getTipoDocumento();
+        if (juridica && !"CUIT".equals(tipo)) {
+            errors.rejectValue("tipoDocumento", "tipo", "Una persona jurídica se registra con su CUIT.");
+        } else if (!juridica && "CUIT".equals(tipo)) {
+            errors.rejectValue("tipoDocumento", "tipo", "Una persona humana se registra con DNI o CUIL.");
+        }
+        if (form.getDocumento() != null && tipo != null) {
+            int digitos = String.valueOf(form.getDocumento()).length();
+            boolean valido = "DNI".equals(tipo) ? digitos == 7 || digitos == 8 : digitos == 11;
+            if (!valido) {
+                errors.rejectValue("documento", "digitos", "DNI".equals(tipo)
+                        ? "El DNI tiene 7 u 8 dígitos." : "El " + tipo + " tiene 11 dígitos.");
+            }
+        }
     }
 
     @PostMapping("/registrar-donante")
@@ -98,10 +123,17 @@ public class AdminController {
         if ("JURIDICO".equals(form.getTipoDonante()) && (form.getTipoJuridico() == null || form.getTipoJuridico().isBlank())) {
             errors.rejectValue("tipoJuridico", "required", "Seleccioná el tipo jurídico.");
         }
+        validarDocumento(form, errors);
         if (!errors.hasErrors()) {
             try {
-                client.registrarDonante(identity.require().businessId(), form.request());
-                flash.addFlashAttribute("exito", "Donante registrado. No se creó una cuenta de acceso.");
+                Donante creado = client.registrarDonante(identity.require().businessId(), form.request());
+                if (creado != null && creado.id() != null) {
+                    flash.addFlashAttribute("donanteRegistrado", Map.of("id", creado.id(),
+                            "nombre", creado.nombreRazonSocial() == null ? form.getNombreRazonSocial() : creado.nombreRazonSocial()));
+                    flash.addFlashAttribute("exito", "Donante registrado. Ahora cargá su donación.");
+                } else {
+                    flash.addFlashAttribute("exito", "Donante registrado. Buscalo para cargar su donación.");
+                }
                 return "redirect:/admin/registrar-donante";
             } catch (ApiException exception) {
                 errors.reject("api", exception.getMessage());
@@ -123,8 +155,8 @@ public class AdminController {
         }
         if (!errors.hasErrors()) {
             try {
-                client.cargar(identity.require().businessId(), form.getDonanteId(), form.request());
-                flash.addFlashAttribute("exito", "Carga de donación registrada.");
+                var donaciones = client.cargar(identity.require().businessId(), form.getDonanteId(), form.request());
+                flash.addFlashAttribute("exito", mensajeSegmentacion(donaciones));
                 return "redirect:/admin/registrar-donante";
             } catch (ApiException exception) {
                 errors.reject("api", exception.getMessage());
@@ -132,6 +164,16 @@ public class AdminController {
         }
         model.addAttribute("donanteForm", DonanteForm.empty());
         return registroPage(model);
+    }
+
+    /** Cómo quedó separada la carga: una donación por subcategoría (y por vencimiento en los perecederos). */
+    static String mensajeSegmentacion(List<Donacion> donaciones) {
+        if (donaciones == null || donaciones.isEmpty()) return "Carga de donación registrada.";
+        String detalle = donaciones.stream().map(d -> "#" + d.id() + " "
+                + (d.subcategoria() != null ? d.subcategoria().nombre() : "sin subcategoría")
+                + (d.cantidad() != null ? " (" + d.cantidad() + ")" : "")).collect(java.util.stream.Collectors.joining(", "));
+        return donaciones.size() == 1 ? "Carga registrada: se generó 1 donación: " + detalle + "."
+                : "Carga registrada: se generaron " + donaciones.size() + " donaciones, una por subcategoría: " + detalle + ".";
     }
 
     private String registroPage(Model model) {

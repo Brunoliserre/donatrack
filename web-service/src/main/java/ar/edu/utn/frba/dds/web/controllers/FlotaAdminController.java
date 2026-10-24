@@ -88,6 +88,13 @@ public class FlotaAdminController {
     public String planificarAhora(RedirectAttributes flash) {
         try {
             var pedido = logistica.planificarAhora();
+            if (pedido.sinUbicacion() > 0) {
+                // No es un error de la planificación: sin la ubicación de la entidad no se puede ordenar la ruta.
+                flash.addFlashAttribute("error", pedido.sinUbicacion() + (pedido.sinUbicacion() == 1
+                        ? " donación no se planificó porque su entidad no tiene ubicación."
+                        : " donaciones no se planificaron porque su entidad no tiene ubicación.")
+                        + " Revisá la dirección de la entidad.");
+            }
             if (pedido.donaciones() == 0) {
                 flash.addFlashAttribute("exito", "No hay donaciones asignadas pendientes de planificar.");
             } else if (pedido.camiones() == 0) {

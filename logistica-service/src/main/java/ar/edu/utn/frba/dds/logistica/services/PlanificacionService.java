@@ -115,8 +115,11 @@ public class PlanificacionService {
         )
     );
 
+    // Lo que no entró queda en "Asignación realizada" y lo toma la próxima planificación (la de las 3:00 o
+    // "Planificar ahora"). Pedirlo de nuevo en el acto, con los mismos camiones, volvía a quedar afuera: un bucle.
     if (!sinAsignar.isEmpty()) {
-      planificarJornada(sinAsignar, camionRepository.findAll());
+      log.info("Planificación [{}]: {} donaciones sin asignar quedan para la próxima planificación",
+          requestId, sinAsignar.size());
     }
   }
 

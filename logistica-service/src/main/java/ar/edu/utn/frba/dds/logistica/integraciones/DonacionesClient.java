@@ -26,6 +26,12 @@ public class DonacionesClient {
 
     private final RestClient restClient;
 
+    // Peso y volumen por unidad cuando la carga no los informa: el planificador exige valores mayores a cero.
+    @Value("${planificador.estimacion.peso-kg-por-unidad:1.0}")
+    private double pesoEstimadoPorUnidad = 1.0;
+    @Value("${planificador.estimacion.volumen-m3-por-unidad:0.02}")
+    private double volumenEstimadoPorUnidad = 0.02;
+
     public DonacionesClient(@Value("${donaciones.service.url}") String baseUrl, ServiceTokenInterceptor token) {
         // Con timeouts: sin ellos un donaciones caído deja colgado el hilo del pedido hasta que el sistema se rinde (~40 s).
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build());
@@ -112,14 +118,26 @@ public class DonacionesClient {
         }
     }
 
-    private DonacionLogisticaDTO mapearALogisticaDTO(DonacionResponse r) {
+    /**
+     * La donación como entrega para el planificador: adónde va (dirección y ubicación de la entidad) y cuánto ocupa.
+     * Sin ubicación, latitud y longitud quedan en null y quien planifica la deja afuera. Sin peso o volumen cargados se
+     * estiman por la cantidad de unidades.
+     */
+    DonacionLogisticaDTO mapearALogisticaDTO(DonacionResponse r) {
+        EntidadDestinoResponse destino = r.entidadDestino;
+        int unidades = r.cantidad == null || r.cantidad <= 0 ? 1 : r.cantidad;
+        double peso = r.pesoTotalKg != null && r.pesoTotalKg > 0 ? r.pesoTotalKg : unidades * pesoEstimadoPorUnidad;
+        double volumen = r.volumenTotalM3 != null && r.volumenTotalM3 > 0 ? r.volumenTotalM3 : unidades * volumenEstimadoPorUnidad;
+        String nombre = destino != null && destino.razonSocial != null ? destino.razonSocial
+                : r.entidadBeneficiariaDestino != null ? r.entidadBeneficiariaDestino : "";
         return new DonacionLogisticaDTO(
                 String.valueOf(r.id),
-                r.entidadBeneficiariaDestino != null ? r.entidadBeneficiariaDestino : "",
-                0.0, 0.0,
-                0.0, 0.0,
-                r.entidadBeneficiariaDestino != null ? r.entidadBeneficiariaDestino : "",
-                String.valueOf(r.id)
+                destino != null && destino.direccion != null ? destino.direccion : "",
+                destino != null ? destino.latitud : null,
+                destino != null ? destino.longitud : null,
+                peso, volumen,
+                nombre,
+                destino != null && destino.id != null ? String.valueOf(destino.id) : null
         );
     }
 
@@ -142,10 +160,23 @@ public class DonacionesClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    private static class DonacionResponse {
+    static class DonacionResponse {
         public Long id;
         public DonanteResponse donante;
         public String entidadBeneficiariaDestino;
+        public Integer cantidad;
+        public Double pesoTotalKg;
+        public Double volumenTotalM3;
+        public EntidadDestinoResponse entidadDestino;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    static class EntidadDestinoResponse {
+        public Long id;
+        public String razonSocial;
+        public String direccion;
+        public Double latitud;
+        public Double longitud;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

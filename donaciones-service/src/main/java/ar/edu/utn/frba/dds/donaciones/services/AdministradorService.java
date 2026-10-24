@@ -22,10 +22,14 @@ public class AdministradorService {
     private final DonacionService donacionService;
     private final ImportadorDonantesCSV importadorDonantesCSV;
 
+    private final NotificacionesClient notificaciones;
+
     public AdministradorService(AdministradorRepository administradorRepository,
                                 DonanteRepository donanteRepository,
                                 DonacionService donacionService,
-                                ImportadorDonantesCSV importadorDonantesCSV) {
+                                ImportadorDonantesCSV importadorDonantesCSV,
+                                NotificacionesClient notificaciones) {
+        this.notificaciones = notificaciones;
         this.administradorRepository = administradorRepository;
         this.donanteRepository = donanteRepository;
         this.donacionService = donacionService;
@@ -56,8 +60,10 @@ public class AdministradorService {
         administradorRepository.eliminar(id);
     }
 
+    /** Alta en el depósito de alguien sin cuenta: se guarda y se le manda el correo de bienvenida (ver enviarBienvenida). */
     public void registrarDonante(Donante donante) {
         donanteRepository.guardar(donante);
+        notificaciones.enviarBienvenida(donante);
     }
 
     public List<Donacion> registrarCargaDonacion(Long donanteId, CargaDonacion carga) {

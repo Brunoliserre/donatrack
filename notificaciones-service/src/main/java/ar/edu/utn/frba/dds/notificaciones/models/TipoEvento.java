@@ -9,5 +9,7 @@ public enum TipoEvento {
     CAMBIO_CATEGORIA,
     INICIO_RUTA,
     ENTREGA_EXITOSA,
-    ENTREGA_FALLIDA
+    ENTREGA_FALLIDA,
+    /** Alta de un donante hecha por la administración en el depósito: correo para que acceda por primera vez. */
+    BIENVENIDA_DONANTE
 }

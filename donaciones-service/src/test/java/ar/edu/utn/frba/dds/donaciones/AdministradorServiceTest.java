@@ -45,6 +45,7 @@ public class AdministradorServiceTest {
     private DonanteRepository donanteRepo;
     private DonacionRepository donacionRepo;
     private Subcategoria subcategoriaRopa;
+    private NotificacionesClient notificaciones;
 
     @BeforeEach
     void setUp() {
@@ -99,10 +100,25 @@ public class AdministradorServiceTest {
         when(categorias.save(any())).thenAnswer(inv -> inv.getArgument(0));
         DonacionService donacionService = new DonacionService(donacionRepo, donanteRepo, cargaDonacionRepo, notificacionesClient,
                 new ar.edu.utn.frba.dds.donaciones.services.CatalogoService(subcategorias, categorias));
-        service = new AdministradorService(administradorRepo, donanteRepo, donacionService, importadorDonantesCSV);
+        notificaciones = mock(NotificacionesClient.class);
+        service = new AdministradorService(administradorRepo, donanteRepo, donacionService, importadorDonantesCSV, notificaciones);
 
         Categoria vestimenta = new Categoria("Vestimenta", true);
         subcategoriaRopa = new Subcategoria("Ropa", vestimenta, false);
+    }
+
+    // --- Alta de donantes en el depósito ---
+
+    @Test
+    @DisplayName("registrar un donante en el depósito le manda el correo de bienvenida")
+    void registrarDonanteEnviaBienvenida() {
+        Donante donante = new Donante("Ana Pérez", 30111222L,
+                ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDocumento.DNI,
+                ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDonante.HUMANO);
+
+        service.registrarDonante(donante);
+
+        org.mockito.Mockito.verify(notificaciones).enviarBienvenida(donante);
     }
 
     // --- CRUD Administrador ---

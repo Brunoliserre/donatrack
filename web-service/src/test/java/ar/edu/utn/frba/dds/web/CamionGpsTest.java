@@ -105,7 +105,8 @@ class CamionGpsTest {
         // La página siguiente la muestra...
         mvc.perform(get("/admin/camiones").with(as("ADMIN")).flashAttrs(flashMap)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("clave-regenerada-123")))
-                .andExpect(content().string(containsString("no se\n          vuelve a mostrar")));
+                // Sin depender del salto de línea del template (git lo deja en LF o CRLF según la configuración).
+                .andExpect(content().string(org.hamcrest.Matchers.matchesPattern("(?s).*no se\\s+vuelve a mostrar.*")));
         // ...y la que sigue, ya no.
         mvc.perform(get("/admin/camiones").with(as("ADMIN")))
                 .andExpect(content().string(not(containsString("clave-regenerada-123"))));

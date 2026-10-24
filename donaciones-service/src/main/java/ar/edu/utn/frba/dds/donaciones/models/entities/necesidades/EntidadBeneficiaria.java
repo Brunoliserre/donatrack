@@ -29,6 +29,10 @@ public class EntidadBeneficiaria {
 
     private String direccion;
 
+    // Ubicación de la dirección (Georef), para planificar las rutas. Null si no se pudo geocodificar.
+    private Double latitud;
+    private Double longitud;
+
     @OneToMany(mappedBy = "entidadBeneficiaria", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Representante> representantes = new ArrayList<>();
 
@@ -82,4 +86,9 @@ public class EntidadBeneficiaria {
     public void setId(Long id) { this.id = id; }
     public void setRazonSocial(String razonSocial) { this.razonSocial = razonSocial; }
     public void setDireccion(String direccion) { this.direccion = direccion; }
+    public Double getLatitud() { return latitud; }
+    public void setLatitud(Double latitud) { this.latitud = latitud; }
+    public Double getLongitud() { return longitud; }
+    public void setLongitud(Double longitud) { this.longitud = longitud; }
+    public boolean tieneUbicacion() { return latitud != null && longitud != null; }
 }

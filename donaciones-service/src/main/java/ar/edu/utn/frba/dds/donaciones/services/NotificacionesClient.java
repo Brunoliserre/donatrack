@@ -84,6 +84,32 @@ public class NotificacionesClient {
         ));
     }
 
+    /**
+     * Correo de bienvenida al donante que la administración registró en el depósito (sin cuenta en la plataforma),
+     * para que acceda por primera vez. Va siempre por correo, no por el medio predeterminado: así lo pide el enunciado.
+     *
+     * ESQUELETO: todavía no se crea la cuenta de acceso ni el link de primer ingreso. Cuando estén (cuenta en el
+     * auth-service + link para elegir la contraseña), agregar el link a {@code mensaje}. El envío real del correo depende
+     * del notificador de email de notificaciones-service.
+     */
+    public void enviarBienvenida(Donante donante) {
+        MedioContacto email = donante.getMediosContactos() == null ? null : donante.getMediosContactos().stream()
+                .filter(m -> m.getTipo() != null && "EMAIL".equals(m.getTipo().name()))
+                .findFirst().orElse(null);
+        if (email == null) return;
+
+        String linkPrimerIngreso = null;   // TODO: link de primer ingreso (cuenta del auth-service)
+        enviar(Map.of(
+                "tipo",        "BIENVENIDA_DONANTE",
+                "destinatario", email.getDetalle(),
+                "tipoMedio",   "EMAIL",
+                "mensaje",     "¡Hola " + donante.getNombreRazonSocial() + "! Te registramos en DonaTrack."
+                        + (linkPrimerIngreso == null
+                            ? " Pronto vas a recibir el acceso a tu cuenta para seguir tus donaciones."
+                            : " Ingresá por primera vez desde: " + linkPrimerIngreso)
+        ));
+    }
+
     private void enviar(Map<String, String> payload) {
         try {
             restTemplate.postForEntity(notificacionesUrl + "/notificaciones", payload, Void.class);

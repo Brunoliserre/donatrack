@@ -17,14 +17,23 @@ public class BienRequestDTO {
     private UnidadMedida unidadMedida;
     private LocalDate fechaDeVencimiento;
     private Boolean usado;
+    private Double pesoKgPorUnidad;
+    private Double volumenM3PorUnidad;
 
     public BienRequestDTO() {}
 
     public Bien aBien() {
-        if (subcategoria.esPerecedera()) {
-            return new BienPerecedero(descripcion, foto, subcategoria, cantidad, unidadMedida, fechaDeVencimiento);
-        }
-        return new BienUsable(descripcion, foto, subcategoria, cantidad, unidadMedida, usado);
+        Bien bien = subcategoria.esPerecedera()
+                ? new BienPerecedero(descripcion, foto, subcategoria, cantidad, unidadMedida, fechaDeVencimiento)
+                : new BienUsable(descripcion, foto, subcategoria, cantidad, unidadMedida, usado);
+        bien.setPesoKgPorUnidad(positivoONull(pesoKgPorUnidad));
+        bien.setVolumenM3PorUnidad(positivoONull(volumenM3PorUnidad));
+        return bien;
+    }
+
+    /** Un peso o volumen en cero o negativo no sirve para planificar: se toma como no informado. */
+    private static Double positivoONull(Double valor) {
+        return valor != null && valor > 0 ? valor : null;
     }
 
     public String getDescripcion() { return descripcion; }
@@ -41,4 +50,8 @@ public class BienRequestDTO {
     public void setFechaDeVencimiento(LocalDate fechaDeVencimiento) { this.fechaDeVencimiento = fechaDeVencimiento; }
     public Boolean getUsado() { return usado; }
     public void setUsado(Boolean usado) { this.usado = usado; }
+    public Double getPesoKgPorUnidad() { return pesoKgPorUnidad; }
+    public void setPesoKgPorUnidad(Double pesoKgPorUnidad) { this.pesoKgPorUnidad = pesoKgPorUnidad; }
+    public Double getVolumenM3PorUnidad() { return volumenM3PorUnidad; }
+    public void setVolumenM3PorUnidad(Double volumenM3PorUnidad) { this.volumenM3PorUnidad = volumenM3PorUnidad; }
 }

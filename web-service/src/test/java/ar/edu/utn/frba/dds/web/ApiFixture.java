@@ -115,8 +115,15 @@ final class ApiFixture implements AutoCloseable {
                      "identificadorGps":"GPS-AA","gpsConClave":true,"claveDispositivo":"clave-regenerada-123"}
                     """;
         }
+        if (method.equals("POST") && path.matches("/administradores/[0-9]+/registrar-donante")) {
+            return "{\"id\":7,\"nombreRazonSocial\":\"Persona de prueba\",\"tipoDonante\":\"HUMANO\"}";
+        }
+        if (method.equals("POST") && path.matches("/administradores/[0-9]+/carga-donacion/[0-9]+")) {
+            return "[" + DONACION + "," + DONACION.replace("\"id\":10,", "\"id\":11,")
+                    .replace("\"nombre\":\"Sillas\"", "\"nombre\":\"Mesas\"").replace("\"cantidad\":6", "\"cantidad\":1") + "]";
+        }
         if (method.equals("POST") && path.equals("/planificaciones/ahora")) {
-            return "{\"donaciones\":2,\"camiones\":1,\"requestIds\":[\"req-1\"]}";
+            return "{\"donaciones\":2,\"camiones\":1,\"sinUbicacion\":1,\"requestIds\":[\"req-1\"]}";
         }
         if (method.equals("POST") && path.equals("/api/choferes")) {
             return "{\"choferId\":8,\"email\":\"nuevo@flota.com\",\"passwordTemporal\":\"Temporal-12345\"}";

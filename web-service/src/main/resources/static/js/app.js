@@ -252,10 +252,34 @@ if (needType) {
 
 const donorType = document.getElementById('tipoDonante');
 if (donorType) {
-  const sync = () => document.querySelectorAll('[data-donor-type]').forEach(button => {
-    button.classList.toggle('active', button.dataset.donorType === donorType.value);
-    button.setAttribute('aria-pressed', String(button.dataset.donorType === donorType.value));
-  });
+  const sync = () => {
+    document.querySelectorAll('[data-donor-type]').forEach(button => {
+      button.classList.toggle('active', button.dataset.donorType === donorType.value);
+      button.setAttribute('aria-pressed', String(button.dataset.donorType === donorType.value));
+    });
+    // Los campos de la persona humana (apellido, nacimiento, género) no aplican a una jurídica, y viceversa.
+    document.querySelectorAll('[data-solo-tipo]:not(option)').forEach(grupo => {
+      const aplica = grupo.dataset.soloTipo === donorType.value;
+      grupo.classList.toggle('no-aplica', !aplica);
+      grupo.querySelectorAll('input, select').forEach(campo => { campo.disabled = !aplica; });
+    });
+    // Persona humana: DNI o CUIL. Persona jurídica: CUIT (el campo se rotula así).
+    const tipoDocumento = document.getElementById('tipoDocumento');
+    if (tipoDocumento) {
+      [...tipoDocumento.options].forEach(opcion => {
+        const aplica = !opcion.dataset.soloTipo || opcion.dataset.soloTipo === donorType.value;
+        opcion.disabled = !aplica;
+        opcion.hidden = !aplica;
+      });
+      if (tipoDocumento.selectedOptions[0] && tipoDocumento.selectedOptions[0].disabled) {
+        tipoDocumento.value = [...tipoDocumento.options].find(opcion => !opcion.disabled).value;
+      }
+    }
+    const juridica = donorType.value === 'JURIDICO';
+    const rotulo = (campo, texto) => { const label = document.querySelector('label[for=' + campo + ']'); if (label) label.textContent = texto; };
+    rotulo('documento', juridica ? 'CUIT' : 'Documento');
+    rotulo('nombreRazonSocial', juridica ? 'Razón social' : 'Nombre');
+  };
   document.querySelectorAll('[data-donor-type]').forEach(button => button.addEventListener('click', () => {
     donorType.value = button.dataset.donorType; sync();
   }));
@@ -281,7 +305,12 @@ if (addGood) addGood.addEventListener('click', () => {
     input.removeAttribute('aria-invalid');
   });
   row.querySelectorAll('.field-error').forEach(error => error.remove());
+  // La lista filtrada de subcategorías es de la fila original: la nueva arranca con la general.
+  row.querySelectorAll('datalist').forEach(lista => lista.remove());
+  const subcategoria = row.querySelector('[data-bien-subcategoria]');
+  if (subcategoria) subcategoria.setAttribute('list', 'lista-subcategorias');
   goods.append(row);
+  if (window.sincronizarBien) window.sincronizarBien(row);
   row.querySelector('input').focus();
   addGood.disabled = index + 1 >= 50;
 });
@@ -410,4 +439,57 @@ if (donorSearch && donorResults) {
   document.addEventListener('mousedown', event => {
     if (!event.target.closest('.donor-combobox')) close();
   });
+}
+
+// Carga de donación: cada bien se ajusta a lo que el catálogo sabe de su categoría y subcategoría.
+// - "Bien usado" solo en las categorías donde importa el estado (o en una categoría nueva, que no se conoce).
+// - Las subcategorías sugeridas son las de la categoría elegida.
+// - Al elegir una subcategoría conocida se marca si es perecedera; el vencimiento se habilita solo si lo es.
+const goodsList = document.getElementById('goods');
+if (goodsList) {
+  const clave = texto => (texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const opciones = id => [...(document.getElementById(id)?.options || [])];
+  const buscar = (id, valor) => opciones(id).find(opcion => clave(opcion.value) === clave(valor));
+  let listas = 0;
+  const sincronizar = (row, cambio) => {
+    const categoria = row.querySelector('[data-bien-categoria]');
+    const subcategoria = row.querySelector('[data-bien-subcategoria]');
+    const usado = row.querySelector('[data-bien-usado]');
+    const perecedera = row.querySelector('[data-bien-perecedera]');
+    const vencimiento = row.querySelector('[data-bien-vencimiento]');
+    const conocida = categoria ? buscar('lista-categorias', categoria.value) : null;
+    if (usado) {
+      const aplica = !conocida || conocida.dataset.sabeEstado === 'true';
+      usado.hidden = !aplica;
+      if (!aplica) usado.querySelector('input').checked = false;
+    }
+    if (subcategoria) {
+      let lista = row.querySelector('datalist');
+      if (conocida) {
+        if (!lista) {
+          lista = document.createElement('datalist');
+          lista.id = 'lista-subcategorias-fila-' + (++listas);
+          row.append(lista);
+        }
+        lista.replaceChildren(...opciones('lista-subcategorias')
+          .filter(opcion => clave(opcion.dataset.categoria) === clave(conocida.value))
+          .map(opcion => opcion.cloneNode(true)));
+        subcategoria.setAttribute('list', lista.id);
+      } else {
+        subcategoria.setAttribute('list', 'lista-subcategorias');
+      }
+      const sub = buscar('lista-subcategorias', subcategoria.value);
+      if (sub && perecedera && cambio === subcategoria) perecedera.checked = sub.dataset.perecedera === 'true';
+    }
+    if (perecedera && vencimiento) {
+      vencimiento.disabled = !perecedera.checked;
+      if (!perecedera.checked) vencimiento.value = '';
+    }
+  };
+  window.sincronizarBien = sincronizar;
+  ['input', 'change'].forEach(evento => goodsList.addEventListener(evento, event => {
+    const row = event.target.closest('[data-bien]');
+    if (row) sincronizar(row, event.target);
+  }));
+  goodsList.querySelectorAll('[data-bien]').forEach(row => sincronizar(row, null));
 }

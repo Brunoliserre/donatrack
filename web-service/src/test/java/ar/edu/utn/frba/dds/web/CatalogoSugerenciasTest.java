@@ -49,14 +49,14 @@ class CatalogoSugerenciasTest {
         mvc.perform(get("/entidad/necesidades").with(as("ENTIDAD"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("list=\"lista-subcategorias\"")))
                 .andExpect(content().string(containsString("list=\"lista-categorias\"")))
-                .andExpect(content().string(containsString("<option value=\"Frazadas\" label=\"Abrigo\"></option>")))
-                .andExpect(content().string(containsString("<option value=\"Mobiliario\"></option>")));
+                .andExpect(content().string(containsString("<option value=\"Frazadas\" label=\"Abrigo\" data-categoria=\"Abrigo\" data-perecedera=\"false\"></option>")))
+                .andExpect(content().string(containsString("<option value=\"Mobiliario\" data-sabe-estado=\"true\"></option>")));
     }
 
     @Test void theDonationFormSuggestsTheCatalog() throws Exception {
         mvc.perform(get("/admin/registrar-donante").with(as("ADMIN"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("list=\"lista-subcategorias\"")))
-                .andExpect(content().string(containsString("<option value=\"Sillas\" label=\"Mobiliario\"></option>")));
+                .andExpect(content().string(containsString("<option value=\"Sillas\" label=\"Mobiliario\" data-categoria=\"Mobiliario\" data-perecedera=\"false\"></option>")));
     }
 
     @Test void theSubcategoryFilterOffersTheCatalogGroupedByCategory() throws Exception {
@@ -73,6 +73,25 @@ class CatalogoSugerenciasTest {
         API.empty = true;
         mvc.perform(get("/admin/estado-donaciones").with(as("ADMIN"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("<input id=\"subcategoria\" name=\"subcategoria\"")));
+    }
+
+    /** Regresión: un <input> suelto en fragments/forms.html se colaba después de cada campo "forms :: input(...)". */
+    @Test void eachFieldRendersASingleInput() throws Exception {
+        String registro = mvc.perform(get("/admin/registrar-donante").with(as("ADMIN")))
+                .andReturn().getResponse().getContentAsString();
+        String necesidades = mvc.perform(get("/entidad/necesidades").with(as("ENTIDAD")))
+                .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(registro.split("name=\"email\"", -1)).hasSize(2);
+        org.assertj.core.api.Assertions.assertThat(registro.split("name=\"rubro\"", -1)).hasSize(2);
+        org.assertj.core.api.Assertions.assertThat(necesidades.split("name=\"descripcion\"", -1)).hasSize(2);
+    }
+
+    @Test void theDonorFormsAreCollapsibleAndMarkTheFieldsOfEachPersonType() throws Exception {
+        mvc.perform(get("/admin/registrar-donante").with(as("ADMIN"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<summary><h2>Registrar donante</h2></summary>")))
+                .andExpect(content().string(containsString("<summary><h2>Registrar donación</h2></summary>")))
+                .andExpect(content().string(containsString("data-solo-tipo=\"JURIDICO\"")))
+                .andExpect(content().string(containsString("data-solo-tipo=\"HUMANO\"")));
     }
 
     @Test void withoutTheCatalogTheFormsStillWork() throws Exception {
