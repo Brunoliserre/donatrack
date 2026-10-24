@@ -49,16 +49,15 @@
           <td>
             <a th:unless="${admin}" class="btn btn-outline btn-sm"
               th:href="@{/donante/donaciones/{id}/historial(id=${d.id})}">Historial</a>
-            <details th:if="${admin}">
-              <summary class="text-link">Cambiar estado / Marcar vencida</summary>
+            <p th:if="${admin and d.enDeposito()}" class="pending-note">Para avanzar,
+              <a class="text-link" th:href="@{/admin/asignar-beneficiaria(donacionId=${d.id})}">asignala a una
+                beneficiaria</a>.</p>
+            <details th:if="${admin and !#lists.isEmpty(d.accionesDisponibles())}">
+              <summary class="text-link" th:text="${d.enDeposito()} ? 'Marcar vencida' : 'Cambiar estado'"></summary>
               <form th:action="@{/admin/donaciones/{id}/estado(id=${d.id})}" method="post" class="stack">
                 <label th:for="'accion-' + ${d.id}">Acción</label>
                 <select name="accion" th:id="'accion-' + ${d.id}">
-                  <option value="lista-para-entregar">Lista para entregar</option>
-                  <option value="iniciar-traslado">Iniciar traslado</option>
-                  <option value="confirmar-entrega">Confirmar entrega</option>
-                  <option value="reportar-entrega-fallida">Entrega fallida</option>
-                  <option value="marcar-vencida">Marcar vencida</option>
+                  <option th:each="a : ${d.accionesDisponibles()}" th:value="${a.valor}" th:text="${a.etiqueta}"></option>
                 </select>
                 <label th:for="'justificacion-' + ${d.id}">Justificación (obligatoria para vencida o fallida)</label>
                 <input name="justificacion" th:id="'justificacion-' + ${d.id}" maxlength="500">

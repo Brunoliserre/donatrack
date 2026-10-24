@@ -67,8 +67,15 @@ public class AdminController {
                 && justificacion.isBlank()) {
             flash.addFlashAttribute("error", "Ingresá una justificación para esta acción.");
         } else {
-            client.cambiarEstado(id, accion, justificacion);
-            flash.addFlashAttribute("exito", "Estado actualizado.");
+            try {
+                client.cambiarEstado(id, accion, justificacion);
+                flash.addFlashAttribute("exito", "Estado actualizado.");
+            } catch (ApiException exception) {
+                if (exception.status() != 409) throw exception;
+                // El estado cambió desde que se cargó la página (o la acción no corresponde): el dominio la rechazó.
+                flash.addFlashAttribute("error",
+                        "La donación no puede pasar a ese estado desde el actual. Actualizá la página.");
+            }
         }
         return "redirect:/admin/estado-donaciones";
     }

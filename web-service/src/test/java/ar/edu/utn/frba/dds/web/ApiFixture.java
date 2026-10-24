@@ -47,6 +47,10 @@ final class ApiFixture implements AutoCloseable {
     volatile boolean rutaPlanificada;
     /** El chofer de la sesión todavía no tiene camión asignado. */
     volatile boolean choferSinCamion;
+    /** Los cambios de estado de donaciones responden 409: el dominio rechaza la transición. */
+    volatile boolean transicionInvalida;
+    /** /donaciones devuelve la donación todavía en depósito. */
+    volatile boolean donacionEnDeposito;
     private final HttpServer server;
 
     ApiFixture() {
@@ -63,8 +67,9 @@ final class ApiFixture implements AutoCloseable {
                     exchange.getRequestHeaders().getFirst("Authorization"),
                     exchange.getRequestHeaders().getFirst("Content-Type")));
             int status = unavailable || path.contains("/999/") || (seguimientoCaido && path.endsWith("/seguimiento")) ? 503
+                    : transicionInvalida && method.equals("POST") && path.matches("/donaciones/[0-9]+/[a-z-]+") ? 409
                     : isImportStart(method, path) ? 202 : 200;
-            String body = status == 503 ? "{\"internalSecret\":\"must-not-be-rendered\"}"
+            String body = status == 503 || status == 409 ? "{\"internalSecret\":\"must-not-be-rendered\"}"
                     : empty ? (path.equals("/public/landing") ? "{}" : "[]") : response(method, path);
             if (status == 200 && !empty && path.equals("/donaciones")
                     && "estado=ENTREGADA".equals(exchange.getRequestURI().getQuery())) {
@@ -118,7 +123,7 @@ final class ApiFixture implements AutoCloseable {
         }
         if (!method.equals("GET")) return "{}";
         return switch (path) {
-            case "/donaciones" -> "[" + DONACION + "]";
+            case "/donaciones" -> "[" + (donacionEnDeposito ? DONACION.replace("ASIGNACION_REALIZADA", "EN_DEPOSITO") : DONACION) + "]";
             case "/donaciones/10" -> DONACION;
             case "/donaciones/20" -> DONACION.replace("\"id\":1,\"nombreRazonSocial\"", "\"id\":2,\"nombreRazonSocial\"");
             case "/donaciones/10/historial" -> """

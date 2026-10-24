@@ -34,6 +34,29 @@ public final class DonacionesDtos {
         private final Long id; private final Donante donante; private final Bien primerBien; private final Subcategoria subcategoria; private final Integer cantidad; private final Estado estado; private final String entidadBeneficiariaDestino; private final LocalDate fechaDeAsignacion; private final List<Cambio> historialEstados;
         @java.beans.ConstructorProperties({"id", "donante", "primerBien", "subcategoria", "cantidad", "estado", "entidadBeneficiariaDestino", "fechaDeAsignacion", "historialEstados"}) @JsonCreator public Donacion(Long id, Donante donante, Bien primerBien, Subcategoria subcategoria, Integer cantidad, Estado estado, String entidadBeneficiariaDestino, LocalDate fechaDeAsignacion, List<Cambio> historialEstados) { this.id = id; this.donante = donante; this.primerBien = primerBien; this.subcategoria = subcategoria; this.cantidad = cantidad; this.estado = estado; this.entidadBeneficiariaDestino = entidadBeneficiariaDestino; this.fechaDeAsignacion = fechaDeAsignacion; this.historialEstados = historialEstados == null ? List.of() : List.copyOf(historialEstados); }
         public Long id() { return id; } public Donante donante() { return donante; } public Bien primerBien() { return primerBien; } public Subcategoria subcategoria() { return subcategoria; } public Integer cantidad() { return cantidad; } public Estado estado() { return estado; } public String entidadBeneficiariaDestino() { return entidadBeneficiariaDestino; } public LocalDate fechaDeAsignacion() { return fechaDeAsignacion; } public List<Cambio> historialEstados() { return historialEstados; }
+        /**
+         * Las acciones de "Cambiar estado" que el estado actual admite (mismas transiciones que las clases Estado* de
+         * donaciones). En depósito no hay ninguna además de vencerla: para avanzar se asigna a una beneficiaria.
+         */
+        public List<Accion> accionesDisponibles() {
+            String tipo = estado == null ? "" : String.valueOf(estado.tipo());
+            return switch (tipo) {
+                case "EN_DEPOSITO" -> List.of(Accion.VENCIDA);
+                case "ASIGNACION_REALIZADA" -> List.of(Accion.LISTA, Accion.FALLIDA, Accion.VENCIDA);
+                case "LISTO_PARA_ENTREGAR" -> List.of(Accion.TRASLADO, Accion.FALLIDA, Accion.VENCIDA);
+                case "EN_TRASLADO" -> List.of(Accion.ENTREGA, Accion.FALLIDA);
+                default -> List.of();
+            };
+        }
+        public boolean enDeposito() { return estado != null && "EN_DEPOSITO".equals(estado.tipo()); }
+    }
+    /** Acción de cambio de estado: el valor es el que acepta /admin/donaciones/{id}/estado. */
+    public record Accion(String valor, String etiqueta) {
+        public static final Accion LISTA = new Accion("lista-para-entregar", "Lista para entregar");
+        public static final Accion TRASLADO = new Accion("iniciar-traslado", "Iniciar traslado");
+        public static final Accion ENTREGA = new Accion("confirmar-entrega", "Confirmar entrega");
+        public static final Accion FALLIDA = new Accion("reportar-entrega-fallida", "Entrega fallida");
+        public static final Accion VENCIDA = new Accion("marcar-vencida", "Marcar vencida");
     }
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Cambio { private final LocalDate fecha; private final String estadoAnterior; private final String estadoNuevo; private final String justificacion; @java.beans.ConstructorProperties({"fecha", "estadoAnterior", "estadoNuevo", "justificacion"}) @JsonCreator public Cambio(LocalDate fecha, String estadoAnterior, String estadoNuevo, String justificacion) { this.fecha = fecha; this.estadoAnterior = estadoAnterior; this.estadoNuevo = estadoNuevo; this.justificacion = justificacion; } public LocalDate fecha() { return fecha; } public String estadoAnterior() { return estadoAnterior; } public String estadoNuevo() { return estadoNuevo; } public String justificacion() { return justificacion; } }
