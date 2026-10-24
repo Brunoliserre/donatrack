@@ -46,6 +46,7 @@ class ApiSecurityIntegrationTest {
     static void stop() { tokens.stop(); }
 
     @MockitoBean CamionService service;
+    @MockitoBean ar.edu.utn.frba.dds.logistica.services.ChoferService choferes;
 
     @LocalServerPort int port;
 

@@ -25,7 +25,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * Qué rol puede llamar a qué. No hay controllers en este contexto: si la regla autoriza, el servidor
- * responde 404 (no hay handler); si no autoriza, 403. Cada fila prueba una regla para los cuatro roles.
+ * responde 404 (no hay handler); si no autoriza, 403. Cada fila prueba una regla para cada rol.
  */
 @SpringBootTest(classes = RoleAuthorizationTest.TestConfig.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -42,7 +42,7 @@ class RoleAuthorizationTest {
     }
 
     static final TestTokens tokens = new TestTokens();
-    static final List<String> ROLES = List.of("ADMIN", "DONANTE", "ENTIDAD", "SERVICE");
+    static final List<String> ROLES = List.of("ADMIN", "DONANTE", "ENTIDAD", "CHOFER", "SERVICE");
 
     @DynamicPropertySource
     static void auth(DynamicPropertyRegistry registry) {
@@ -57,11 +57,12 @@ class RoleAuthorizationTest {
     record Rule(String method, String path, String... allowed) { }
 
     static final List<Rule> RULES = List.of(
-            new Rule("GET", "/rutas", "ADMIN", "DONANTE", "ENTIDAD"),
-            new Rule("GET", "/rutas/1", "ADMIN", "DONANTE", "ENTIDAD"),
+            new Rule("GET", "/rutas", "ADMIN", "DONANTE", "ENTIDAD", "CHOFER"),
+            new Rule("GET", "/rutas/1", "ADMIN", "DONANTE", "ENTIDAD", "CHOFER"),
+            new Rule("GET", "/rutas/1/seguimiento", "ADMIN", "DONANTE", "ENTIDAD", "CHOFER"),
             new Rule("POST", "/rutas", "ADMIN"),
             new Rule("PUT", "/rutas/1", "ADMIN"),
-            new Rule("POST", "/rutas/1/iniciar", "ADMIN"),
+            new Rule("POST", "/rutas/1/iniciar", "ADMIN", "CHOFER"),
             new Rule("DELETE", "/rutas/1", "ADMIN"),
             new Rule("POST", "/rutas/1/entregas/2/confirmar-recepcion", "ADMIN", "ENTIDAD"),
             new Rule("POST", "/rutas/1/entregas/2/no-recibida", "ADMIN", "ENTIDAD"),
@@ -72,6 +73,10 @@ class RoleAuthorizationTest {
             new Rule("POST", "/camiones", "ADMIN"),
             new Rule("PUT", "/camiones/1", "ADMIN"),
             new Rule("DELETE", "/camiones/1", "ADMIN"),
+            new Rule("GET", "/choferes", "ADMIN"),
+            new Rule("GET", "/choferes/yo", "CHOFER"),
+            new Rule("POST", "/choferes", "SERVICE"),
+            new Rule("PUT", "/choferes/1/camion", "ADMIN"),
             new Rule("GET", "/ruta-que-no-esta-en-la-matriz", "ADMIN"));
 
     @TestFactory
@@ -106,12 +111,13 @@ class RoleAuthorizationTest {
     }
 
     @Test
-    void webhookAndGpsStayOpenUntilTheyGetTheirOwnAuthentication() throws Exception {
-        // Transitorio: el planificador externo y los camiones no pueden presentar un JWT de persona.
-        // Cuando tengan su autenticación propia, este test debe cambiar junto con ResourceServerConfig.
+    void webhookAndGpsAcceptOnlyPostWithoutJwt() throws Exception {
+        // No usan JWT (los llaman el planificador externo y los camiones): el webhook verifica su firma HMAC y cada
+        // GPS se autentica con la clave de su dispositivo, dentro del servicio. Acá solo se abre el POST.
         for (String path : List.of("/webhook", "/gps/reportes")) {
             assertNotEquals(401, status("POST", path, null), path);
             assertNotEquals(403, status("POST", path, null), path);
+            assertEquals(401, status("GET", path, null), "GET " + path + " sigue la regla por defecto");
         }
     }
 

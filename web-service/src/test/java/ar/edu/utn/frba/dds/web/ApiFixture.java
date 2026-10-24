@@ -43,6 +43,10 @@ final class ApiFixture implements AutoCloseable {
     volatile boolean seguimientoCaido;
     /** El camión existe pero todavía no reportó ninguna posición. */
     volatile boolean seguimientoSinUbicacion;
+    /** /rutas suma una ruta PLANIFICADA (la que el chofer puede iniciar). */
+    volatile boolean rutaPlanificada;
+    /** El chofer de la sesión todavía no tiene camión asignado. */
+    volatile boolean choferSinCamion;
     private final HttpServer server;
 
     ApiFixture() {
@@ -92,6 +96,25 @@ final class ApiFixture implements AutoCloseable {
         if (isImportStart(method, path)) return importStart();
         if (isImportStatus(method, path)) {
             return path.endsWith(IMPORT_PENDING_JOB_ID) ? importPending() : importCompleted();
+        }
+        if (method.equals("POST") && path.equals("/camiones/cam1/dispositivo-gps/clave")) {
+            return """
+                    {"id":"cam1","patente":"AA123BB","capacidadVolumen":20.0,"altura":3.2,"capacidadCarga":2000.0,
+                     "identificadorGps":"GPS-AA","gpsConClave":true,"claveDispositivo":"clave-regenerada-123"}
+                    """;
+        }
+        if (method.equals("POST") && path.equals("/api/choferes")) {
+            return "{\"choferId\":8,\"email\":\"nuevo@flota.com\",\"passwordTemporal\":\"Temporal-12345\"}";
+        }
+        if (method.equals("PUT") && path.equals("/camiones/cam1")) {
+            // Como logística: con otro GPS, la respuesta trae la clave nueva del dispositivo.
+            String body = requests.get(requests.size() - 1).body();
+            boolean otroGps = body.contains("\"identificador\"") && !body.contains("\"GPS-AA\"");
+            return """
+                    {"id":"cam1","patente":"AA123BB","capacidadVolumen":20.0,"altura":3.2,"capacidadCarga":2000.0,
+                     "identificadorGps":%s,"gpsConClave":%s%s}
+                    """.formatted(otroGps ? "\"GPS-NUEVO\"" : body.contains("\"GPS-AA\"") ? "\"GPS-AA\"" : "null",
+                    body.contains("\"identificador\""), otroGps ? ",\"claveDispositivo\":\"clave-reemplazo-456\"" : "");
         }
         if (!method.equals("GET")) return "{}";
         return switch (path) {
@@ -148,17 +171,38 @@ final class ApiFixture implements AutoCloseable {
                     {"rutaId":"ruta1","patenteCamion":"AA123BB","avance":50.0,
                      "ubicacion":{"latitud":-34.6037,"longitud":-58.3816,"velocidadKmH":38.5,"fechaHora":"2026-10-23T15:30:00"}}
                     """;
-            case "/camiones" -> """
-                    [{"id":"cam1","patente":"AA123BB","capacidadVolumen":20.0,"altura":3.2,"capacidadCarga":2000.0}]
+            case "/choferes" -> "[" + chofer() + "]";
+            case "/choferes/yo" -> chofer();
+            case "/camiones/cam1" -> """
+                    {"id":"cam1","patente":"AA123BB","capacidadVolumen":20.0,"altura":3.2,"capacidadCarga":2000.0,
+                     "identificadorGps":"GPS-AA","gpsConClave":true}
                     """;
-            case "/rutas" -> """
-                    [{"id":"ruta1","camionId":"cam1","estado":"INICIADA","fechaOperativa":"2026-10-20",
+            case "/camiones" -> """
+                    [{"id":"cam1","patente":"AA123BB","capacidadVolumen":20.0,"altura":3.2,"capacidadCarga":2000.0,
+                      "identificadorGps":"GPS-AA","gpsConClave":true},
+                     {"id":"cam2","patente":"AC456DE","capacidadVolumen":10.0,"altura":2.5,"capacidadCarga":800.0,
+                      "identificadorGps":null,"gpsConClave":false}]
+                    """;
+            case "/rutas" -> (rutaPlanificada ? """
+                    [{"id":"ruta2","camionId":"cam1","estado":"PLANIFICADA","fechaOperativa":"2026-10-24",
+                      "destinos":[{"orden":1,"entregas":[
+                        {"id":"ent5","codigoEntrega":"ENT-005","donacionId":"50","entidadBeneficiariaId":"3","entidadBeneficiariaNombre":"Comedor Norte","direccionDestino":"Av. Rivadavia 5000","estado":"PENDIENTE"}]}]},
+                     {"id":"ruta3","camionId":"cam1","estado":"FINALIZADA","fechaOperativa":"2026-10-01","destinos":[]},
+                    """ : "[") + """
+                    {"id":"ruta1","camionId":"cam1","estado":"INICIADA","fechaOperativa":"2026-10-20",
+                      "identificadorChofer":"7","fechaHoraInicio":"2026-10-20T08:15:00",
                       "destinos":[{"orden":1,"entregas":[
                         {"id":"ent1","codigoEntrega":"ENT-001","donacionId":"10","entidadBeneficiariaId":"1","entidadBeneficiariaNombre":"Escuela real","direccionDestino":"Medrano 951","estado":"EN_TRASLADO","fechaProgramada":"2026-10-20"},
                         {"id":"ent2","codigoEntrega":"ENT-AJENA","donacionId":"99","entidadBeneficiariaId":"2","estado":"PENDIENTE"}]}]}]
                     """;
             default -> "[]";
         };
+    }
+
+    private String chofer() {
+        return choferSinCamion
+                ? "{\"id\":7,\"nombre\":\"Ana Chofer\",\"email\":\"ana@flota.com\",\"camionId\":null,\"patenteCamion\":null}"
+                : "{\"id\":7,\"nombre\":\"Ana Chofer\",\"email\":\"ana@flota.com\",\"camionId\":\"cam1\",\"patenteCamion\":\"AA123BB\"}";
     }
 
     private static String importStart() {

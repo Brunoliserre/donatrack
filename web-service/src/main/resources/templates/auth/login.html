@@ -13,6 +13,8 @@
             th:classappend="${selectedRole == 'DONANTE' ? 'active' : ''}">Donante</button>
           <button type="button" class="tab-btn" role="tab" data-role="ENTIDAD"
             th:classappend="${selectedRole == 'ENTIDAD' ? 'active' : ''}">Beneficiaria</button>
+          <button type="button" class="tab-btn" role="tab" data-role="CHOFER"
+            th:classappend="${selectedRole == 'CHOFER' ? 'active' : ''}">Chofer</button>
           <button type="button" class="tab-btn" role="tab" data-role="ADMIN"
             th:classappend="${selectedRole == 'ADMIN' ? 'active' : ''}">Admin</button>
         </div>
@@ -30,11 +32,13 @@
           <p class="message error" role="alert" th:if="${param.error != null}">No se pudo iniciar sesión. Revisá tus
             credenciales y que la cuenta esté habilitada.</p>
           <button id="submitBtn" data-login-submit class="btn btn-primary btn-block"
-            th:text="${selectedRole == 'ADMIN' ? 'Ingresar como administrador/a' : (selectedRole == 'ENTIDAD' ? 'Ingresar como entidad beneficiaria' : 'Ingresar como donante')}"></button>
+            th:text="${selectedRole == 'ADMIN' ? 'Ingresar como administrador/a' : (selectedRole == 'ENTIDAD' ? 'Ingresar como entidad beneficiaria' : (selectedRole == 'CHOFER' ? 'Ingresar como chofer' : 'Ingresar como donante'))}"></button>
         </form>
         <p class="divider-text">¿No tenés cuenta?</p>
-        <p class="foot-note" style="margin-top:0"><a id="registerLink"
+        <p class="foot-note" style="margin-top:0" th:hidden="${selectedRole == 'CHOFER'}"><a id="registerLink"
             th:href="@{/auth/registro(role=${selectedRole})}">Registrate como donante</a></p>
+        <p class="foot-note" id="choferNote" style="margin-top:0" th:hidden="${selectedRole != 'CHOFER'}">Las cuentas
+          de chofer las crea la administración.</p>
       </div>
     </div>
     <aside class="auth-visual">

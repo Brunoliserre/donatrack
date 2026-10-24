@@ -65,13 +65,17 @@ public class AccountRepository {
     }
     @Transactional
     public void activate(String accountId, String role, long businessId) {
-        if (businessId <= 0 || !java.util.Set.of("DONANTE", "ENTIDAD", "ADMIN").contains(role)) {
+        if (businessId <= 0 || !java.util.Set.of("DONANTE", "ENTIDAD", "ADMIN", "CHOFER").contains(role)) {
             throw new IllegalArgumentException("Perfil inválido");
         }
         String profileId = UUID.randomUUID().toString();
         jdbc.update("INSERT INTO auth_profile_links(id,account_id,role,business_id) VALUES(?,?,?,?)",
                 profileId, accountId, role, businessId);
         jdbc.update("UPDATE auth_accounts SET status='ACTIVE', primary_profile_id=? WHERE id=?", profileId, accountId);
+    }
+    /** Solo para una reserva cuyo perfil remoto seguro no se creó (la API lo rechazó): libera el correo. */
+    public void discardReservation(String id) {
+        jdbc.update("DELETE FROM auth_accounts WHERE id=? AND status='PROVISIONING'", id);
     }
     public void provisioningFailed(String id) {
         jdbc.update("UPDATE auth_accounts SET status='PROVISIONING_FAILED' WHERE id=?", id);

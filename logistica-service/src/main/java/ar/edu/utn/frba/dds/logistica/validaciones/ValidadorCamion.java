@@ -13,6 +13,7 @@ public class ValidadorCamion {
   public static void validarActualizacion(Camion camion) {
     validarPatente(camion.getPatente());
     validarCapacidades(camion);
+    validarGPS(camion);
   }
 
   private static void validarPatente(String patente) {

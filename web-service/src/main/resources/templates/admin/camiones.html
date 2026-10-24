@@ -4,44 +4,62 @@
 <body>
   <section th:fragment="content">
     <h1>Administrar camiones</h1>
+    <div class="panel panel-pad clave-gps" th:if="${claveGps != null}" role="alert">
+      <h3 th:text="'Clave del GPS de ' + ${claveGps.patente}"></h3>
+      <p>Cargala en el dispositivo <strong th:text="${claveGps.identificador}"></strong>. Copiala ahora: <strong>no se
+          vuelve a mostrar</strong>. Si se pierde, generá una nueva (la anterior deja de valer).</p>
+      <code class="clave-gps-valor" th:text="${claveGps.clave}"></code>
+      <p class="pending-note">El dispositivo la manda en el header <code>X-Dispositivo-Clave</code> al reportar su
+        posición.</p>
+    </div>
     <div class="panel table-scroll">
-      <table>
+      <table class="tabla-flota">
         <caption>Flota registrada</caption>
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Patente</th>
+            <th>Camión</th>
             <th>Capacidad</th>
-            <th>Estado</th>
-            <th>Acción</th>
+            <th>GPS</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
           <tr th:each="c : ${camiones}">
-            <td th:text="${c.id}"></td>
-            <td th:text="${c.patente}"></td>
-            <td th:text="${c.capacidadCarga} + ' kg'"></td>
-            <td><span class="badge badge-amber">No informado</span></td>
-            <td>
-              <select class="filter-select" aria-label="Estado del camión (no disponible en la API)" disabled>
-                <option selected>Estado no disponible</option>
-                <option>Disponible</option>
-                <option>En entrega</option>
-                <option>Mantenimiento</option>
-              </select>
-              <form th:action="@{/admin/camiones/{id}/eliminar(id=${c.id})}" method="post"
-                data-confirm="¿Eliminar este camión?" style="margin-top:8px"><button
-                  class="btn btn-danger btn-sm">Eliminar</button></form>
+            <td data-label="Camión">
+              <strong class="flota-patente" th:text="${c.patente}"></strong>
+              <span class="flota-id" th:text="${c.id}" th:title="${c.id}"></span>
+            </td>
+            <td data-label="Capacidad">
+              <span class="flota-capacidad" th:text="${c.capacidadCarga} + ' kg'"></span>
+              <span class="flota-detalle"
+                th:text="${c.capacidadVolumen} + ' m³ · ' + ${c.altura} + ' m de alto'"></span>
+            </td>
+            <td data-label="GPS">
+              <div class="flota-gps" th:if="${c.tieneGps()}">
+                <code th:text="${c.identificadorGps}"></code>
+                <span class="badge" th:classappend="${c.conClave()} ? 'badge-green' : 'badge-amber'"
+                  th:text="${c.conClave()} ? 'Con clave' : 'Sin clave'"></span>
+              </div>
+              <span th:unless="${c.tieneGps()}" class="flota-detalle">Sin GPS</span>
+            </td>
+            <td data-label="Acciones">
+              <div class="flota-acciones">
+                <a class="btn btn-outline btn-sm" th:href="@{/admin/camiones/{id}/editar(id=${c.id})}">Editar</a>
+                <form th:if="${c.tieneGps()}" th:action="@{/admin/camiones/{id}/clave-gps(id=${c.id})}" method="post"
+                  th:attr="data-confirm=${c.conClave()} ? '¿Generar una clave nueva? La actual deja de funcionar en el dispositivo.' : null">
+                  <button class="btn btn-outline btn-sm" th:text="${c.conClave()} ? 'Regenerar clave' : 'Generar clave'"></button>
+                </form>
+                <form th:action="@{/admin/camiones/{id}/eliminar(id=${c.id})}" method="post"
+                  data-confirm="¿Eliminar este camión?"><button class="btn btn-danger btn-sm">Eliminar</button></form>
+              </div>
             </td>
           </tr>
           <tr th:if="${#lists.isEmpty(camiones) and error == null}">
-            <td colspan="5" class="empty">No hay camiones registrados.</td>
+            <td colspan="4" class="empty">No hay camiones registrados.</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="pending-note">El estado operativo y su actualización no están expuestos por la API de camiones. La edición
-      de datos también requiere preservar el GPS existente.</p>
     <details th:open="${mostrarAlta}" style="margin-top:20px">
       <summary class="btn btn-primary">+ Agregar camión</summary>
       <div class="panel panel-pad">
@@ -54,7 +72,10 @@
             </div>
             <div th:replace="~{fragments/forms :: input('altura', 'Altura (m)', 'number')}"></div>
             <div th:replace="~{fragments/forms :: input('capacidadCarga', 'Capacidad de carga (kg)', 'number')}"></div>
-          </div><button class="btn btn-primary">Registrar camión</button>
+          </div>
+          <div th:replace="~{fragments/forms :: input('identificadorGps', 'Identificador del GPS (opcional)', 'text')}"></div>
+          <p class="pending-note">Si cargás un GPS, al registrar el camión se genera la clave del dispositivo y se muestra
+            una sola vez.</p><button class="btn btn-primary">Registrar camión</button>
         </form>
       </div>
     </details>

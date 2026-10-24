@@ -22,7 +22,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Esta API exige un JWT emitido por el auth-service: personas (ADMIN, DONANTE, ENTIDAD) y
+ * Esta API exige un JWT emitido por el auth-service: personas (ADMIN, DONANTE, ENTIDAD, CHOFER) y
  * servicios (SERVICE, ver ServiceTokenConfig para el lado cliente).
  */
 @Configuration
@@ -32,6 +32,7 @@ public class ResourceServerConfig {
     static final String DONANTE = "DONANTE";
     static final String ENTIDAD = "ENTIDAD";
     static final String SERVICE = "SERVICE";
+    static final String CHOFER = "CHOFER";
 
     /**
      * El emisor (claim iss) es la URL pública del auth-service, pero las claves se leen por la URL interna:
@@ -61,14 +62,21 @@ public class ResourceServerConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // Agregados públicos de la landing: sin token y sin datos personales.
                         .requestMatchers(HttpMethod.GET, "/public/landing").permitAll()
-                        // Transitorio: no pueden exigir un JWT de persona (los llama el planificador externo y los camiones).
-                        // Siguen abiertos como hasta ahora; se resuelven en la etapa de autorización.
-                        .requestMatchers("/webhook", "/gps/reportes").permitAll()
+                        // Sin JWT porque no los llaman personas, pero no están abiertos: el webhook del planificador
+                        // verifica la firma HMAC (WebhookService) y cada GPS se autentica con la clave de su dispositivo
+                        // (GpsService). Solo se aceptan POST.
+                        .requestMatchers(HttpMethod.POST, "/webhook", "/gps/reportes").permitAll()
                         // Seguimiento: donantes y entidades consultan las rutas; la entidad confirma la recepción. Camiones, planificación
                         // y el alta o cambio de rutas quedan en el default (ADMIN).
-                        .requestMatchers(HttpMethod.GET, "/rutas", "/rutas/*", "/rutas/*/seguimiento").hasAnyRole(ADMIN, DONANTE, ENTIDAD)
+                        .requestMatchers(HttpMethod.GET, "/rutas", "/rutas/*", "/rutas/*/seguimiento")
+                                .hasAnyRole(ADMIN, DONANTE, ENTIDAD, CHOFER)
                         .requestMatchers(HttpMethod.POST, "/rutas/*/entregas/*/confirmar-recepcion", "/rutas/*/entregas/*/no-recibida")
                                 .hasAnyRole(ADMIN, ENTIDAD)
+                        // El chofer inicia las rutas de su camión (AccesoPropio); el administrador, como respaldo.
+                        .requestMatchers(HttpMethod.POST, "/rutas/*/iniciar").hasAnyRole(ADMIN, CHOFER)
+                        .requestMatchers(HttpMethod.GET, "/choferes/yo").hasRole(CHOFER)
+                        // El alta de choferes la hace el auth-service junto con su cuenta: no hay choferes sin cuenta.
+                        .requestMatchers(HttpMethod.POST, "/choferes").hasRole(SERVICE)
                         // Por defecto, lo que no está listado es solo de administración.
                         .anyRequest().hasRole(ADMIN))
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(roles())))

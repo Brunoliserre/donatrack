@@ -21,7 +21,7 @@ public class AuthPagesController {
     @GetMapping("/") public String home() { return "redirect:" + web + "/"; }
     @GetMapping("/auth/login")
     public String login(@RequestParam(defaultValue = "DONANTE") String role, Model model) {
-        model.addAttribute("selectedRole", java.util.Set.of("DONANTE", "ENTIDAD", "ADMIN").contains(role) ? role : "DONANTE");
+        model.addAttribute("selectedRole", java.util.Set.of("DONANTE", "ENTIDAD", "CHOFER", "ADMIN").contains(role) ? role : "DONANTE");
         return "auth/login";
     }
     @GetMapping("/auth/registro")

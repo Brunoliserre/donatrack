@@ -153,13 +153,13 @@ class MvcIntegrationTest {
     @Test
     void validTruckUsesPostRedirectGet() throws Exception {
         mvc.perform(post("/admin/camiones").with(as("ADMIN")).with(csrf())
-                .param("patente", "AA123BB").param("capacidadVolumen", "20")
+                .param("patente", "AE999ZZ").param("capacidadVolumen", "20")
                 .param("altura", "3").param("capacidadCarga", "1000"))
                 .andExpect(redirectedUrl("/admin/camiones"));
         assertThat(API.requests).anySatisfy(r -> {
             assertThat(r.method()).isEqualTo("POST");
             assertThat(r.path()).isEqualTo("/camiones");
-            assertThat(r.body()).contains("\"patente\":\"AA123BB\"", "\"capacidadCarga\":1000.0");
+            assertThat(r.body()).contains("\"patente\":\"AE999ZZ\"", "\"capacidadCarga\":1000.0");
         });
     }
 

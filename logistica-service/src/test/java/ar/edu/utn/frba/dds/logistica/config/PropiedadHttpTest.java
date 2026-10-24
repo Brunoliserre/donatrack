@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import ar.edu.utn.frba.dds.logistica.controllers.GlobalExceptionHandler;
 import ar.edu.utn.frba.dds.logistica.controllers.RutaController;
 import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient;
+import ar.edu.utn.frba.dds.logistica.models.entities.choferes.Chofer;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.DestinoRuta;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
@@ -23,6 +24,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -71,6 +73,7 @@ class PropiedadHttpTest {
 
     @MockitoBean RutaService rutas;
     @MockitoBean DonacionesClient donaciones;
+    @MockitoBean ar.edu.utn.frba.dds.logistica.repositories.ChoferRepository choferes;
     @LocalServerPort int port;
 
     RutaReparto r1, r2;
@@ -78,7 +81,7 @@ class PropiedadHttpTest {
 
     @BeforeEach
     void datos() {
-        Mockito.reset(rutas, donaciones);
+        Mockito.reset(rutas, donaciones, choferes);
         e1 = entrega("e1", "7", "11");
         e2 = entrega("e2", "8", "12");
         e3 = entrega("e3", "8", "13");
@@ -203,6 +206,58 @@ class PropiedadHttpTest {
     @Test
     void donorNeverConfirmsReception() throws Exception {
         assertEquals(403, status("POST", "/rutas/R1/entregas/e1/confirmar-recepcion", tokens.token("DONANTE", "5"), null));
+    }
+
+    // ---- choferes: el 20 maneja el camión de R1; el 21 no tiene camión asignado
+
+    private void conChoferes() {
+        r1.setCamionId("cam-1");
+        r2.setCamionId("cam-2");
+        Chofer conCamion = new Chofer();
+        conCamion.setId(20L);
+        conCamion.setCamionId("cam-1");
+        Chofer sinCamion = new Chofer();
+        sinCamion.setId(21L);
+        when(choferes.findById(20L)).thenReturn(Optional.of(conCamion));
+        when(choferes.findById(21L)).thenReturn(Optional.of(sinCamion));
+    }
+
+    @Test
+    void driverSeesTheWholeRoutesOfItsTruckOnly() throws Exception {
+        conChoferes();
+        JsonNode lista = listar(tokens.token("CHOFER", "20"));
+        assertEquals(List.of("R1"), idsDeRutas(lista));
+        assertEquals(List.of("e1", "e2"), idsDeEntregas(lista), "la ruta entera: la va a recorrer");
+        assertEquals(403, status("GET", "/rutas/R2", tokens.token("CHOFER", "20"), null));
+        assertEquals(List.of(), idsDeRutas(listar(tokens.token("CHOFER", "21"))));
+    }
+
+    @Test
+    void driverStartsOnlyTheRoutesOfItsTruckAndAsItself() throws Exception {
+        conChoferes();
+        assertEquals(200, status("POST", "/rutas/R1/iniciar", tokens.token("CHOFER", "20"),
+                "{\"identificadorChofer\":\"otra-persona\"}"));
+        verify(rutas).iniciarRuta("R1", "20");
+
+        assertEquals(403, status("POST", "/rutas/R2/iniciar", tokens.token("CHOFER", "20"), null));
+        assertEquals(403, status("POST", "/rutas/R1/iniciar", tokens.token("CHOFER", "21"), null));
+        verify(rutas, never()).iniciarRuta(Mockito.eq("R2"), anyString());
+        verify(rutas, Mockito.times(1)).iniciarRuta(anyString(), anyString());
+    }
+
+    @Test
+    void aDriverWithoutAProfileGetsNothing() throws Exception {
+        conChoferes();
+        assertEquals(403, status("GET", "/rutas", tokens.token("CHOFER", "99"), null));
+        assertEquals(403, status("POST", "/rutas/R1/iniciar", tokens.token("CHOFER", "99"), null));
+    }
+
+    @Test
+    void adminStartsAnyRouteNamingTheDriver() throws Exception {
+        conChoferes();
+        assertEquals(200, status("POST", "/rutas/R2/iniciar", tokens.token("ADMIN", "1"),
+                "{\"identificadorChofer\":\"21\"}"));
+        verify(rutas).iniciarRuta("R2", "21");
     }
 
     // ---- ayudas

@@ -28,9 +28,27 @@ public class LogisticaClient {
         });
     }
 
-    public void crearCamion(Object body) {
-        ApiCalls.execute("Logística", () -> http.post().uri("/camiones").body(body)
-                .retrieve().toBodilessEntity());
+    /** Si el camión trae GPS, la respuesta incluye la clave del dispositivo (la única vez que se ve). */
+    public Camion crearCamion(Object body) {
+        return ApiCalls.execute("Logística", () -> http.post().uri("/camiones").body(body)
+                .retrieve().body(Camion.class));
+    }
+
+    public Camion camion(String id) {
+        return ApiCalls.execute("Logística", () -> http.get().uri("/camiones/{id}", id)
+                .retrieve().body(Camion.class));
+    }
+
+    /** Si cambia el GPS, la respuesta incluye la clave del dispositivo nuevo (la única vez que se ve). */
+    public Camion actualizarCamion(String id, Object body) {
+        return ApiCalls.execute("Logística", () -> http.put().uri("/camiones/{id}", id).body(body)
+                .retrieve().body(Camion.class));
+    }
+
+    /** Genera una clave nueva para el GPS del camión; la anterior deja de valer. */
+    public Camion regenerarClaveGps(String id) {
+        return ApiCalls.execute("Logística", () -> http.post().uri("/camiones/{id}/dispositivo-gps/clave", id)
+                .retrieve().body(Camion.class));
     }
 
     public void eliminarCamion(String id) {
@@ -43,6 +61,29 @@ public class LogisticaClient {
             var result = http.get().uri("/rutas").retrieve().body(Ruta[].class);
             return result == null ? List.of() : Arrays.asList(result);
         });
+    }
+
+    /** Lo inicia el chofer: logística registra quién fue a partir de su token. */
+    public void iniciarRuta(String rutaId) {
+        ApiCalls.execute("Logística", () -> http.post().uri("/rutas/{id}/iniciar", rutaId)
+                .body(Map.of()).retrieve().toBodilessEntity());
+    }
+
+    public List<Chofer> choferes() {
+        return ApiCalls.execute("Logística", () -> {
+            var result = http.get().uri("/choferes").retrieve().body(Chofer[].class);
+            return result == null ? List.of() : Arrays.asList(result);
+        });
+    }
+
+    /** El chofer que tiene la sesión, con su camión. */
+    public Chofer miChofer() {
+        return ApiCalls.execute("Logística", () -> http.get().uri("/choferes/yo").retrieve().body(Chofer.class));
+    }
+
+    public void asignarCamionAChofer(long choferId, String camionId) {
+        ApiCalls.execute("Logística", () -> http.put().uri("/choferes/{id}/camion", choferId)
+                .body(Map.of("camionId", camionId == null ? "" : camionId)).retrieve().toBodilessEntity());
     }
 
     public UbicacionCamion seguimiento(String rutaId) {
