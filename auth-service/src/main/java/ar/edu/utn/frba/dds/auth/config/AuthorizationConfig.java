@@ -34,10 +34,20 @@ public class AuthorizationConfig {
     static final String INTERNAL_SCOPE = "donatrack.internal";
 
     @Bean @Order(1)
-    SecurityFilterChain protocol(HttpSecurity http) throws Exception {
+    SecurityFilterChain protocol(HttpSecurity http, @Value("${auth.web-base-url}") String web) throws Exception {
         var server = new OAuth2AuthorizationServerConfigurer();
         http.securityMatcher(server.getEndpointsMatcher())
-                .with(server, config -> config.oidc(Customizer.withDefaults()))
+                .with(server, config -> config.oidc(oidc -> oidc.logoutEndpoint(logout -> logout
+                        .errorResponseHandler((request, response, exception) -> {
+                            var error = exception instanceof OAuth2AuthenticationException oauth ? oauth.getError() : null;
+                            org.slf4j.LoggerFactory.getLogger(AuthorizationConfig.class).warn(
+                                    "Logout OIDC rechazado ({}); se cierra la sesión local igualmente",
+                                    error == null ? exception.getMessage() : error.getErrorCode() + ": " + error.getDescription());
+                            new org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler()
+                                    .logout(request, response, org.springframework.security.core.context.SecurityContextHolder
+                                            .getContext().getAuthentication());
+                            response.sendRedirect(web + "/");
+                        }))))
                 .authorizeHttpRequests(request -> request.anyRequest().authenticated())
                 .exceptionHandling(errors -> errors.defaultAuthenticationEntryPointFor(
                         new LoginUrlAuthenticationEntryPoint("/auth/login"),
