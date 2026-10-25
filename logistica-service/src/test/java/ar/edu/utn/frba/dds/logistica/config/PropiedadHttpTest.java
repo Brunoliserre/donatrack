@@ -16,6 +16,7 @@ import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.DestinoRuta;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.services.RutaService;
+import ar.edu.utn.frba.dds.logistica.services.EvidenciaFotosService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
@@ -72,6 +73,7 @@ class PropiedadHttpTest {
     static void stop() { tokens.stop(); }
 
     @MockitoBean RutaService rutas;
+    @MockitoBean EvidenciaFotosService evidencias;
     @MockitoBean DonacionesClient donaciones;
     @MockitoBean ar.edu.utn.frba.dds.logistica.repositories.ChoferRepository choferes;
     @LocalServerPort int port;

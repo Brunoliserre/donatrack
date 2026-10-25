@@ -94,8 +94,21 @@
       <div class="map-panel">
         <div class="map-note">🗺️ Mapa de entregas · No se encuentran coordenadas disponible.</div>
       </div>
-      <p class="map-status pending-note">La galería de fotos se habilitará cuando estén disponibles las imágenes de las
-        entregas.</p>
+    </section>
+    <section class="section" id="galeria">
+      <div class="section-head">
+        <h2>Galería de entregas</h2>
+        <p>Evidencias publicadas por las entidades beneficiarias</p>
+      </div>
+      <div th:replace="~{fragments/status :: failure(${galeriaError})}"></div>
+      <div class="galeria-grid" th:if="${galeriaError == null and !#lists.isEmpty(galeria)}">
+        <figure class="galeria-item" th:each="foto : ${galeria}">
+          <img th:src="@{/galeria/fotos/{id}(id=${foto.fotoId})}" alt="Evidencia de entrega" loading="lazy">
+          <figcaption><strong th:text="${foto.entidad ?: 'Entidad beneficiaria'}"></strong><span
+              th:text="${foto.fechaEntrega != null ? #temporals.format(foto.fechaEntrega, 'dd/MM/yyyy') : 'Fecha no informada'}"></span></figcaption>
+        </figure>
+      </div>
+      <p class="empty" th:if="${galeriaError == null and #lists.isEmpty(galeria)}">Todavía no hay fotos publicadas.</p>
     </section>
     <section class="section" id="como-funciona">
       <div class="section-head">

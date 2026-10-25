@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class SeguimientoService {
@@ -60,6 +61,20 @@ public class SeguimientoService {
             throw new AccessDeniedException("La entrega no pertenece a esta entidad.");
         }
         logistica.recepcion(ruta, entrega, recibida, motivo);
+    }
+
+    public List<ar.edu.utn.frba.dds.web.dto.LogisticaDtos.Foto> cargarFotos(long entidadId, String ruta,
+            String entrega, List<MultipartFile> fotos) {
+        EntregaView propia = entregaPropia(entidadId, ruta, entrega);
+        return logistica.cargarFotos(ruta, entrega, fotos);
+    }
+
+    public void publicarFoto(long entidadId, String ruta, String entrega, String fotoId, boolean publicada) {
+        EntregaView propia = entregaPropia(entidadId, ruta, entrega);
+        if (!"ENTREGADA".equals(propia.entrega().estado())) {
+            throw new AccessDeniedException("Solo se pueden gestionar fotos de entregas confirmadas.");
+        }
+        logistica.publicarFoto(ruta, entrega, fotoId, publicada);
     }
 
     public List<CamionView> camionesDeDonante(long id) {
@@ -143,6 +158,11 @@ public class SeguimientoService {
     private static boolean finalizada(String estadoEntrega) {
         return "ENTREGADA".equals(estadoEntrega) || "NO_RECIBIDA".equals(estadoEntrega)
                 || "NO_SATISFACTORIA".equals(estadoEntrega);
+    }
+
+    private EntregaView entregaPropia(long entidadId, String ruta, String entrega) {
+        return paraEntidad(entidadId).stream().filter(e -> ruta.equals(e.rutaId()) && entrega.equals(e.entrega().id()))
+                .findFirst().orElseThrow(() -> new AccessDeniedException("La entrega no pertenece a esta entidad."));
     }
 
     private List<EntregaView> entregas() {

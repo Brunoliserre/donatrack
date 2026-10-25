@@ -9,6 +9,7 @@ Para probar el sistema con datos sin pasar por la interfaz. Son `bash` (en Windo
 | `token.sh` | Imprime un token para usar en tus propios `curl`. |
 | `crear-donacion.sh` | Crea donaciones en el estado que pidas. |
 | `simular-camion.sh` | Pone un camión en camino y manda su GPS, para ver el mapa de seguimiento. |
+| `seed-demo-fotos.sh` | Prepara una entidad y una entrega en traslado para cargar y publicar fotos. |
 
 ## Primera vez
 
@@ -145,6 +146,18 @@ printf '%s' '{"descripcion":"Donación de prueba", ...}' | curl -s "${H[@]}" -X 
 ```
 
 `scripts/crear-donacion.sh` ya lo hace así, por eso acepta `--descripcion "Sillón para niños"` sin problemas.
+
+## Probar evidencias fotográficas
+
+Con el stack levantado y la cuenta administradora configurada, ejecutar:
+
+```bash
+scripts/seed-demo-fotos.sh
+```
+
+El script crea o reutiliza una entidad de demostración y deja una entrega en traslado. Se ingresa con las credenciales
+que muestra el script, se cargan imágenes desde **Donaciones asignadas**, se confirma la recepción y se elige cuáles
+publicar en la galería del landing.
 
 Qué rol puede cada cosa (ver `ResourceServerConfig` de donaciones): cargar, asignar y marcar vencida son de la
 persona administradora; **crear donantes y entidades por la API es solo del token de servicio**

@@ -53,6 +53,7 @@ final class ApiFixture implements AutoCloseable {
     volatile boolean donacionEnDeposito;
     /** La ruta en curso del fixture ya terminó (todas sus entregas resueltas). */
     volatile boolean rutaTerminada;
+    volatile boolean fotosDeEvidencia;
     /** "Planificar ahora" falla porque el planificador externo no responde (logística devuelve 409). */
     volatile boolean planificadorCaido;
     /** El matchmaking no encuentra ninguna necesidad compatible. */
@@ -231,10 +232,13 @@ final class ApiFixture implements AutoCloseable {
     private String rutas() {
         String rutas = response("GET", "/rutas-originales");
         if (!rutaTerminada) return rutas;
-        return rutas.replace("\"estado\":\"INICIADA\"", "\"estado\":\"FINALIZADA\",\"fechaHoraFin\":\"2026-10-20T13:40:00\"")
+        rutas = rutas.replace("\"estado\":\"INICIADA\"", "\"estado\":\"FINALIZADA\",\"fechaHoraFin\":\"2026-10-20T13:40:00\"")
                 .replace("\"estado\":\"EN_TRASLADO\"", "\"estado\":\"ENTREGADA\"")
                 .replace("\"donacionId\":\"99\",\"entidadBeneficiariaId\":\"2\",\"estado\":\"PENDIENTE\"",
                         "\"donacionId\":\"99\",\"entidadBeneficiariaId\":\"2\",\"estado\":\"NO_RECIBIDA\"");
+        return fotosDeEvidencia
+                ? rutas.replace("\"fechaProgramada\":\"2026-10-20\"", "\"fechaProgramada\":\"2026-10-20\",\"fotos\":[{\"id\":\"foto-1\",\"contentType\":\"image/jpeg\",\"tamanioBytes\":100,\"publicada\":false}]")
+                : rutas;
     }
 
     private String chofer() {

@@ -5,6 +5,10 @@ import org.springframework.security.core.Authentication;
 import ar.edu.utn.frba.dds.logistica.dto.EntregaResponseDTO;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.services.RutaService;
+import ar.edu.utn.frba.dds.logistica.services.EvidenciaFotosService;
+import ar.edu.utn.frba.dds.logistica.models.entities.entregas.FotoEntrega;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,11 +19,13 @@ import java.util.Map;
 public class RutaController {
 
     private final RutaService rutaService;
+    private final EvidenciaFotosService evidenciaFotos;
 
     private final AccesoPropio acceso;
 
-    public RutaController(RutaService rutaService, AccesoPropio acceso) {
+    public RutaController(RutaService rutaService, EvidenciaFotosService evidenciaFotos, AccesoPropio acceso) {
         this.rutaService = rutaService;
+        this.evidenciaFotos = evidenciaFotos;
         this.acceso = acceso;
     }
 
@@ -63,6 +69,20 @@ public class RutaController {
                                                  Authentication auth) {
         acceso.exigirEntrega(rutaService.buscarEntrega(entregaId), auth);
         return EntregaResponseDTO.desde(rutaService.confirmarRecepcion(entregaId));
+    }
+
+    @PostMapping(path = "/{rutaId}/entregas/{entregaId}/fotos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public List<FotoEntrega> cargarFotos(@PathVariable String rutaId, @PathVariable String entregaId,
+                                          @RequestParam("fotos") List<MultipartFile> fotos, Authentication auth) {
+        acceso.exigirEntrega(rutaService.buscarEntrega(entregaId), auth);
+        return evidenciaFotos.cargar(entregaId, fotos);
+    }
+
+    @PatchMapping("/{rutaId}/entregas/{entregaId}/fotos/{fotoId}/publicacion")
+    public void cambiarPublicacion(@PathVariable String rutaId, @PathVariable String entregaId,
+                                    @PathVariable String fotoId, @RequestBody Map<String, Boolean> body, Authentication auth) {
+        acceso.exigirEntrega(rutaService.buscarEntrega(entregaId), auth);
+        evidenciaFotos.publicar(entregaId, fotoId, Boolean.TRUE.equals(body.get("publicada")));
     }
 
     @PostMapping("/{rutaId}/entregas/{entregaId}/no-recibida")

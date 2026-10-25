@@ -132,6 +132,7 @@ caption{text-align:left;padding:var(--sp-12) var(--sp-24);color:var(--ink-500);f
 .podio-medalla{font-size:2rem;line-height:1}
 .podio-insignias{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-8)}
 .podio-insignias li{font-size:.8rem;color:var(--lilac-700);background:var(--lilac-100);border-radius:999px;padding:var(--sp-4) var(--sp-12)}
+.evidencias-entrega{display:grid;gap:var(--sp-8)}.evidencia-carga input{max-width:220px}.fotos-cargadas{display:grid;gap:var(--sp-4)}.galeria-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--sp-16)}.galeria-item{margin:0;overflow:hidden;background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius-m)}.galeria-item img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--bg-soft)}.galeria-item figcaption{display:grid;gap:var(--sp-4);padding:var(--sp-12) var(--sp-16);font-size:.88rem}.galeria-item figcaption span{color:var(--ink-500)}
 @media(max-width:640px){
   .grafico-barras{gap:var(--sp-4)}
   .grafico-columna{height:110px}

@@ -61,7 +61,7 @@ public class ResourceServerConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // Agregados públicos de la landing: sin token y sin datos personales.
-                        .requestMatchers(HttpMethod.GET, "/public/landing").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/public/landing", "/public/galeria", "/public/fotos/*").permitAll()
                         // Sin JWT porque no los llaman personas, pero no están abiertos: el webhook del planificador
                         // verifica la firma HMAC (WebhookService) y cada GPS se autentica con la clave de su dispositivo
                         // (GpsService). Solo se aceptan POST.
@@ -70,8 +70,9 @@ public class ResourceServerConfig {
                         // y el alta o cambio de rutas quedan en el default (ADMIN).
                         .requestMatchers(HttpMethod.GET, "/rutas", "/rutas/*", "/rutas/*/seguimiento")
                                 .hasAnyRole(ADMIN, DONANTE, ENTIDAD, CHOFER)
-                        .requestMatchers(HttpMethod.POST, "/rutas/*/entregas/*/confirmar-recepcion", "/rutas/*/entregas/*/no-recibida")
+                        .requestMatchers(HttpMethod.POST, "/rutas/*/entregas/*/confirmar-recepcion", "/rutas/*/entregas/*/no-recibida", "/rutas/*/entregas/*/fotos")
                                 .hasAnyRole(ADMIN, ENTIDAD)
+                        .requestMatchers(HttpMethod.PATCH, "/rutas/*/entregas/*/fotos/*/publicacion").hasAnyRole(ADMIN, ENTIDAD)
                         // El chofer inicia las rutas de su camión (AccesoPropio); el administrador, como respaldo.
                         .requestMatchers(HttpMethod.POST, "/rutas/*/iniciar").hasAnyRole(ADMIN, CHOFER)
                         .requestMatchers(HttpMethod.GET, "/choferes/yo").hasRole(CHOFER)

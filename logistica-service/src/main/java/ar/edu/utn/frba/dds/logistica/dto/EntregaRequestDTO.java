@@ -2,6 +2,7 @@ package ar.edu.utn.frba.dds.logistica.dto;
 
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.EstadoEntrega;
+import ar.edu.utn.frba.dds.logistica.models.entities.entregas.FotoEntrega;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -13,7 +14,7 @@ public class EntregaRequestDTO {
     private EstadoEntrega estado;
     private LocalDate fechaProgramada;
     private String motivoDeIncidencia;
-    private List<String> fotos;
+    private List<FotoEntrega> fotos;
 
     public Entrega aEntrega() {
         Entrega entrega = new Entrega();
@@ -68,11 +69,11 @@ public class EntregaRequestDTO {
         this.motivoDeIncidencia = motivoDeIncidencia;
     }
 
-    public List<String> getFotos() {
+    public List<FotoEntrega> getFotos() {
         return fotos;
     }
 
-    public void setFotos(List<String> fotos) {
+    public void setFotos(List<FotoEntrega> fotos) {
         this.fotos = fotos;
     }
 }

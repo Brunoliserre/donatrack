@@ -94,6 +94,10 @@ public class RutaService {
 
         donacionesClient.confirmarEntrega(entrega.getCodigoEntrega());
 
+        entrega.confirmarEnDonaciones();
+        ruta.finalizarSiCorresponde();
+        rutaRepository.save(ruta);
+
         String comprobante = entrega.generarComprobante();
         notificarEntregaExitosaParaEntrega(entrega, comprobante);
 

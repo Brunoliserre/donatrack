@@ -25,7 +25,7 @@ public class SecurityConfig {
         var logout = new OidcClientInitiatedLogoutSuccessHandler(clients);
         logout.setPostLogoutRedirectUri("{baseUrl}/");
         return http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/index.html", "/auth/**", "/oauth2/**", "/login/oauth2/**", "/css/**", "/js/**", "/error").permitAll()
+                .requestMatchers("/", "/index.html", "/galeria/fotos/**", "/auth/**", "/oauth2/**", "/login/oauth2/**", "/css/**", "/js/**", "/error").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/donante/**").hasRole("DONANTE")
                 .requestMatchers("/entidad/**").hasRole("ENTIDAD")

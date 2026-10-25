@@ -52,6 +52,8 @@ public class LandingService {
         model.addAttribute("totalEntidades",
                 entidadesDisponibles ? entidades.entidadesBeneficiadas() : null);
 
+        PageData.load(model, "galeria", () -> logistica.galeria(12), List.of());
+
         // El podio del último mes cerrado. Si incentivos no responde o no hay cierre, la sección no se muestra.
         IncentivosDtos.Destacados podio = PageData.load(model, "podio", incentivos::destacados, null);
         model.addAttribute("destacados", podio == null ? List.of() : podio.destacados());

@@ -11,12 +11,14 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -112,7 +114,29 @@ public class EntidadController {
             seguimiento.recepcion(identity.require().businessId(), rutaId, entregaId, recibida, motivo);
             flash.addFlashAttribute("exito", "Recepción actualizada.");
         }
-        return "redirect:/entidad/seguimiento";
+        return "redirect:/entidad/donaciones";
+    }
+
+    @PostMapping(value = "/entregas/{rutaId}/{entregaId}/fotos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public String cargarFotos(@PathVariable String rutaId, @PathVariable String entregaId,
+            @RequestParam("fotos") List<MultipartFile> fotos, RedirectAttributes flash) {
+        if (fotos.isEmpty() || fotos.stream().anyMatch(MultipartFile::isEmpty)) {
+            flash.addFlashAttribute("error", "Seleccioná al menos una foto.");
+        } else if (fotos.stream().anyMatch(foto -> !List.of("image/jpeg", "image/png", "image/webp").contains(foto.getContentType()))) {
+            flash.addFlashAttribute("error", "Solo se permiten imágenes JPEG, PNG o WebP.");
+        } else {
+            seguimiento.cargarFotos(identity.require().businessId(), rutaId, entregaId, fotos);
+            flash.addFlashAttribute("exito", "Fotos cargadas. Podés elegir cuáles publicar.");
+        }
+        return "redirect:/entidad/donaciones";
+    }
+
+    @PostMapping("/entregas/{rutaId}/{entregaId}/fotos/{fotoId}/publicacion")
+    public String publicarFoto(@PathVariable String rutaId, @PathVariable String entregaId,
+            @PathVariable String fotoId, @RequestParam boolean publicada, RedirectAttributes flash) {
+        seguimiento.publicarFoto(identity.require().businessId(), rutaId, entregaId, fotoId, publicada);
+        flash.addFlashAttribute("exito", publicada ? "Foto publicada en la galería." : "Foto retirada de la galería.");
+        return "redirect:/entidad/donaciones";
     }
 
     private String page(Model model) {

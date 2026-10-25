@@ -5,8 +5,8 @@
 <body>
   <section th:fragment="content">
     <h1>Donaciones asignadas</h1>
-    <p class="message info">Vista parcial: se muestran donaciones con entregas planificadas para tu entidad. La API de
-      donaciones aún no permite consultar todas las asignaciones por ID de entidad.</p>
+    <p class="message info">Consultá las entregas asignadas a tu entidad, cargá evidencias al recibirlas y elegí cuáles
+      publicar en la galería.</p>
     <div class="panel table-scroll">
       <div th:replace="~{fragments/status :: failure(${asignadasError})}"></div>
       <table>
@@ -17,7 +17,7 @@
             <th>Donante</th>
             <th>Estado</th>
             <th>Fecha</th>
-            <th>Confirmar recepción</th>
+            <th>Confirmar recepción y evidencias</th>
           </tr>
         </thead>
         <tbody>
@@ -34,16 +34,32 @@
             </td>
             <td><span class="badge badge-green" th:text="${a.envio.entrega.estado}"></span></td>
             <td th:text="${a.envio.entrega.fechaProgramada ?: '—'}"></td>
-            <td><span th:if="${a.envio.entrega.estado == 'ENTREGADA'}">✅ Confirmada</span>
-              <div class="actions" th:unless="${a.envio.entrega.estado == 'ENTREGADA'}">
-                <button type="button" class="btn btn-outline btn-sm"
-                  data-unavailable="La carga de fotos requiere un endpoint HTTP de archivos. La foto no fue enviada.">📷
-                  Subir foto</button>
+            <td>
+              <div th:if="${a.envio.entrega.estado == 'ENTREGADA'}" class="evidencias-entrega">
+                <span class="badge badge-green">Confirmada</span>
+                <div class="fotos-cargadas" th:if="${!#lists.isEmpty(a.envio.entrega.fotos)}">
+                  <div class="actions" th:each="foto : ${a.envio.entrega.fotos}">
+                    <form method="post"
+                      th:action="@{/entidad/entregas/{ruta}/{entrega}/fotos/{foto}/publicacion(ruta=${a.envio.rutaId},entrega=${a.envio.entrega.id},foto=${foto.id})}">
+                      <input type="hidden" name="publicada" th:value="${foto.publicada == null or !foto.publicada}">
+                      <button class="btn btn-outline btn-sm" type="submit"
+                        th:text="${foto.publicada != null and foto.publicada ? 'Retirar de galería' : 'Publicar en galería'}"></button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+              <div class="actions" th:if="${a.envio.entrega.estado == 'EN_TRASLADO'}">
+                <form class="evidencia-carga" method="post" enctype="multipart/form-data"
+                  th:action="@{/entidad/entregas/{ruta}/{entrega}/fotos(ruta=${a.envio.rutaId},entrega=${a.envio.entrega.id})}">
+                  <label class="visually-hidden" th:for="|fotos-${a.envio.entrega.id}|">Fotos de evidencia</label>
+                  <input th:id="|fotos-${a.envio.entrega.id}|" type="file" name="fotos" accept="image/jpeg,image/png,image/webp" multiple required>
+                  <button class="btn btn-outline btn-sm" type="submit">Cargar fotos</button>
+                </form>
                 <form th:action="@{/entidad/recepcion}" method="post"><input type="hidden" name="rutaId"
                     th:value="${a.envio.rutaId}"><input type="hidden" name="entregaId"
                     th:value="${a.envio.entrega.id}"><button class="btn btn-primary btn-sm" name="recibida"
                     value="true">Confirmar</button></form>
-              </div>
+              </div><span th:if="${a.envio.entrega.estado == 'CONFIRMACION_PENDIENTE'}" class="metric-note">Confirmando la donación.</span>
             </td>
           </tr>
           <tr th:if="${#lists.isEmpty(asignadas) and asignadasError == null}">

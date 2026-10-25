@@ -11,7 +11,8 @@ public class ValidadorEntrega {
   // Transiciones válidas: estado actual → estados a los que puede pasar
   private static final Map<EstadoEntrega, Set<EstadoEntrega>> TRANSICIONES_VALIDAS = Map.of(
       EstadoEntrega.PENDIENTE, Set.of(EstadoEntrega.EN_TRASLADO),
-      EstadoEntrega.EN_TRASLADO, Set.of(EstadoEntrega.ENTREGADA, EstadoEntrega.NO_RECIBIDA, EstadoEntrega.NO_SATISFACTORIA),
+      EstadoEntrega.EN_TRASLADO, Set.of(EstadoEntrega.CONFIRMACION_PENDIENTE, EstadoEntrega.NO_RECIBIDA, EstadoEntrega.NO_SATISFACTORIA),
+      EstadoEntrega.CONFIRMACION_PENDIENTE, Set.of(EstadoEntrega.ENTREGADA),
       EstadoEntrega.NO_RECIBIDA, Set.of(EstadoEntrega.PENDIENTE),
       EstadoEntrega.NO_SATISFACTORIA, Set.of(EstadoEntrega.PENDIENTE),
       EstadoEntrega.ENTREGADA, Set.of()
@@ -34,7 +35,7 @@ public class ValidadorEntrega {
   }
 
   public static void validarConfirmacionRecepcion(Entrega entrega) {
-    validarTransicion(entrega, EstadoEntrega.ENTREGADA);
+    validarTransicion(entrega, EstadoEntrega.CONFIRMACION_PENDIENTE);
   }
 
   public static void validarInformarNoRecibida(Entrega entrega, String motivo) {

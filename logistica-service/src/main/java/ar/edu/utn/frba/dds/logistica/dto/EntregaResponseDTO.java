@@ -5,6 +5,7 @@ import ar.edu.utn.frba.dds.logistica.models.entities.entregas.EstadoEntrega;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import ar.edu.utn.frba.dds.logistica.models.entities.entregas.FotoEntrega;
 import java.util.List;
 
 public class EntregaResponseDTO {
@@ -16,7 +17,7 @@ public class EntregaResponseDTO {
     private LocalDate fechaProgramada;
     private LocalDateTime fechaHoraEntrega;
     private String motivoDeIncidencia;
-    private List<String> fotos;
+    private List<FotoEntrega> fotos;
     private String camionResponsableId;
 
     public static EntregaResponseDTO desde(Entrega entrega) {
@@ -54,8 +55,8 @@ public class EntregaResponseDTO {
     public String getMotivoDeIncidencia() { return motivoDeIncidencia; }
     public void setMotivoDeIncidencia(String motivoDeIncidencia) { this.motivoDeIncidencia = motivoDeIncidencia; }
 
-    public List<String> getFotos() { return fotos; }
-    public void setFotos(List<String> fotos) { this.fotos = fotos; }
+    public List<FotoEntrega> getFotos() { return fotos; }
+    public void setFotos(List<FotoEntrega> fotos) { this.fotos = fotos; }
 
     public String getCamionResponsableId() { return camionResponsableId; }
     public void setCamionResponsableId(String camionResponsableId) { this.camionResponsableId = camionResponsableId; }

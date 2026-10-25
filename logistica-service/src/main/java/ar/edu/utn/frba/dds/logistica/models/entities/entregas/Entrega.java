@@ -20,7 +20,7 @@ public class Entrega {
     private LocalDate fechaProgramada;
     private LocalDateTime fechaHoraEntrega;
     private String motivoDeIncidencia;
-    private List<String> fotos = new ArrayList<>();
+    private List<FotoEntrega> fotos = new ArrayList<>();
 
     public void marcarEnTraslado(String camionId) {
         ValidadorEntrega.validarTransicion(this, EstadoEntrega.EN_TRASLADO);
@@ -30,9 +30,17 @@ public class Entrega {
 
     public void confirmarRecepcion(String camionId) {
         ValidadorEntrega.validarConfirmacionRecepcion(this);
+        if (!tieneFotosCargadas()) {
+            throw new IllegalArgumentException("Debe cargar al menos una foto como evidencia de la recepción");
+        }
         this.camionResponsableId = camionId;
-        this.estado = EstadoEntrega.ENTREGADA;
+        this.estado = EstadoEntrega.CONFIRMACION_PENDIENTE;
         this.fechaHoraEntrega = LocalDateTime.now();
+    }
+
+    public void confirmarEnDonaciones() {
+        ValidadorEntrega.validarTransicion(this, EstadoEntrega.ENTREGADA);
+        this.estado = EstadoEntrega.ENTREGADA;
     }
 
     public void informarNoRecibida(String motivo) {
@@ -54,8 +62,8 @@ public class Entrega {
         return "Entrega realizada el " + fechaHoraEntrega;
     }
 
-    public void agregarFoto(String urlFoto) {
-        fotos.add(urlFoto);
+    public void agregarFoto(FotoEntrega foto) {
+        fotos.add(foto);
     }
 
     public boolean tieneFotosCargadas() {
@@ -83,8 +91,8 @@ public class Entrega {
     public String getMotivoDeIncidencia() { return motivoDeIncidencia; }
     public void setMotivoDeIncidencia(String motivoDeIncidencia) { this.motivoDeIncidencia = motivoDeIncidencia; }
 
-    public List<String> getFotos() { return fotos; }
-    public void setFotos(List<String> fotos) { this.fotos = fotos; }
+    public List<FotoEntrega> getFotos() { return fotos; }
+    public void setFotos(List<FotoEntrega> fotos) { this.fotos = fotos == null ? new ArrayList<>() : fotos; }
 
     public String getDireccionDestino() { return direccionDestino; }
     public void setDireccionDestino(String direccionDestino) { this.direccionDestino = direccionDestino; }

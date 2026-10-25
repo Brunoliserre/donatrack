@@ -44,6 +44,8 @@ class MvcIntegrationTest {
     @AfterAll static void stop() { API.close(); }
     @BeforeEach void reset() {
         API.requests.clear();
+        API.rutaTerminada = false;
+        API.fotosDeEvidencia = false;
         org.mockito.Mockito.when(tokens.accessToken()).thenReturn(java.util.Optional.empty());
     }
 
@@ -272,9 +274,20 @@ class MvcIntegrationTest {
     void ownDeliveryIsConfirmedThroughLogistics() throws Exception {
         mvc.perform(post("/entidad/recepcion").with(as("ENTIDAD")).with(csrf())
                 .param("rutaId", "ruta1").param("entregaId", "ent1").param("recibida", "true"))
-                .andExpect(redirectedUrl("/entidad/seguimiento"));
+                .andExpect(redirectedUrl("/entidad/donaciones"));
         assertThat(API.requests).anyMatch(r -> r.method().equals("POST")
                 && r.path().equals("/rutas/ruta1/entregas/ent1/confirmar-recepcion"));
+    }
+
+    @Test
+    void confirmedDeliveryWithPhotosShowsPublicationControls() throws Exception {
+        API.rutaTerminada = true;
+        API.fotosDeEvidencia = true;
+
+        mvc.perform(get("/entidad/donaciones").with(as("ENTIDAD")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Publicar en galería")))
+                .andExpect(content().string(containsString("/entidad/entregas/ruta1/ent1/fotos/foto-1/publicacion")));
     }
 
     @Test

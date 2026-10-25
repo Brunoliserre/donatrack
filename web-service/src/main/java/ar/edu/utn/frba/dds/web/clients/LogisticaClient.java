@@ -4,9 +4,17 @@ import ar.edu.utn.frba.dds.web.dto.LogisticaDtos.*;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.multipart.MultipartFile;
 
 @Component
 public class LogisticaClient {
@@ -103,4 +111,41 @@ public class LogisticaClient {
                 .uri("/rutas/{ruta}/entregas/{entrega}/{action}", rutaId, entregaId, action)
                 .body(Map.of("motivo", motivo)).retrieve().toBodilessEntity());
     }
+
+    public List<Foto> cargarFotos(String rutaId, String entregaId, List<MultipartFile> fotos) {
+        MultiValueMap<String, HttpEntity<?>> partes = new LinkedMultiValueMap<>();
+        for (MultipartFile foto : fotos) {
+            ByteArrayResource contenido;
+            try { contenido = new ByteArrayResource(foto.getBytes()) { @Override public String getFilename() { return foto.getOriginalFilename(); } }; }
+            catch (java.io.IOException exception) { throw new IllegalArgumentException("No se pudo leer una de las fotos seleccionadas.", exception); }
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.parseMediaType(foto.getContentType() == null ? MediaType.APPLICATION_OCTET_STREAM_VALUE : foto.getContentType()));
+            headers.setContentDisposition(ContentDisposition.formData().name("fotos").filename(foto.getOriginalFilename() == null ? "foto" : foto.getOriginalFilename()).build());
+            partes.add("fotos", new HttpEntity<>(contenido, headers));
+        }
+        return ApiCalls.execute("Logística", () -> {
+            Foto[] resultado = http.post().uri("/rutas/{ruta}/entregas/{entrega}/fotos", rutaId, entregaId).contentType(MediaType.MULTIPART_FORM_DATA).body(partes).retrieve().body(Foto[].class);
+            return resultado == null ? List.of() : Arrays.asList(resultado);
+        });
+    }
+
+    public void publicarFoto(String rutaId, String entregaId, String fotoId, boolean publicada) {
+        ApiCalls.execute("Logística", () -> http.patch().uri("/rutas/{ruta}/entregas/{entrega}/fotos/{foto}/publicacion", rutaId, entregaId, fotoId).body(Map.of("publicada", publicada)).retrieve().toBodilessEntity());
+    }
+
+    public List<GaleriaItem> galeria(int limit) {
+        return ApiCalls.execute("Logística", () -> {
+            GaleriaItem[] resultado = http.get().uri(uri -> uri.path("/public/galeria").queryParam("limit", limit).build()).retrieve().body(GaleriaItem[].class);
+            return resultado == null ? List.of() : Arrays.asList(resultado);
+        });
+    }
+
+    public Imagen descargarFoto(String fotoId) {
+        return ApiCalls.execute("Logística", () -> {
+            var respuesta = http.get().uri("/public/fotos/{id}", fotoId).retrieve().toEntity(byte[].class);
+            return new Imagen(respuesta.getBody() == null ? new byte[0] : respuesta.getBody(), respuesta.getHeaders().getContentType());
+        });
+    }
+
+    public record Imagen(byte[] contenido, MediaType contentType) { }
 }

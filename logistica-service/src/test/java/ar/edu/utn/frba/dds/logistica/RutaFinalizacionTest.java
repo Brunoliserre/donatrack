@@ -16,6 +16,7 @@ import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient;
 import ar.edu.utn.frba.dds.logistica.integraciones.NotificacionesClient;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.EstadoEntrega;
+import ar.edu.utn.frba.dds.logistica.models.entities.entregas.FotoEntrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.DestinoRuta;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.EstadoRuta;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
@@ -42,6 +43,11 @@ class RutaFinalizacionTest {
         e.setCodigoEntrega("don-" + id);
         e.setEstado(estado);
         return e;
+    }
+
+    private static void agregarEvidencia(Entrega entrega) {
+        entrega.agregarFoto(new FotoEntrega("foto-" + entrega.getId(),
+                "evidencias/" + entrega.getId() + "/foto.jpg", "image/jpeg", 100));
     }
 
     private static RutaReparto ruta(String id, String camionId, EstadoRuta estado, Entrega... entregas) {
@@ -71,6 +77,7 @@ class RutaFinalizacionTest {
     void cierraConLaUltimaEntrega() {
         RutaReparto r = ruta("r1", "cam-1", EstadoRuta.INICIADA,
                 entrega("e1", EstadoEntrega.EN_TRASLADO), entrega("e2", EstadoEntrega.EN_TRASLADO));
+        r.obtenerEntregas().forEach(RutaFinalizacionTest::agregarEvidencia);
         guardadas.add(r);
 
         servicio.confirmarRecepcion("e1");
@@ -110,6 +117,7 @@ class RutaFinalizacionTest {
     @DisplayName("con una ruta en curso, el camión no puede iniciar otra; cuando la termina, sí")
     void unaRutaPorVez() {
         RutaReparto enCurso = ruta("r1", "cam-1", EstadoRuta.INICIADA, entrega("e1", EstadoEntrega.EN_TRASLADO));
+        agregarEvidencia(enCurso.obtenerEntregas().get(0));
         RutaReparto siguiente = ruta("r2", "cam-1", EstadoRuta.PLANIFICADA, entrega("e2", EstadoEntrega.PENDIENTE));
         RutaReparto deOtroCamion = ruta("r3", "cam-2", EstadoRuta.PLANIFICADA, entrega("e3", EstadoEntrega.PENDIENTE));
         guardadas.addAll(List.of(enCurso, siguiente, deOtroCamion));
@@ -138,6 +146,7 @@ class RutaFinalizacionTest {
         when(rutas.findById("r1")).thenReturn(java.util.Optional.of(r));
 
         servicio.iniciarRuta("r1", "7");
+        agregarEvidencia(r.obtenerEntregas().get(0));
         servicio.confirmarRecepcion("e1");
 
         assertEquals(EstadoRuta.FINALIZADA, r.getEstado());

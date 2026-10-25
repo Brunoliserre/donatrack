@@ -5,6 +5,7 @@ import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient.InfoNotifica
 import ar.edu.utn.frba.dds.logistica.integraciones.NotificacionesClient;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.EstadoEntrega;
+import ar.edu.utn.frba.dds.logistica.models.entities.entregas.FotoEntrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.DestinoRuta;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.EstadoRuta;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
@@ -64,6 +65,10 @@ class RutaServiceTest {
         medio.tipo = tipo;
         medio.detalle = detalle;
         return new InfoNotificacionDonacion(donacionId, List.of(medio), "Entidad Test");
+    }
+
+    private void agregarEvidencia(Entrega entrega) {
+        entrega.agregarFoto(new FotoEntrega("foto-1", "evidencias/" + entrega.getId() + "/foto-1.jpg", "image/jpeg", 100));
     }
 
     // --- iniciarRuta ---
@@ -138,6 +143,7 @@ class RutaServiceTest {
     void confirmarRecepcion_llamaConfirmarEntregaEnDonacionesService() {
         Entrega entrega = entregaConId("e-5", "don-5");
         entrega.marcarEnTraslado("cam-1");
+        agregarEvidencia(entrega);
         RutaReparto ruta = rutaConEntregas("r-20", entrega);
 
         when(rutaRepository.findAll()).thenReturn(List.of(ruta));
@@ -154,6 +160,7 @@ class RutaServiceTest {
     void confirmarRecepcion_notificaEntregaExitosaCuandoHayMedioContacto() {
         Entrega entrega = entregaConId("e-5", "don-5");
         entrega.marcarEnTraslado("cam-1");
+        agregarEvidencia(entrega);
         RutaReparto ruta = rutaConEntregas("r-20", entrega);
         InfoNotificacionDonacion info = infoConMedio(5L, "WHATSAPP", "+5491112345678");
 
@@ -171,6 +178,7 @@ class RutaServiceTest {
     void confirmarRecepcion_cambiaEstadoAEntregada() {
         Entrega entrega = entregaConId("e-5", "don-5");
         entrega.marcarEnTraslado("cam-1");
+        agregarEvidencia(entrega);
         RutaReparto ruta = rutaConEntregas("r-20", entrega);
 
         when(rutaRepository.findAll()).thenReturn(List.of(ruta));
