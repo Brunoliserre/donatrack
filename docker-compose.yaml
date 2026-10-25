@@ -198,6 +198,7 @@ services:
       DONACIONES_SERVICE_URL: http://donaciones-service:8081
       INCENTIVOS_SERVICE_URL: http://incentivos-service:8083
       LOGISTICA_SERVICE_URL: http://logistica-service:8084
+      NOTIFICACIONES_SERVICE_URL: http://notificaciones-service:8082
     depends_on:
       auth-service:
         condition: service_started

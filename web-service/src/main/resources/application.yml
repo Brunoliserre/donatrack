@@ -35,6 +35,7 @@ web:
     donaciones: ${DONACIONES_SERVICE_URL:http://localhost:8081}
     incentivos: ${INCENTIVOS_SERVICE_URL:http://localhost:8083}
     logistica: ${LOGISTICA_SERVICE_URL:http://localhost:8084}
+    notificaciones: ${NOTIFICACIONES_SERVICE_URL:http://localhost:8082}
     # Alta de cuentas de choferes (API del auth-service, con el token de la persona administradora).
     auth: ${AUTH_INTERNAL_URL:${AUTH_ISSUER:http://localhost:8085}}
     connect-timeout: 3s

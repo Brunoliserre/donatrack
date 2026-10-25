@@ -14,7 +14,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
 
 /**
  * NotificacionService elige el medio correcto segun TipoMedio y persiste la
@@ -78,5 +82,47 @@ class NotificacionServiceTest {
         service().notificar(dto);
 
         verify(notificador).enviar(any(Notificacion.class), eq(notificadorWhatsApp));
+    }
+
+    @Test
+    @DisplayName("la notificacion queda asociada al usuario para mostrarse en su campanita")
+    void notificarGuardaElUsuarioDestinatario() {
+        NotificacionRequestDTO dto = new NotificacionRequestDTO(
+                TipoEvento.DONACION_ASIGNADA_DONANTE, "ana@mail.com", TipoMedio.EMAIL, "Tu donacion fue asignada", "DONANTE:7");
+
+        service().notificar(dto);
+
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(notificacionRepository).save(captor.capture());
+        assertEquals("DONANTE:7", captor.getValue().getUsuarioId());
+        assertFalse(captor.getValue().isLeida());
+    }
+
+    @Test
+    @DisplayName("si el proveedor falla igual se guarda la notificacion (queda pendiente y se ve en la campanita)")
+    void notificarGuardaAunqueFalleElProveedor() {
+        doThrow(new RuntimeException("proveedor caido")).when(notificador).enviar(any(Notificacion.class), any());
+        NotificacionRequestDTO dto = new NotificacionRequestDTO(
+                TipoEvento.ENTREGA_CONFIRMADA, "ana@mail.com", TipoMedio.EMAIL, "Entregada", "DONANTE:7");
+
+        service().notificar(dto);
+
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(notificacionRepository).save(captor.capture());
+        assertEquals(EstadoNotificacion.PENDIENTE, captor.getValue().getEstado());
+    }
+
+    @Test
+    @DisplayName("marcarLeidas marca todas las pendientes de lectura del usuario")
+    void marcarLeidasMarcaTodasLasDelUsuario() {
+        Notificacion a = new Notificacion("x", "m1", TipoEvento.INICIO_RUTA, TipoMedio.EMAIL);
+        Notificacion b = new Notificacion("x", "m2", TipoEvento.INICIO_RUTA, TipoMedio.EMAIL);
+        when(notificacionRepository.findByUsuarioIdAndLeidaFalse("ENTIDAD:3")).thenReturn(List.of(a, b));
+
+        service().marcarLeidas("ENTIDAD:3");
+
+        assertTrue(a.isLeida());
+        assertTrue(b.isLeida());
+        verify(notificacionRepository).saveAll(List.of(a, b));
     }
 }
