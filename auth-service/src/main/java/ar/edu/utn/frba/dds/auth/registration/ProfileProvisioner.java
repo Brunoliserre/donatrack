@@ -40,9 +40,9 @@ public class ProfileProvisioner {
             body.put("documento", Long.parseLong(legal ? form.getCuit() : form.getDocumento()));
             body.put("direccion", form.getDireccion());
             body.put("genero", form.getGenero());
+            if (!legal) body.put("fechaNacimiento", form.getFechaNacimiento());
             body.put("rubro", form.getRubro());
             body.put("mediosContactos", contacts(form));
-            // La maqueta pide edad, pero el dominio usa fechaNacimiento. No inventar una fecha.
         }
         var response = http.post().uri(path).body(body).retrieve().body(ProfileResponse.class);
         if (response == null || response.id() == null || response.id() <= 0) {

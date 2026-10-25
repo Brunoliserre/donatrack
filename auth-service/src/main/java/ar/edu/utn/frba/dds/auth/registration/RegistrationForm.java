@@ -3,8 +3,10 @@ package ar.edu.utn.frba.dds.auth.registration;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
 
 public class RegistrationForm {
     @NotNull @Pattern(regexp = "DONANTE|ENTIDAD", message = "Seleccioná donante o entidad.")
@@ -15,7 +17,7 @@ public class RegistrationForm {
     @Size(max = 150) private String razonSocial;
     @Pattern(regexp = "[0-9]{7,13}|", message = "El documento debe contener entre 7 y 13 dígitos.") private String documento;
     @Pattern(regexp = "[0-9]{11}|", message = "El CUIT debe contener 11 dígitos.") private String cuit;
-    @Min(0) @Max(130) private Integer edad;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @PastOrPresent private LocalDate fechaNacimiento;
     @Size(max = 60) private String genero;
     @Size(max = 100) private String rubro;
     @NotBlank @Size(max = 250) private String direccion;
@@ -33,6 +35,10 @@ public class RegistrationForm {
     @AssertTrue(message = "Ingresá el documento del donante (DNI o CUIT según corresponda).")
     public boolean isDocumentComplete() {
         return !"DONANTE".equals(role) || ("juridica".equals(persona) ? present(cuit) : present(documento));
+    }
+    @AssertTrue(message = "Ingresá una fecha de nacimiento válida.")
+    public boolean isBirthDateComplete() {
+        return "juridica".equals(persona) || fechaNacimiento != null;
     }
     @AssertTrue(message = "Las contraseñas no coinciden.")
     public boolean isPasswordConfirmed() { return password != null && password.equals(confirmPassword); }
@@ -53,7 +59,7 @@ public class RegistrationForm {
     public String getRazonSocial() { return razonSocial; } public void setRazonSocial(String v) { razonSocial = v; }
     public String getDocumento() { return documento; } public void setDocumento(String v) { documento = v; }
     public String getCuit() { return cuit; } public void setCuit(String v) { cuit = v; }
-    public Integer getEdad() { return edad; } public void setEdad(Integer v) { edad = v; }
+    public LocalDate getFechaNacimiento() { return fechaNacimiento; } public void setFechaNacimiento(LocalDate v) { fechaNacimiento = v; }
     public String getGenero() { return genero; } public void setGenero(String v) { genero = v; }
     public String getRubro() { return rubro; } public void setRubro(String v) { rubro = v; }
     public String getDireccion() { return direccion; } public void setDireccion(String v) { direccion = v; }

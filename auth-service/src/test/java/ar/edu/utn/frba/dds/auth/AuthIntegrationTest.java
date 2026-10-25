@@ -90,8 +90,12 @@ class AuthIntegrationTest {
         accounts.activate(id, role, 42); return id;
     }
     MockHttpServletRequestBuilder registration(String email, String role) {
+        return registration(email, role, "1990-05-10");
+    }
+    MockHttpServletRequestBuilder registration(String email, String role, String fechaNacimiento) {
         return post("/auth/registro").with(csrf()).param("role", role).param("persona", "humana")
                 .param("nombre", "Ana").param("apellido", "Pérez").param("documento", "12345678")
+                .param("fechaNacimiento", fechaNacimiento)
                 .param("direccion", "Medrano 951").param("email", email)
                 .param("password", PASSWORD).param("confirmPassword", PASSWORD);
     }
@@ -101,6 +105,7 @@ class AuthIntegrationTest {
                 .andExpect(content().string(containsString("name=\"password\"")));
         mvc.perform(get("/auth/registro?role=ENTIDAD")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"contacts\"")))
+                .andExpect(content().string(containsString("id=\"fechaNacimiento\"")))
                 .andExpect(content().string(containsString("id=\"pass2\"")));
     }
     @Test void createsDonorAccountWithHashAndServerAssignedProfile() throws Exception {
@@ -111,7 +116,8 @@ class AuthIntegrationTest {
         assertThat(account.status()).isEqualTo("ACTIVE"); assertThat(account.role()).isEqualTo("DONANTE");
         assertThat(account.businessId()).isEqualTo(42); assertThat(account.passwordHash()).doesNotContain(PASSWORD);
         assertThat(passwords.matches(PASSWORD, account.passwordHash())).isTrue();
-        assertThat(requests).hasSize(1); assertThat(requests.getFirst()).startsWith("/donantes ").doesNotContain(PASSWORD);
+        assertThat(requests).hasSize(1); assertThat(requests.getFirst()).startsWith("/donantes ")
+                .contains("\"fechaNacimiento\":\"1990-05-10\"").doesNotContain(PASSWORD);
     }
     @Test void profileProvisioningSendsServiceToken() throws Exception {
         mvc.perform(registration(email(), "DONANTE")).andExpect(redirectedUrl("/auth/login?role=DONANTE"));
@@ -138,6 +144,11 @@ class AuthIntegrationTest {
     }
     @Test void invalidPasswordConfirmationDoesNotProvisionAnything() throws Exception {
         mvc.perform(registration(email(), "DONANTE").param("confirmPassword", "different"))
+                .andExpect(status().isOk()).andExpect(model().attributeHasErrors("registrationForm"));
+        assertThat(requests).isEmpty();
+    }
+    @Test void futureBirthDateDoesNotProvisionAnything() throws Exception {
+        mvc.perform(registration(email(), "DONANTE", "2999-01-01"))
                 .andExpect(status().isOk()).andExpect(model().attributeHasErrors("registrationForm"));
         assertThat(requests).isEmpty();
     }
