@@ -55,12 +55,14 @@ document.querySelectorAll('[data-role-tabs]').forEach(tabs => {
     const submit = form.querySelector('[data-login-submit]');
     if (submit) submit.textContent = 'Ingresar como ' + labels[role];
     const register = document.getElementById('registerLink');
-    // Los choferes no se registran: la cuenta se la crea la administración.
+    // Choferes y administración no se registran: el registro solo da de alta donantes y entidades.
     const choferNote = document.getElementById('choferNote');
-    if (register) register.parentElement.hidden = role === 'CHOFER';
+    const adminNote = document.getElementById('adminNote');
+    if (register) register.parentElement.hidden = role === 'CHOFER' || role === 'ADMIN';
     if (choferNote) choferNote.hidden = role !== 'CHOFER';
-    if (register && role !== 'CHOFER') {
-      register.textContent = role === 'ADMIN' ? 'Solicitar acceso de administrador' : 'Registrate como ' + labels[role];
+    if (adminNote) adminNote.hidden = role !== 'ADMIN';
+    if (register && role !== 'CHOFER' && role !== 'ADMIN') {
+      register.textContent = 'Registrate como ' + labels[role];
       register.href = '/auth/registro?role=' + (role === 'ENTIDAD' ? 'ENTIDAD' : 'DONANTE');
     }
   };

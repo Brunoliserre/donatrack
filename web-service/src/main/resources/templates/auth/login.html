@@ -29,16 +29,20 @@
           <p class="form-note"><a href="#"
               data-unavailable="La recuperación de contraseña todavía no está implementada.">¿Olvidaste tu
               contraseña?</a></p>
-          <p class="message error" role="alert" th:if="${param.error != null}">No se pudo iniciar sesión. Revisá tus
-            credenciales y que la cuenta esté habilitada.</p>
+          <p class="message error" role="alert" th:if="${param.error != null and param.error[0] == 'rol'}">Esta cuenta
+            no corresponde al tipo de ingreso elegido. Seleccioná la pestaña de tu tipo de cuenta.</p>
+          <p class="message error" role="alert" th:if="${param.error != null and param.error[0] != 'rol'}">No se pudo
+            iniciar sesión. Revisá tus credenciales y que la cuenta esté habilitada.</p>
           <button id="submitBtn" data-login-submit class="btn btn-primary btn-block"
             th:text="${selectedRole == 'ADMIN' ? 'Ingresar como administrador/a' : (selectedRole == 'ENTIDAD' ? 'Ingresar como entidad beneficiaria' : (selectedRole == 'CHOFER' ? 'Ingresar como chofer' : 'Ingresar como donante'))}"></button>
         </form>
         <p class="divider-text">¿No tenés cuenta?</p>
-        <p class="foot-note" style="margin-top:0" th:hidden="${selectedRole == 'CHOFER'}"><a id="registerLink"
-            th:href="@{/auth/registro(role=${selectedRole})}">Registrate como donante</a></p>
+        <p class="foot-note" style="margin-top:0" th:hidden="${selectedRole == 'CHOFER' or selectedRole == 'ADMIN'}"><a
+            id="registerLink" th:href="@{/auth/registro(role=${selectedRole})}">Registrate como donante</a></p>
         <p class="foot-note" id="choferNote" style="margin-top:0" th:hidden="${selectedRole != 'CHOFER'}">Las cuentas
           de chofer las crea la administración.</p>
+        <p class="foot-note" id="adminNote" style="margin-top:0" th:hidden="${selectedRole != 'ADMIN'}">Las cuentas
+          de administración no se registran desde acá: se configuran en el sistema.</p>
       </div>
     </div>
     <aside class="auth-visual">
