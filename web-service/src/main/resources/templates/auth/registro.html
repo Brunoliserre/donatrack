@@ -36,8 +36,8 @@
           <div class="form-row">
             <div class="form-field"><label for="dni">DNI <span class="req">*</span></label><input id="dni"
                 th:field="*{documento}" placeholder="12345678"></div>
-            <div class="form-field"><label for="edad">Edad <span class="req">*</span></label><input th:field="*{edad}"
-                type="number" placeholder="30"></div>
+            <div class="form-field"><label for="fechaNacimiento">Fecha de nacimiento <span class="req">*</span></label><input
+                th:field="*{fechaNacimiento}" type="date"></div>
           </div>
           <div class="form-field"><label for="genero">Género</label><select th:field="*{genero}">
               <option value="">Seleccionar</option>
