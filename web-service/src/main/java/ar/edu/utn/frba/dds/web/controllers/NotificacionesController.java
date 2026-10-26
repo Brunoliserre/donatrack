@@ -18,7 +18,7 @@ public class NotificacionesController {
 
     public NotificacionesController(NotificacionesClient client) { this.client = client; }
 
-    @GetMapping
+    @GetMapping("/mias")
     public ResponseEntity<List<Notificacion>> mias() {
         try {
             return ResponseEntity.ok(client.mias());
@@ -27,7 +27,7 @@ public class NotificacionesController {
         }
     }
 
-    @PutMapping("leidas")
+    @PostMapping("/mias/leidas")
     public ResponseEntity<Void> marcarLeidas() {
         try {
             client.marcarLeidas();

@@ -123,6 +123,10 @@ final class ApiFixture implements AutoCloseable {
             return "[" + DONACION + "," + DONACION.replace("\"id\":10,", "\"id\":11,")
                     .replace("\"nombre\":\"Sillas\"", "\"nombre\":\"Mesas\"").replace("\"cantidad\":6", "\"cantidad\":1") + "]";
         }
+        if (method.equals("GET") && path.equals("/notificaciones/mias")) {
+            return "[{\"id\":3,\"tipo\":\"ENTREGA_EXITOSA\",\"mensaje\":\"La donación fue entregada\",\"leida\":false,"
+                    + "\"fecha\":\"2026-10-20\"}]";
+        }
         if (method.equals("POST") && path.equals("/planificaciones/ahora")) {
             return "{\"donaciones\":2,\"camiones\":1,\"sinUbicacion\":1,\"requestIds\":[\"req-1\"]}";
         }

@@ -70,7 +70,7 @@ public class RegistrationForm {
     public int getDefaultContact() { return defaultContact; } public void setDefaultContact(int v) { defaultContact = v; }
 
     public static class ContactForm {
-        @NotNull @Pattern(regexp = "EMAIL|TELEFONO") private String tipo = "EMAIL";
+        @NotNull @Pattern(regexp = "EMAIL|TELEFONO|WHATSAPP") private String tipo = "EMAIL";
         @Size(max = 254) private String detalle;
         @AssertTrue(message = "Ingresá un email de contacto válido.")
         public boolean isEmailValid() {

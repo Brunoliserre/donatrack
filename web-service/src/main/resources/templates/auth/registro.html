@@ -65,6 +65,7 @@
                 th:id="'contactType-' + ${s.index}" th:field="*{contacts[__${s.index}__].tipo}">
                 <option value="EMAIL">Email</option>
                 <option value="TELEFONO">Teléfono</option>
+                <option value="WHATSAPP">WhatsApp</option>
               </select></div>
             <div class="form-field"><label th:for="'contactDetail-' + ${s.index}">Detalle</label><input
                 th:id="'contactDetail-' + ${s.index}" th:field="*{contacts[__${s.index}__].detalle}"
@@ -101,6 +102,7 @@
           <div class="form-field"><label>Tipo<select data-contact-type>
                 <option value="EMAIL">Email</option>
                 <option value="TELEFONO">Teléfono</option>
+                <option value="WHATSAPP">WhatsApp</option>
               </select></label></div>
           <div class="form-field"><label>Detalle<input data-contact-detail type="text" placeholder="Contacto"></label>
           </div><label class="radio-inline"><input type="radio" class="contact-default" name="defaultContact">

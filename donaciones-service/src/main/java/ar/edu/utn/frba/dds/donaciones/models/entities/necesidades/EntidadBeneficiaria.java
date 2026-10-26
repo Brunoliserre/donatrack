@@ -78,6 +78,17 @@ public class EntidadBeneficiaria {
         return representantes;
     }
 
+    /** Lo usa Jackson al registrar la entidad: cada representante queda vinculado (sin esto se guardaba huérfano). */
+    public void setRepresentantes(List<Representante> representantes) {
+        // Misma lista (Hibernate la sigue por orphanRemoval): se vacía y se carga, no se reemplaza.
+        if (representantes != this.representantes) {
+            List<Representante> nuevos = representantes == null ? List.of() : new ArrayList<>(representantes);
+            this.representantes.clear();
+            this.representantes.addAll(nuevos);
+        }
+        this.representantes.forEach(representante -> representante.setEntidadBeneficiaria(this));
+    }
+
     public List<Necesidad> getNecesidades() {
         return necesidades;
     }

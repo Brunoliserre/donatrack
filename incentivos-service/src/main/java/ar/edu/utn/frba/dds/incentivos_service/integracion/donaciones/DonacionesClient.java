@@ -81,6 +81,22 @@ public class DonacionesClient {
         return respuesta == null ? null : respuesta.nombreRazonSocial;
     }
 
+    /** Por dónde avisarle al donante: el medio que marcó como predeterminado o, si no marcó ninguno, el primero. */
+    public Contacto obtenerContacto(Long donanteId) {
+        try {
+            DonanteApiResponse respuesta = restClient.get().uri("/donantes/{id}", donanteId).retrieve()
+                    .body(DonanteApiResponse.class);
+            if (respuesta == null || respuesta.mediosContactos == null || respuesta.mediosContactos.isEmpty()) return null;
+            MedioContactoApiResponse medio = respuesta.mediosContactos.stream().filter(m -> m.esPredeterminado)
+                    .findFirst().orElse(respuesta.mediosContactos.get(0));
+            return medio.tipo == null || medio.detalle == null ? null : new Contacto(medio.tipo, medio.detalle);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    public record Contacto(String tipo, String detalle) { }
+
     /**
      * Espejo minimo del JSON que expone GET /donaciones/{id}. Solo se mapean
      * los campos que Incentivos necesita; el resto se ignora.
@@ -114,6 +130,14 @@ public class DonacionesClient {
     private static class DonanteApiResponse {
         public Long id;
         public String nombreRazonSocial;
+        public List<MedioContactoApiResponse> mediosContactos;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private static class MedioContactoApiResponse {
+        public String tipo;
+        public String detalle;
+        public boolean esPredeterminado;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

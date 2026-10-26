@@ -25,12 +25,13 @@ public class NotificacionController {
         return ResponseEntity.ok().build();
     }
 
-    @GetMapping
+    /** La campanita: las últimas notificaciones de quien consulta (su rol y su id, tomados del token). */
+    @GetMapping("/mias")
     public List<NotificacionBellDTO> mias(@AuthenticationPrincipal Jwt jwt) {
         return notificacionService.listarDeUsuario(usuarioId(jwt));
     }
 
-    @PutMapping("/leidas")
+    @PostMapping("/mias/leidas")
     public ResponseEntity<Void> marcarLeidas(@AuthenticationPrincipal Jwt jwt) {
         notificacionService.marcarLeidas(usuarioId(jwt));
         return ResponseEntity.noContent().build();

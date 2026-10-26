@@ -31,6 +31,7 @@ public class ResourceServerConfig {
     static final String ADMIN = "ADMIN";
     static final String DONANTE = "DONANTE";
     static final String ENTIDAD = "ENTIDAD";
+    static final String CHOFER = "CHOFER";
     static final String SERVICE = "SERVICE";
 
     /**
@@ -61,8 +62,10 @@ public class ResourceServerConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // Solo los servicios envían notificaciones (donaciones y logística); ninguna persona las dispara.
                         .requestMatchers(HttpMethod.POST, "/notificaciones").hasRole(SERVICE)
-                        .requestMatchers("/notificaciones/mias", "/notificaciones/mias/leidas")
-                                .hasAnyRole(ADMIN, DONANTE, ENTIDAD, "CHOFER")
+                        // La campanita: cada persona ve y marca como leídas solo las suyas (ver NotificacionController).
+                        .requestMatchers(HttpMethod.GET, "/notificaciones/mias").hasAnyRole(ADMIN, DONANTE, ENTIDAD, CHOFER)
+                        .requestMatchers(HttpMethod.POST, "/notificaciones/mias/leidas")
+                                .hasAnyRole(ADMIN, DONANTE, ENTIDAD, CHOFER)
                         // Por defecto, lo que no está listado es solo de administración.
                         .anyRequest().hasRole(ADMIN))
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(roles())))

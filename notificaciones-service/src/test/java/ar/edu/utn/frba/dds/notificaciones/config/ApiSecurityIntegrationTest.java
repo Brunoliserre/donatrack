@@ -76,6 +76,25 @@ class ApiSecurityIntegrationTest {
         assertEquals(403, status("POST", "/notificaciones", tokens.token("DONANTE")));
     }
 
+    // --- La campanita: cada persona ve y marca como leídas solo las suyas ---
+    @Test
+    void eachPersonListsOnlyTheirOwnNotifications() throws Exception {
+        org.mockito.Mockito.when(service.listarDeUsuario("DONANTE:7")).thenReturn(java.util.List.of());
+        assertEquals(200, status("GET", "/notificaciones/mias", tokens.token("DONANTE", 7)));
+        org.mockito.Mockito.verify(service).listarDeUsuario("DONANTE:7");
+    }
+
+    @Test
+    void eachPersonMarksOnlyTheirOwnAsRead() throws Exception {
+        assertEquals(204, status("POST", "/notificaciones/mias/leidas", tokens.token("ENTIDAD", 3)));
+        org.mockito.Mockito.verify(service).marcarLeidas("ENTIDAD:3");
+    }
+
+    @Test
+    void servicesDoNotReadTheBell() throws Exception {
+        assertEquals(403, status("GET", "/notificaciones/mias", tokens.token("SERVICE")));
+    }
+
     @Test
     void swaggerDocumentationStaysPublic() throws Exception {
         assertEquals(200, status("GET", "/v3/api-docs", null));
