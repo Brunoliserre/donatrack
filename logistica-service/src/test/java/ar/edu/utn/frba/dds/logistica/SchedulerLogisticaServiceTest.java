@@ -5,8 +5,10 @@ import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient;
 import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
 import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.dds.logistica.repositories.PlanificacionRepository;
+import ar.edu.utn.frba.dds.logistica.repositories.RutaRepository;
 import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.EstadoPlanificacion;
 import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificacionRutas;
+import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.services.PlanificacionService;
 import ar.edu.utn.frba.dds.logistica.services.SchedulerLogisticaService;
 import org.junit.jupiter.api.DisplayName;
@@ -34,11 +36,19 @@ class SchedulerLogisticaServiceTest {
     CamionRepository camionRepository;
     @Mock
     PlanificacionRepository planificacionRepository;
+    @Mock
+    RutaRepository rutaRepository;
     @InjectMocks
     SchedulerLogisticaService scheduler;
 
     private DonacionLogisticaDTO donacionDeTest(String id) {
         return new DonacionLogisticaDTO(id, "Calle Falsa 123", -34.6, -58.3, 0.0, 0.0, "Entidad Test", "eb-1");
+    }
+
+    private Camion camionDeTest(String id) {
+        Camion camion = new Camion();
+        camion.setId(id);
+        return camion;
     }
 
     @Test
@@ -141,5 +151,23 @@ class SchedulerLogisticaServiceTest {
         verify(planificacionService).planificarJornada(List.of(ubicada), camiones);
         org.junit.jupiter.api.Assertions.assertEquals(1, resultado.donaciones());
         org.junit.jupiter.api.Assertions.assertEquals(1, resultado.sinUbicacion());
+    }
+
+    @Test
+    @DisplayName("planificarPendientes - excluye camiones que ya tienen ruta para la fecha operativa")
+    void planificarPendientes_excluyeCamionesConRutaEnLaFechaOperativa() {
+        Camion libre = camionDeTest("camion-libre");
+        Camion ocupado = camionDeTest("camion-ocupado");
+        DonacionLogisticaDTO donacion = donacionDeTest("don-1");
+        RutaReparto ruta = new RutaReparto();
+        ruta.setCamionId(ocupado.getId());
+
+        when(donacionesClient.obtenerDonacionesAsignadas()).thenReturn(List.of(donacion));
+        when(camionRepository.findAll()).thenReturn(List.of(libre, ocupado));
+        when(rutaRepository.findByFechaOperativa(java.time.LocalDate.now().plusDays(1))).thenReturn(List.of(ruta));
+
+        scheduler.planificarPendientes();
+
+        verify(planificacionService).planificarJornada(List.of(donacion), List.of(libre));
     }
 }

@@ -30,6 +30,7 @@ public class RutaService {
     }
 
     public RutaReparto crear(RutaReparto ruta) {
+        exigirUnicaRutaPorCamionYFecha(ruta);
         return rutaRepository.save(ruta);
     }
 
@@ -45,6 +46,7 @@ public class RutaService {
     public RutaReparto actualizar(String id, RutaReparto datos) {
         buscarPorId(id);
         datos.setId(id);
+        exigirUnicaRutaPorCamionYFecha(datos);
         return rutaRepository.save(datos);
     }
 
@@ -77,6 +79,16 @@ public class RutaService {
                         && ruta.getCamionId().equals(otra.getCamionId()));
         if (ocupado) {
             throw new IllegalStateException("El camión ya tiene una ruta en curso: hay que terminarla antes de iniciar otra");
+        }
+    }
+
+    private void exigirUnicaRutaPorCamionYFecha(RutaReparto ruta) {
+        if (ruta.getCamionId() == null || ruta.getFechaOperativa() == null) return;
+        boolean yaTieneRuta = rutaRepository.findByFechaOperativaAndCamionId(
+                ruta.getFechaOperativa(), ruta.getCamionId()).stream()
+            .anyMatch(otra -> !java.util.Objects.equals(otra.getId(), ruta.getId()));
+        if (yaTieneRuta) {
+            throw new IllegalStateException("El camión ya tiene una ruta para la fecha operativa indicada");
         }
     }
 

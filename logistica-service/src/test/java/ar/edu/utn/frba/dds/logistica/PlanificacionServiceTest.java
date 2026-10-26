@@ -80,6 +80,13 @@ class PlanificacionServiceTest {
         return new DonacionLogisticaDTO(id, "Calle Falsa 123", -34.6, -58.3, 0.0, 0.0, "Entidad Test", "eb-1");
     }
 
+    private Camion camionDeTest() {
+        Camion camion = new Camion();
+        camion.setId("camion-1");
+        camion.setPatente("ABC-123");
+        return camion;
+    }
+
     private WebhookData webhookConStop(String truckId, String deliveryCode) {
         WebhookStop stop = new WebhookStop();
         stop.setDeliveryCode(deliveryCode);
@@ -100,7 +107,7 @@ class PlanificacionServiceTest {
     void procesarResultadoExitoso_marcaListaParaEntregarPorCadaStopDelWebhook() {
         String requestId = lanzarPlanificacion(List.of(donacionDeTest("don-1")));
 
-        when(camionRepository.findByPatente(anyString())).thenReturn(Optional.empty());
+        when(camionRepository.findByPatente("ABC-123")).thenReturn(Optional.of(camionDeTest()));
         when(rutaRepository.save(any())).thenAnswer(inv -> {
             RutaReparto r = inv.getArgument(0);
             if (r.getId() == null) r.setId("ruta-gen-1");
@@ -119,7 +126,7 @@ class PlanificacionServiceTest {
     void procesarResultadoExitoso_completaLaEntregaConLosDatosDeLaDonacion() {
         String requestId = lanzarPlanificacion(List.of(donacionDeTest("don-1")));
 
-        when(camionRepository.findByPatente(anyString())).thenReturn(Optional.empty());
+        when(camionRepository.findByPatente("ABC-123")).thenReturn(Optional.of(camionDeTest()));
         List<RutaReparto> guardadas = new java.util.ArrayList<>();
         when(rutaRepository.save(any())).thenAnswer(inv -> {
             RutaReparto r = inv.getArgument(0);
@@ -144,8 +151,8 @@ class PlanificacionServiceTest {
     }
 
     @Test
-    @DisplayName("procesarResultadoExitoso - no llama a donaciones-service si webhook sin rutas")
-    void procesarResultadoExitoso_noLlamaDonacionesClientSiWebhookNoTieneRutas() {
+    @DisplayName("procesarResultadoExitoso - rechaza un webhook que no informa las donaciones solicitadas")
+    void procesarResultadoExitoso_rechazaWebhookIncompleto() {
         String requestId = lanzarPlanificacion(List.of(donacionDeTest("don-1")));
 
         when(planificacionRepository.findById(requestId)).thenReturn(
@@ -155,7 +162,8 @@ class PlanificacionServiceTest {
         data.setRoutes(List.of());
         data.setUnassignedDeliveries(List.of());
 
-        planificacionService.procesarResultadoExitoso(requestId, data);
+        assertThrows(IllegalArgumentException.class,
+            () -> planificacionService.procesarResultadoExitoso(requestId, data));
 
         verify(donacionesClient, never()).marcarListaParaEntregar(any());
     }
@@ -176,11 +184,25 @@ class PlanificacionServiceTest {
     }
 
     @Test
+    @DisplayName("planificarJornada - envía sólo el primer lote y deja los siguientes pendientes")
+    void planificarJornada_enviaLotesDeFormaSecuencial() {
+        when(planificacionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        List<DonacionLogisticaDTO> donaciones = java.util.stream.IntStream.range(0, 101)
+            .mapToObj(i -> donacionDeTest("don-" + i)).toList();
+
+        planificacionService.planificarJornada(donaciones, List.of(camionDeTest()));
+
+        verify(planificador).solicitarPlanificacion(anyString(), any());
+        verify(planificacionRepository, atLeastOnce()).save(argThat(p ->
+            p.getEstado() == EstadoPlanificacion.PENDIENTE && p.getDonacionesSolicitadas().size() == 1));
+    }
+
+    @Test
     @DisplayName("planificarJornada - persiste la planificación con el requestId enviado al proveedor")
     void planificarJornada_persisteLaPlanificacionConElRequestId() {
         String requestId = lanzarPlanificacion(List.of(donacionDeTest("don-1")));
 
-        verify(planificacionRepository).save(argThat(p ->
+        verify(planificacionRepository, atLeastOnce()).save(argThat(p ->
             requestId.equals(p.getId()) && p.getDonacionesSolicitadas().size() == 1));
     }
 

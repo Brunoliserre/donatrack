@@ -8,6 +8,7 @@ Para probar el sistema con datos sin pasar por la interfaz. Son `bash` (en Windo
 | `seed-admin.sh` | Crea la persona administradora (la primera no se puede crear por la API). |
 | `token.sh` | Imprime un token para usar en tus propios `curl`. |
 | `crear-donacion.sh` | Crea donaciones en el estado que pidas. |
+| `probar-planificacion.sh` | Prepara administrador, donaciones asignadas, camión y chofer para planificar desde Admin. |
 | `simular-camion.sh` | Pone un camión en camino y manda su GPS, para ver el mapa de seguimiento. |
 | `seed-demo-fotos.sh` | Prepara una entidad y una entrega en traslado para cargar y publicar fotos. |
 
@@ -96,6 +97,19 @@ ocupa (el peso y el volumen que se cargan con cada bien; si se dejan vacíos se 
     cercanía) y las procesa igual que si hubieran llegado por webhook. Para la demo y el desarrollo local.
 - Para cambiar de modo: editar el `.env` y `docker compose up -d logistica-service`.
 - Lo que no entra en ningún camión queda asignado y lo toma la próxima planificación.
+
+### Prueba automatizada local
+
+El siguiente script prepara una prueba para ejecutar manualmente *Planificar ahora*: crea donaciones en
+`ASIGNACION_REALIZADA`, un camión libre y un chofer asignado a ese camión. No invoca el planificador ni crea rutas:
+el administrador debe iniciar el proceso desde la pantalla de rutas.
+
+```bash
+bash scripts/probar-planificacion.sh
+```
+
+Acepta `-n N`, `--entidad ID` y `--donante ID`. La entidad debe tener coordenadas válidas; el script las verifica.
+Una ruta `PLANIFICADA` aún no tiene chofer iniciador: el chofer asignado al camión debe iniciarla desde *Mis rutas*.
 
 ## Los mismos pasos a mano, con curl
 

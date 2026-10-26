@@ -14,12 +14,18 @@ NOMBRE="${1:-admin}"
 [[ "$NOMBRE" =~ ^[A-Za-z0-9._-]{1,50}$ ]] || {
   echo "Nombre inválido: usar letras, números, punto, guion y guion bajo (máximo 50)." >&2; exit 1; }
 [ -f .env ] || { echo "Falta el archivo .env (ver .env.example)." >&2; exit 1; }
-set -a; . ./.env; set +a
+source scripts/_env.sh
 : "${MYSQL_ROOT_PASSWORD:?Definir MYSQL_ROOT_PASSWORD en .env}"
+
+DOCKER=docker
+# En WSL sin integración de Docker Desktop, docker.exe sí puede hablar con el daemon de Windows.
+if grep -qi microsoft /proc/version 2>/dev/null && command -v docker.exe >/dev/null 2>&1; then
+  DOCKER=docker.exe
+fi
 
 # La contraseña viaja por variable de entorno (MYSQL_PWD) y no por argumento, para que no aparezca en la lista de procesos.
 sql() {
-  docker compose exec -T -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql mysql -uroot -N -B donaciones_db -e "$1" < /dev/null
+  "$DOCKER" compose exec -T -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql mysql -uroot -N -B donaciones_db -e "$1" < /dev/null
 }
 
 sql "INSERT INTO administradores (nombre_usuario)

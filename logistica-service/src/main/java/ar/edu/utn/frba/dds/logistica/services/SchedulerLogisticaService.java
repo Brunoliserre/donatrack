@@ -5,8 +5,10 @@ import ar.edu.utn.frba.dds.logistica.integraciones.DonacionesClient;
 import ar.edu.utn.frba.dds.logistica.models.entities.camiones.Camion;
 import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.EstadoPlanificacion;
 import ar.edu.utn.frba.dds.logistica.models.entities.planificacion.PlanificacionRutas;
+import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.dds.logistica.repositories.PlanificacionRepository;
+import ar.edu.utn.frba.dds.logistica.repositories.RutaRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -24,15 +26,18 @@ public class SchedulerLogisticaService {
     private final PlanificacionService planificacionService;
     private final CamionRepository camionRepository;
     private final PlanificacionRepository planificacionRepository;
+    private final RutaRepository rutaRepository;
 
     public SchedulerLogisticaService(DonacionesClient donacionesClient,
-                                     PlanificacionService planificacionService,
-                                     CamionRepository camionRepository,
-                                     PlanificacionRepository planificacionRepository) {
+                                      PlanificacionService planificacionService,
+                                      CamionRepository camionRepository,
+                                      PlanificacionRepository planificacionRepository,
+                                      RutaRepository rutaRepository) {
         this.donacionesClient = donacionesClient;
         this.planificacionService = planificacionService;
         this.camionRepository = camionRepository;
         this.planificacionRepository = planificacionRepository;
+        this.rutaRepository = rutaRepository;
     }
 
     /**
@@ -55,8 +60,10 @@ public class SchedulerLogisticaService {
      * solicitud anterior: pedirlas de nuevo generaría rutas duplicadas cuando lleguen los dos resultados.
      */
     public Resultado planificarPendientes() {
-        Set<String> enEspera = planificacionRepository.findByEstado(EstadoPlanificacion.SOLICITADA).stream()
-                .filter(p -> p.esperaResultado(ESPERA_MAXIMA))
+        Set<String> enEspera = java.util.stream.Stream.concat(
+                planificacionRepository.findByEstado(EstadoPlanificacion.SOLICITADA).stream()
+                    .filter(p -> p.esperaResultado(ESPERA_MAXIMA)),
+                planificacionRepository.findByEstado(EstadoPlanificacion.PENDIENTE).stream())
                 .map(PlanificacionRutas::getDonacionesSolicitadas)
                 .flatMap(List::stream)
                 .map(DonacionLogisticaDTO::getDonacionId)
@@ -67,7 +74,14 @@ public class SchedulerLogisticaService {
         List<DonacionLogisticaDTO> donaciones = pendientes.stream()
                 .filter(d -> d.getLatitudDestino() != null && d.getLongitudDestino() != null).toList();
         int sinUbicacion = pendientes.size() - donaciones.size();
-        List<Camion> camiones = camionRepository.findAll();
+        java.time.LocalDate fechaOperativa = java.time.LocalDate.now().plusDays(1);
+        Set<String> camionesOcupados = rutaRepository.findByFechaOperativa(fechaOperativa).stream()
+                .map(RutaReparto::getCamionId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        List<Camion> camiones = camionRepository.findAll().stream()
+                .filter(camion -> !camionesOcupados.contains(camion.getId()))
+                .toList();
         if (donaciones.isEmpty() || camiones.isEmpty()) {
             return new Resultado(donaciones.size(), camiones.size(), sinUbicacion, List.of());
         }

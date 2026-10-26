@@ -27,10 +27,14 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class PlanificacionService {
@@ -58,6 +62,14 @@ public class PlanificacionService {
   public List<String> planificarJornada(List<DonacionLogisticaDTO> donaciones, List<Camion> camionesDisponibles) {
     List<String> requestIds = new ArrayList<>();
     int limite = LotePlanificacion.LIMITE_ENTREGAS_PROVEEDOR;
+    LocalDate fechaOperativa = LocalDate.now().plusDays(1);
+    List<Camion> camionesLibres = camionesDisponiblesPara(fechaOperativa, camionesDisponibles);
+    if (camionesLibres.isEmpty()) {
+      throw new IllegalStateException("No hay camiones disponibles para la fecha operativa");
+    }
+
+    PlanificacionRutas anterior = null;
+    PlanificacionRutas primera = null;
 
     for (int desde = 0; desde < donaciones.size(); desde += limite) {
       int hasta = Math.min(desde + limite, donaciones.size());
@@ -68,21 +80,29 @@ public class PlanificacionService {
 
       // Se persiste antes de enviar para que el webhook siempre encuentre la planificación
       PlanificacionRutas planificacion =
-          new PlanificacionRutas(requestId, LocalDate.now().plusDays(1), donacionesLote);
-      planificacionRepository.save(planificacion);
-
-      LotePlanificacion lote =
-          new LotePlanificacion(requestId, donacionesLote, camionesDisponibles);
-      try {
-        planificador.solicitarPlanificacion(requestId, lote);
-      } catch (RuntimeException e) {
-        // Si el proveedor no la recibió, nunca va a llegar un webhook para esta solicitud
-        planificacion.marcarFallida();
-        planificacionRepository.save(planificacion);
-        throw e;
+          new PlanificacionRutas(requestId, fechaOperativa, donacionesLote);
+      planificacion.setCamionesHabilitadosIds(camionesLibres.stream()
+          .map(Camion::getId)
+          .filter(java.util.Objects::nonNull)
+          .toList());
+      if (anterior != null) {
+        planificacion.marcarPendiente();
+        anterior.setSiguienteRequestId(requestId);
+        planificacionRepository.save(anterior);
       }
-
+      planificacionRepository.save(planificacion);
       requestIds.add(requestId);
+      if (primera == null) primera = planificacion;
+      anterior = planificacion;
+    }
+
+    try {
+      enviarAlPlanificador(primera, camionesLibres);
+    } catch (RuntimeException e) {
+      // Si el proveedor no la recibió, nunca va a llegar un webhook para esta solicitud.
+      primera.marcarFallida();
+      planificacionRepository.save(primera);
+      throw e;
     }
 
     return requestIds;
@@ -96,6 +116,7 @@ public class PlanificacionService {
       return;
     }
 
+    validarResultado(data, planificacion);
     List<RutaReparto> rutasGeneradas = convertirRutas(data, planificacion);
     List<DonacionLogisticaDTO> sinAsignar = obtenerDonacionesSinAsignar(planificacion, data);
 
@@ -121,6 +142,7 @@ public class PlanificacionService {
       log.info("Planificación [{}]: {} donaciones sin asignar quedan para la próxima planificación",
           requestId, sinAsignar.size());
     }
+    enviarSiguienteLote(planificacion);
   }
 
   public void procesarResultadoFallido(String requestId, WebhookError error) {
@@ -134,6 +156,7 @@ public class PlanificacionService {
     planificacionRepository.save(planificacion);
     log.error("Planificación fallida [{}]: {} - {}", requestId,
         error != null ? error.getCode() : null, error != null ? error.getMessage() : null);
+    enviarSiguienteLote(planificacion);
   }
 
   public EstadoPlanificacion estadoDe(String requestId) {
@@ -164,8 +187,9 @@ public class PlanificacionService {
       ruta.setEstado(EstadoRuta.PLANIFICADA);
       ruta.setSeguimientoRuta(new SeguimientoRuta());
 
-      camionRepository.findByPatente(rutaWebhook.getTruckId())
-          .ifPresent(camion -> ruta.setCamionId(camion.getId()));
+      ruta.setCamionId(camionRepository.findByPatente(rutaWebhook.getTruckId())
+          .orElseThrow(() -> new IllegalArgumentException("Camión no encontrado: " + rutaWebhook.getTruckId()))
+          .getId());
 
       if (rutaWebhook.getStops() != null) {
         for (WebhookStop stop : rutaWebhook.getStops()) {
@@ -224,5 +248,94 @@ public class PlanificacionService {
     }
 
     return sinAsignar;
+  }
+
+  private void enviarSiguienteLote(PlanificacionRutas planificacion) {
+    String siguienteRequestId = planificacion.getSiguienteRequestId();
+    if (siguienteRequestId == null) return;
+
+    PlanificacionRutas siguiente = obtenerPlanificacion(siguienteRequestId);
+    if (siguiente.getEstado() != EstadoPlanificacion.PENDIENTE) return;
+
+    List<Camion> camiones = camionesDisponiblesPara(siguiente.getFechaOperativa(), camionesDe(siguiente));
+    if (camiones.isEmpty()) {
+      // Una ruta por camión y fecha impide continuar la cadena: se libera este lote para la próxima jornada.
+      siguiente.marcarFallida();
+      planificacionRepository.save(siguiente);
+      log.warn("El lote [{}] no tiene camiones libres para {}; se reintentará en la próxima planificación",
+          siguienteRequestId, siguiente.getFechaOperativa());
+      return;
+    }
+    try {
+      enviarAlPlanificador(siguiente, camiones);
+    } catch (RuntimeException e) {
+      siguiente.marcarFallida();
+      planificacionRepository.save(siguiente);
+      log.error("No se pudo enviar el lote secuencial [{}] al planificador", siguienteRequestId, e);
+    }
+  }
+
+  private void enviarAlPlanificador(PlanificacionRutas planificacion, List<Camion> camiones) {
+    planificacion.marcarSolicitada();
+    planificacionRepository.save(planificacion);
+    LotePlanificacion lote = new LotePlanificacion(
+        planificacion.getId(), planificacion.getDonacionesSolicitadas(), camiones);
+    planificador.solicitarPlanificacion(planificacion.getId(), lote);
+  }
+
+  private List<Camion> camionesDe(PlanificacionRutas planificacion) {
+    List<Camion> camiones = new ArrayList<>();
+    camionRepository.findAllById(planificacion.getCamionesHabilitadosIds()).forEach(camiones::add);
+    return camiones;
+  }
+
+  private List<Camion> camionesDisponiblesPara(LocalDate fechaOperativa, Collection<Camion> candidatos) {
+    Set<String> ocupados = rutaRepository.findByFechaOperativa(fechaOperativa).stream()
+        .map(RutaReparto::getCamionId)
+        .filter(java.util.Objects::nonNull)
+        .collect(Collectors.toSet());
+    return candidatos.stream().filter(camion -> !ocupados.contains(camion.getId())).toList();
+  }
+
+  private void validarResultado(WebhookData data, PlanificacionRutas planificacion) {
+    Set<String> solicitadas = planificacion.getDonacionesSolicitadas().stream()
+        .map(DonacionLogisticaDTO::getDonacionId)
+        .collect(Collectors.toSet());
+    Set<String> recibidas = new HashSet<>();
+    Set<String> camionesUsados = new HashSet<>();
+
+    if (data != null && data.getRoutes() != null) {
+      for (WebhookRoute ruta : data.getRoutes()) {
+        Camion camion = camionRepository.findByPatente(ruta.getTruckId())
+            .orElseThrow(() -> new IllegalArgumentException("Camión no encontrado: " + ruta.getTruckId()));
+        if (!planificacion.getCamionesHabilitadosIds().isEmpty()
+            && !planificacion.getCamionesHabilitadosIds().contains(camion.getId())) {
+          throw new IllegalArgumentException("El camión no fue habilitado para esta planificación: " + ruta.getTruckId());
+        }
+        if (!camionesUsados.add(camion.getId())) {
+          throw new IllegalArgumentException("El camión aparece en más de una ruta: " + ruta.getTruckId());
+        }
+        if (!rutaRepository.findByFechaOperativaAndCamionId(planificacion.getFechaOperativa(), camion.getId()).isEmpty()) {
+          throw new IllegalArgumentException("El camión ya tiene una ruta para la fecha operativa: " + ruta.getTruckId());
+        }
+        if (ruta.getStops() != null) {
+          for (WebhookStop stop : ruta.getStops()) registrarEntrega(stop.getDeliveryCode(), solicitadas, recibidas);
+        }
+      }
+    }
+    if (data != null && data.getUnassignedDeliveries() != null) {
+      for (WebhookUnassignedDelivery entrega : data.getUnassignedDeliveries()) {
+        registrarEntrega(entrega.getDeliveryCode(), solicitadas, recibidas);
+      }
+    }
+    if (!recibidas.equals(solicitadas)) {
+      throw new IllegalArgumentException("El resultado no informa exactamente todas las donaciones solicitadas");
+    }
+  }
+
+  private void registrarEntrega(String deliveryCode, Set<String> solicitadas, Set<String> recibidas) {
+    if (deliveryCode == null || !solicitadas.contains(deliveryCode) || !recibidas.add(deliveryCode)) {
+      throw new IllegalArgumentException("Delivery inválido o repetido en el resultado: " + deliveryCode);
+    }
   }
 }

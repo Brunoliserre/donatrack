@@ -115,7 +115,7 @@ resolver_entidad() {
   ENTIDAD=$(api GET /entidades-beneficiarias | id_raiz 2)
   [ -z "$ENTIDAD" ] || return 0
   ENTIDAD=$(TOKEN_DE=servicio api POST /entidades-beneficiarias \
-    '{"razonSocial":"Comedor de prueba","direccion":"Calle Falsa 123"}' | id_raiz 1)
+    '{"razonSocial":"Comedor de prueba","direccion":"Av. Medrano 951, CABA"}' | id_raiz 1)
   echo "No había entidades: se creó la entidad de prueba #$ENTIDAD." >&2
 }
 
