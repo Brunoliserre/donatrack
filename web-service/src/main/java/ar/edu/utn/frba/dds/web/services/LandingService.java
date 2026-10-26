@@ -35,6 +35,7 @@ public class LandingService {
         model.addAttribute("totalDonantes",
                 disponible ? Math.toIntExact(datos.donantesRegistrados()) : null);
         model.addAttribute("recientes", disponible ? datos.recientes() : List.of());
+        model.addAttribute("puntosMapa", disponible ? datos.mapa() : List.of());
         model.addAttribute("fechasIncompletas", disponible && Boolean.TRUE.equals(datos.fechasIncompletas()));
 
         Object errorDonaciones = model.getAttribute("entregadasError");

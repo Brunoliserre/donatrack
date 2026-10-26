@@ -93,9 +93,15 @@ public final class DonacionesDtos {
         public String descripcion() { return descripcion; } public String categoria() { return categoria; } public String destino() { return destino; } public LocalDate fecha() { return fecha; }
     }
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static final class Landing { private final Long donacionesEntregadas; private final Long bienesDistribuidos; private final Long donantesRegistrados; private final Boolean fechasIncompletas; private final List<EntregaReciente> recientes;
-        @java.beans.ConstructorProperties({"donacionesEntregadas", "bienesDistribuidos", "donantesRegistrados", "fechasIncompletas", "recientes"}) @JsonCreator public Landing(Long donacionesEntregadas, Long bienesDistribuidos, Long donantesRegistrados, Boolean fechasIncompletas, List<EntregaReciente> recientes) { this.donacionesEntregadas = donacionesEntregadas; this.bienesDistribuidos = bienesDistribuidos; this.donantesRegistrados = donantesRegistrados; this.fechasIncompletas = fechasIncompletas; this.recientes = recientes == null ? List.of() : List.copyOf(recientes); }
-        public Long donacionesEntregadas() { return donacionesEntregadas; } public Long bienesDistribuidos() { return bienesDistribuidos; } public Long donantesRegistrados() { return donantesRegistrados; } public Boolean fechasIncompletas() { return fechasIncompletas; } public List<EntregaReciente> recientes() { return recientes; }
+    public static final class Landing { private final Long donacionesEntregadas; private final Long bienesDistribuidos; private final Long donantesRegistrados; private final Boolean fechasIncompletas; private final List<EntregaReciente> recientes; private final List<PuntoMapa> mapa;
+        @java.beans.ConstructorProperties({"donacionesEntregadas", "bienesDistribuidos", "donantesRegistrados", "fechasIncompletas", "recientes", "mapa"}) @JsonCreator public Landing(Long donacionesEntregadas, Long bienesDistribuidos, Long donantesRegistrados, Boolean fechasIncompletas, List<EntregaReciente> recientes, List<PuntoMapa> mapa) { this.donacionesEntregadas = donacionesEntregadas; this.bienesDistribuidos = bienesDistribuidos; this.donantesRegistrados = donantesRegistrados; this.fechasIncompletas = fechasIncompletas; this.recientes = recientes == null ? List.of() : List.copyOf(recientes); this.mapa = mapa == null ? List.of() : List.copyOf(mapa); }
+        public Long donacionesEntregadas() { return donacionesEntregadas; } public Long bienesDistribuidos() { return bienesDistribuidos; } public Long donantesRegistrados() { return donantesRegistrados; } public Boolean fechasIncompletas() { return fechasIncompletas; } public List<EntregaReciente> recientes() { return recientes; } public List<PuntoMapa> mapa() { return mapa; }
+    }
+    /** Una entidad que confirmó entregas, con su ubicación, para el mapa público de la landing. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record PuntoMapa(String entidad, String direccion, Double latitud, Double longitud, Long donaciones,
+                            Long bienes, List<String> categorias, LocalDate ultimaEntrega) {
+        public PuntoMapa { categorias = categorias == null ? List.of() : List.copyOf(categorias); }
     }
     @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY,
             getterVisibility = JsonAutoDetect.Visibility.NONE,

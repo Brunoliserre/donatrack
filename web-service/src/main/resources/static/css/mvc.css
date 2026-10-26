@@ -65,6 +65,16 @@ caption{text-align:left;padding:var(--sp-12) var(--sp-24);color:var(--ink-500);f
 .camiones-lista{list-style:none;padding:0;margin:0 var(--sp-24) var(--sp-16);display:grid;gap:var(--sp-8)}
 .camiones-lista li{display:flex;flex-wrap:wrap;gap:var(--sp-4) var(--sp-16);padding:var(--sp-8) var(--sp-12);border-radius:var(--radius-s);background:var(--bg-soft)}
 
+/* ===== Landing: mapa de entregas confirmadas y la lista de entidades ===== */
+.landing-mapa{z-index:0;overflow:hidden}
+.entregas-mapa-lista{list-style:none;padding:0;margin:var(--sp-16) auto 0;max-width:1100px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--sp-12)}
+.entrega-mapa-item{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-4);width:100%;min-height:48px;padding:var(--sp-12) var(--sp-16);text-align:left;font:inherit;color:var(--ink-700);background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius-m);cursor:pointer}
+.entrega-mapa-item:hover{border-color:var(--green-600)}
+.entrega-mapa-nombre{color:var(--ink-900)}
+.entrega-mapa-direccion,.entrega-mapa-categorias,.entrega-mapa-fecha{font-size:.85rem;color:var(--ink-500)}
+.entrega-mapa-cantidad{font-size:.85rem;color:var(--green-700);font-weight:600}
+.entrega-mapa-popup{display:grid;gap:var(--sp-4)}
+
 /* ===== Tablet y celular ===== */
 @media (max-width:960px){
   .form-row,.contact-row{gap:0}                     /* apiladas, los campos ya traen su propio margen: antes sumaban 32-34px */
@@ -97,7 +107,7 @@ caption{text-align:left;padding:var(--sp-12) var(--sp-24);color:var(--ink-500);f
   .filter-row .form-field,.filter-select{width:100%}
   .notif-panel{left:var(--sp-16);right:var(--sp-16);width:auto}
   .interaction-message{left:var(--sp-16);right:var(--sp-16);max-width:none}
-  .seguimiento-mapa{height:280px}
+  .seguimiento-mapa,.landing-mapa{height:280px}
   .panel>.map-status{margin:var(--sp-12) var(--sp-16)}
   .camiones-lista{margin:0 var(--sp-16) var(--sp-12)}
 }
