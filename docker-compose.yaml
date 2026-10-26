@@ -102,6 +102,9 @@ services:
       DB_NAME: notificaciones_db
       AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8085}
       AUTH_INTERNAL_URL: http://auth-service:8085
+      # Correos por Resend (ver .env.example)
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-DonaTrack <onboarding@resend.dev>}
     depends_on:
       mysql-init:
         condition: service_completed_successfully
@@ -172,6 +175,9 @@ services:
       AUTH_ADMIN_EMAIL: ${AUTH_ADMIN_EMAIL:-}
       AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:-}
       AUTH_ADMIN_BUSINESS_ID: ${AUTH_ADMIN_BUSINESS_ID:-0}
+      # Ingreso con Google (opcional; ver .env.example)
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       DONACIONES_SERVICE_URL: http://donaciones-service:8081
       LOGISTICA_SERVICE_URL: http://logistica-service:8084
       AUTH_DB_URL: jdbc:h2:file:/data/accounts;DB_CLOSE_ON_EXIT=FALSE

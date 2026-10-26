@@ -159,15 +159,18 @@ class AuthIntegrationTest {
         assertThat(accounts.byEmail(email).orElseThrow().status()).isEqualTo("PROVISIONING_FAILED");
         mvc.perform(registration(email, "DONANTE")).andExpect(status().isOk());
         assertThat(requests).hasSize(1);
-        mvc.perform(post("/auth/login").with(csrf()).param("email", email).param("password", PASSWORD))
-                .andExpect(redirectedUrl("/auth/login?error"));
+        mvc.perform(post("/auth/login").with(csrf()).param("email", email).param("password", PASSWORD)
+                .param("role", "DONANTE")).andExpect(redirectedUrl("/auth/login?error&role=DONANTE"));
     }
     @Test void passwordIsValidatedAndRoleTabCannotElevatePrivileges() throws Exception {
         String email = email(); String id = account(email, "DONANTE");
-        mvc.perform(post("/auth/login").with(csrf()).param("email", email).param("password", "wrong"))
-                .andExpect(redirectedUrl("/auth/login?error"));
+        mvc.perform(post("/auth/login").with(csrf()).param("email", email).param("password", "wrong")
+                .param("role", "DONANTE")).andExpect(redirectedUrl("/auth/login?error&role=DONANTE"));
+        // La pestaña de otro rol no da ese rol: se rechaza el ingreso.
+        mvc.perform(post("/auth/login").with(csrf()).param("email", email).param("password", PASSWORD)
+                .param("role", "ADMIN")).andExpect(redirectedUrl("/auth/login?error=rol&role=ADMIN"));
         var result = mvc.perform(post("/auth/login").with(csrf()).param("email", email)
-                .param("password", PASSWORD).param("role", "ADMIN"))
+                .param("password", PASSWORD).param("role", "DONANTE"))
                 .andExpect(status().is3xxRedirection()).andReturn();
         var context = (org.springframework.security.core.context.SecurityContext) result.getRequest().getSession()
                 .getAttribute("SPRING_SECURITY_CONTEXT");
@@ -184,9 +187,13 @@ class AuthIntegrationTest {
     }
     String code(String id, String verifier) throws Exception {
         var login = mvc.perform(post("/auth/login").with(csrf())
-                .param("email", accounts.byId(id).orElseThrow().email()).param("password", PASSWORD))
+                .param("email", accounts.byId(id).orElseThrow().email()).param("password", PASSWORD)
+                .param("role", accounts.byId(id).orElseThrow().role()))
                 .andExpect(status().is3xxRedirection()).andReturn();
-        var session = (org.springframework.mock.web.MockHttpSession) login.getRequest().getSession(false);
+        return code((org.springframework.mock.web.MockHttpSession) login.getRequest().getSession(false), verifier);
+    }
+    /** El código de autorización para la web, con la sesión ya autenticada en el auth. */
+    String code(org.springframework.mock.web.MockHttpSession session, String verifier) throws Exception {
         String challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(
                 java.security.MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
         String location = mvc.perform(get("/oauth2/authorize").session(session)
@@ -338,5 +345,138 @@ class AuthIntegrationTest {
                 .andExpect(content().string(containsString("Las cuentas")));
         mvc.perform(get("/auth/registro?role=CHOFER")).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("value=\"CHOFER\""))));
+    }
+
+    // --- Donante registrado por la administración: cuenta invitada y link de primer ingreso ---
+    @Autowired ar.edu.utn.frba.dds.auth.google.GoogleLoginHandler google;
+
+    private MockHttpServletRequestBuilder invitacion(String bearer, String email, long donanteId) {
+        return post("/api/invitaciones").header("Authorization", "Bearer " + bearer).contentType("application/json")
+                .content("{\"email\":\"" + email + "\",\"nombre\":\"Ana Depósito\",\"donanteId\":" + donanteId + "}");
+    }
+    private String token(String link) {
+        return UriComponentsBuilder.fromUriString(link).build().getQueryParams().getFirst("token");
+    }
+    @Test void theDepositDonorChoosesItsPasswordFromTheWelcomeLink() throws Exception {
+        String email = email();
+        String body = mvc.perform(invitacion(apiToken("SERVICE", "donatrack-api"), email, 77))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String link = json.readTree(body).get("link").asText();
+        assertThat(link).startsWith("http://localhost:8085/auth/primer-ingreso?token=");
+        var cuenta = accounts.byEmail(email).orElseThrow();
+        assertThat(cuenta.status()).isEqualTo("INVITED");
+        assertThat(cuenta.businessId()).isEqualTo(77);
+        // Hasta el primer ingreso, la cuenta no entra.
+        mvc.perform(post("/auth/login").with(csrf()).param("email", email).param("password", PASSWORD)
+                .param("role", "DONANTE")).andExpect(redirectedUrl("/auth/login?error&role=DONANTE"));
+
+        mvc.perform(get("/auth/primer-ingreso").param("token", token(link))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ana Depósito")));
+        mvc.perform(post("/auth/primer-ingreso").with(csrf()).param("token", token(link))
+                        .param("password", PASSWORD).param("confirmPassword", PASSWORD))
+                .andExpect(redirectedUrl("/auth/login?role=DONANTE"));
+        assertThat(accounts.byEmail(email).orElseThrow().status()).isEqualTo("ACTIVE");
+        mvc.perform(post("/auth/login").with(csrf()).param("email", email).param("password", PASSWORD)
+                .param("role", "DONANTE")).andExpect(redirectedUrl("http://localhost:8080/oauth2/authorization/donatrack"));
+        // El link sirve una sola vez.
+        mvc.perform(get("/auth/primer-ingreso").param("token", token(link)))
+                .andExpect(content().string(containsString("El link ya no es válido")));
+    }
+    @Test void onlyServicesInviteAndAnExistingAccountIsNotReplaced() throws Exception {
+        String email = email(); account(email, "DONANTE");
+        mvc.perform(invitacion(apiToken("ADMIN", "donatrack-api"), email(), 77)).andExpect(status().isForbidden());
+        mvc.perform(invitacion(apiToken("SERVICE", "donatrack-api"), email, 77)).andExpect(status().isConflict());
+    }
+    @Test void selfRegistrationWithTheInvitedEmailPointsToTheWelcomeEmail() throws Exception {
+        String email = email();
+        mvc.perform(invitacion(apiToken("SERVICE", "donatrack-api"), email, 78)).andExpect(status().isCreated());
+        mvc.perform(registration(email, "DONANTE")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ya te registraron en DonaTrack")));
+        assertThat(requests).isEmpty();
+    }
+
+    // --- Ingreso con Google ---
+    private org.springframework.mock.web.MockHttpServletRequest googleLogin(String sub, String email, String role,
+            org.springframework.mock.web.MockHttpServletResponse response) throws Exception {
+        var request = new org.springframework.mock.web.MockHttpServletRequest("GET", "/login/oauth2/code/google");
+        request.getSession().setAttribute(ar.edu.utn.frba.dds.auth.google.GoogleLoginHandler.ROLE_KEY, role);
+        var idToken = org.springframework.security.oauth2.core.oidc.OidcIdToken.withTokenValue("google-token")
+                .subject(sub).claim("email", email).claim("email_verified", true).claim("given_name", "Ana")
+                .claim("family_name", "Gómez").claim("name", "Ana Gómez")
+                .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(60)).build();
+        var user = new org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser(List.of(), idToken);
+        google.onAuthenticationSuccess(request, response,
+                new org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken(user, List.of(), "google"));
+        return request;
+    }
+    private org.springframework.security.core.context.SecurityContext context(
+            org.springframework.mock.web.MockHttpServletRequest request) {
+        return (org.springframework.security.core.context.SecurityContext) request.getSession()
+                .getAttribute("SPRING_SECURITY_CONTEXT");
+    }
+    @Test void googleWithTheEmailOfAnAccountLinksItAndLogsIn() throws Exception {
+        String email = email(); String id = account(email, "DONANTE");
+        var response = new org.springframework.mock.web.MockHttpServletResponse();
+        var request = googleLogin("google-" + id, email, "DONANTE", response);
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:8080/oauth2/authorization/donatrack");
+        assertThat(context(request).getAuthentication().getName()).isEqualTo(id);
+        assertThat(accounts.byGoogleSub("google-" + id)).map(AccountRepository.Account::id).contains(id);
+        // Ya vinculada, otra cuenta de Google con el mismo correo no entra.
+        var otra = new org.springframework.mock.web.MockHttpServletResponse();
+        googleLogin("otra-" + id, email, "DONANTE", otra);
+        assertThat(otra.getRedirectedUrl()).isEqualTo("/auth/login?error=google-otra&role=DONANTE");
+    }
+    /** Regresión: el token exige saber cuándo se autenticó la sesión (auth_time); sin eso, el ingreso con Google daba error. */
+    @Test void afterGoogleTheWebGetsItsTokensForTheAccount() throws Exception {
+        String email = email(); String id = account(email, "DONANTE"); String verifier = "g".repeat(64);
+        var request = googleLogin("google-token-" + id, email, "DONANTE", new org.springframework.mock.web.MockHttpServletResponse());
+        String code = code((org.springframework.mock.web.MockHttpSession) request.getSession(), verifier);
+        var body = json.readTree(mvc.perform(exchange(code, verifier)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertThat(decoder.decode(body.get("access_token").asText()).getSubject()).isEqualTo(id);
+        assertThat(decoder.decode(body.get("id_token").asText()).getClaimAsInstant("auth_time")).isNotNull();
+    }
+    @Test void googleIsTheFirstAccessOfTheDepositDonor() throws Exception {
+        String email = email();
+        mvc.perform(invitacion(apiToken("SERVICE", "donatrack-api"), email, 79)).andExpect(status().isCreated());
+        var response = new org.springframework.mock.web.MockHttpServletResponse();
+        var request = googleLogin("google-" + email, email, "DONANTE", response);
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:8080/oauth2/authorization/donatrack");
+        assertThat(accounts.byEmail(email).orElseThrow().status()).isEqualTo("ACTIVE");
+        assertThat(context(request).getAuthentication().getAuthorities()).extracting("authority").contains("ROLE_DONANTE").doesNotContain("ROLE_ADMIN", "ROLE_ENTIDAD");
+    }
+    @Test void googleDoesNotEnterAnAccountOfAnotherRole() throws Exception {
+        String email = email(); account(email, "ENTIDAD");
+        var response = new org.springframework.mock.web.MockHttpServletResponse();
+        var request = googleLogin("google-" + email, email, "DONANTE", response);
+        assertThat(response.getRedirectedUrl()).isEqualTo("/auth/login?error=rol&role=DONANTE");
+        assertThat(context(request)).isNull();
+    }
+    @Test void googleWithoutAccountCompletesTheRegistrationWithoutPassword() throws Exception {
+        String email = email();
+        var response = new org.springframework.mock.web.MockHttpServletResponse();
+        var request = googleLogin("google-" + email, email, "ENTIDAD", response);
+        assertThat(response.getRedirectedUrl()).isEqualTo("/auth/registro/google");
+        assertThat(context(request)).isNull();
+        var session = (org.springframework.mock.web.MockHttpSession) request.getSession();
+
+        mvc.perform(get("/auth/registro/google").session(session)).andExpect(status().isOk())
+                .andExpect(content().string(containsString(email)))
+                .andExpect(content().string(not(containsString("name=\"password\""))));
+        // El correo del formulario se ignora: vale el que verificó Google.
+        mvc.perform(post("/auth/registro/google").session(session).with(csrf()).param("role", "ENTIDAD")
+                        .param("persona", "juridica").param("razonSocial", "Comedor Google").param("direccion", "Medrano 951")
+                        .param("email", "otro@example.org").param("contacts[0].tipo", "EMAIL")
+                        .param("contacts[0].detalle", email).param("defaultContact", "0"))
+                .andExpect(redirectedUrl("http://localhost:8080/oauth2/authorization/donatrack"));
+        var cuenta = accounts.byEmail(email).orElseThrow();
+        assertThat(cuenta.status()).isEqualTo("ACTIVE");
+        assertThat(cuenta.role()).isEqualTo("ENTIDAD");
+        assertThat(accounts.byGoogleSub("google-" + email)).isPresent();
+        assertThat(accounts.byEmail("otro@example.org")).isEmpty();
+        assertThat(requests).singleElement().asString().startsWith("/entidades-beneficiarias");
+    }
+    @Test void withoutAPendingGoogleIdentityTheGoogleRegistrationGoesBackToLogin() throws Exception {
+        mvc.perform(get("/auth/registro/google")).andExpect(redirectedUrl("/auth/login"));
     }
 }

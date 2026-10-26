@@ -80,4 +80,42 @@ public class AccountRepository {
     public void provisioningFailed(String id) {
         jdbc.update("UPDATE auth_accounts SET status='PROVISIONING_FAILED' WHERE id=?", id);
     }
+
+    // --- Ingreso con Google ---
+    public Optional<Account> byGoogleSub(String sub) {
+        return jdbc.query(SELECT + " WHERE a.google_sub = ?", mapper, sub).stream().findFirst();
+    }
+    /** Vincula la cuenta con Google. Devuelve false si la cuenta ya estaba vinculada a otra cuenta de Google. */
+    public boolean linkGoogle(String accountId, String sub) {
+        return jdbc.update("UPDATE auth_accounts SET google_sub=? WHERE id=? AND (google_sub IS NULL OR google_sub=?)",
+                sub, accountId, sub) == 1;
+    }
+
+    // --- Cuentas que crea la administración (donantes registrados en el depósito) ---
+    /** La cuenta nace con su perfil pero deshabilitada (INVITED) hasta el primer ingreso de la persona. */
+    @Transactional
+    public String invite(String email, String hash, String name, String role, long businessId) {
+        String id = reserve(email, hash, name);
+        activate(id, role, businessId);
+        jdbc.update("UPDATE auth_accounts SET status='INVITED' WHERE id=?", id);
+        return id;
+    }
+    public void saveInvitation(String tokenHash, String accountId, java.time.LocalDateTime expiresAt) {
+        jdbc.update("INSERT INTO auth_invitations(token_hash,account_id,expires_at) VALUES(?,?,?)",
+                tokenHash, accountId, java.sql.Timestamp.valueOf(expiresAt));
+    }
+    /** La cuenta invitada de ese link, si el link no se usó, no venció y la cuenta sigue esperando su primer ingreso. */
+    public Optional<Account> byInvitation(String tokenHash) {
+        return jdbc.query(SELECT + " JOIN auth_invitations i ON i.account_id = a.id WHERE i.token_hash = ?"
+                        + " AND i.used_at IS NULL AND i.expires_at > ? AND a.status = 'INVITED'", mapper,
+                tokenHash, java.sql.Timestamp.valueOf(java.time.LocalDateTime.now())).stream().findFirst();
+    }
+    /** Primer ingreso: la cuenta queda habilitada y sus links dejan de servir. Con contraseña nula, no se cambia. */
+    @Transactional
+    public void enableInvited(String accountId, String newHash) {
+        if (newHash != null) jdbc.update("UPDATE auth_accounts SET password_hash=? WHERE id=?", newHash, accountId);
+        jdbc.update("UPDATE auth_accounts SET status='ACTIVE' WHERE id=? AND status='INVITED'", accountId);
+        jdbc.update("UPDATE auth_invitations SET used_at=? WHERE account_id=? AND used_at IS NULL",
+                java.sql.Timestamp.valueOf(java.time.LocalDateTime.now()), accountId);
+    }
 }

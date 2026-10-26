@@ -86,7 +86,7 @@ class ServiceTokenInterceptorTest {
     private RestClient client() {
         var config = new ServiceTokenConfig();
         var registrations = config.serviceClientRegistrations(
-                "http://127.0.0.1:" + auth.getAddress().getPort() + "/oauth2/token", SECRET);
+                "http://127.0.0.1:" + auth.getAddress().getPort() + "/oauth2/token", SECRET, "", "");
         var interceptor = new ServiceTokenInterceptor(config.serviceClientManager(registrations));
         return RestClient.builder().baseUrl("http://127.0.0.1:" + api.getAddress().getPort())
                 .requestInterceptor(interceptor).build();

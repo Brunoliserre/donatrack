@@ -2,8 +2,10 @@ package ar.edu.utn.frba.dds.auth.controllers;
 
 import ar.edu.utn.frba.dds.auth.registration.RegistrationForm;
 import ar.edu.utn.frba.dds.auth.registration.RegistrationService;
+import ar.edu.utn.frba.dds.auth.config.ServiceTokenConfig;
+import ar.edu.utn.frba.dds.auth.google.GoogleLoginHandler;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -14,15 +16,23 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AuthPagesController {
     private final RegistrationService registration;
     private final String web;
-    public AuthPagesController(RegistrationService registration, @Value("${auth.web-base-url}") String web) {
-        this.registration = registration; this.web = web;
+    private final boolean googleEnabled;
+    public AuthPagesController(RegistrationService registration, AuthPagesAdvice pages) {
+        this.registration = registration; this.web = pages.web(); this.googleEnabled = pages.googleEnabled();
     }
-    @ModelAttribute public void common(Model model) { model.addAttribute("webBaseUrl", web); }
     @GetMapping("/") public String home() { return "redirect:" + web + "/"; }
     @GetMapping("/auth/login")
     public String login(@RequestParam(defaultValue = "DONANTE") String role, Model model) {
         model.addAttribute("selectedRole", java.util.Set.of("DONANTE", "ENTIDAD", "CHOFER", "ADMIN").contains(role) ? role : "DONANTE");
         return "auth/login";
+    }
+    /** Ingreso o registro con Google: la pestaña elegida viaja en la sesión hasta la vuelta (GoogleLoginHandler). */
+    @GetMapping("/auth/google")
+    public String google(@RequestParam(defaultValue = "DONANTE") String role, HttpSession session) {
+        String elegido = "ENTIDAD".equals(role) ? "ENTIDAD" : "DONANTE";
+        if (!googleEnabled) return "redirect:/auth/login?role=" + elegido;
+        session.setAttribute(GoogleLoginHandler.ROLE_KEY, elegido);
+        return "redirect:/oauth2/authorization/" + ServiceTokenConfig.GOOGLE;
     }
     @GetMapping("/auth/registro")
     public String registration(@RequestParam(defaultValue = "DONANTE") String role, Model model) {

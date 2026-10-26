@@ -33,6 +33,10 @@ auth:
   refresh-token-ttl: ${AUTH_REFRESH_TOKEN_TTL:8h}
   donaciones-url: ${DONACIONES_SERVICE_URL:http://localhost:8081}
   logistica-url: ${LOGISTICA_SERVICE_URL:http://localhost:8084}
+  # Ingreso con Google (opcional): sin credenciales, el botón no se muestra. Ver .env.example.
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
   bootstrap:
     email: ${AUTH_ADMIN_EMAIL:}
     password: ${AUTH_ADMIN_PASSWORD:}

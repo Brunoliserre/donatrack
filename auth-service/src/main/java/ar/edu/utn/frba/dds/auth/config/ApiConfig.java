@@ -45,6 +45,8 @@ public class ApiConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/choferes").hasRole("ADMIN")
+                        // Donaciones, al registrar un donante en el depósito: cuenta y link de primer ingreso.
+                        .requestMatchers(HttpMethod.POST, "/api/invitaciones").hasRole("SERVICE")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(decoder).jwtAuthenticationConverter(roles)))
                 .build();

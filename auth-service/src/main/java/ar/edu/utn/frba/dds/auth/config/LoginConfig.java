@@ -1,6 +1,8 @@
 package ar.edu.utn.frba.dds.auth.config;
 
 import ar.edu.utn.frba.dds.auth.accounts.AccountRepository;
+import ar.edu.utn.frba.dds.auth.controllers.AuthPagesAdvice;
+import ar.edu.utn.frba.dds.auth.google.GoogleLoginHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,11 +25,19 @@ public class LoginConfig {
 
     @Bean @Order(2)
     SecurityFilterChain pages(HttpSecurity http, @Value("${auth.web-base-url}") String web,
-            UserDetailsService users, PasswordEncoder passwords) throws Exception {
+            UserDetailsService users, PasswordEncoder passwords, AuthPagesAdvice pages,
+            GoogleLoginHandler google) throws Exception {
         var provider = new RoleCheckingProvider(users);
         provider.setPasswordEncoder(passwords);
+        if (pages.googleEnabled()) {
+            // Google solo identifica a la persona; GoogleLoginHandler la lleva a su cuenta de DonaTrack (o al registro).
+            http.oauth2Login(login -> login.loginPage("/auth/login").successHandler(google)
+                    .failureHandler((request, response, exception) -> response.sendRedirect(
+                            request.getContextPath() + "/auth/login?error=google")));
+        }
         return http.authorizeHttpRequests(request -> request
-                .requestMatchers("/", "/auth/login", "/auth/registro", "/css/**", "/js/**", "/error").permitAll()
+                .requestMatchers("/", "/auth/login", "/auth/registro", "/auth/registro/google", "/auth/google",
+                        "/auth/primer-ingreso", "/css/**", "/js/**", "/error").permitAll()
                 .anyRequest().authenticated())
                 .authenticationProvider(provider)
                 .formLogin(login -> login.loginPage("/auth/login").loginProcessingUrl("/auth/login")

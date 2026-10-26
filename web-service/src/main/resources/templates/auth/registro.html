@@ -6,7 +6,9 @@
   <section th:fragment="content" class="auth-form-side registration-side">
     <div class="auth-panel wide">
       <h1>Crear cuenta</h1>
-      <p class="sub">Registrate para empezar a usar DonaTrack</p>
+      <p class="sub" th:unless="${google}">Registrate para empezar a usar DonaTrack</p>
+      <p class="sub" th:if="${google}">Vas a ingresar con tu cuenta de Google (<strong th:text="${registrationForm.email}"></strong>).
+        Completá los datos que faltan para terminar.</p>
       <div class="role-tabs" role="tablist" aria-label="Tipo de cuenta" data-role-tabs="registerForm">
         <button type="button" class="tab-btn" role="tab" data-role="DONANTE"
           th:classappend="${selectedRole == 'DONANTE' ? 'active' : ''}">Persona donante</button>
@@ -17,7 +19,8 @@
           role="tab" data-persona="humana" aria-selected="true">Persona humana</button><button type="button"
           class="tab-btn" role="tab" data-persona="juridica" aria-selected="false">Persona jurídica</button></div>
       <!-- auth-service valida, hashea la contraseña y vincula la cuenta al perfil creado por la API. -->
-      <form id="registerForm" th:action="@{/auth/registro}" th:object="${registrationForm}" method="post" novalidate>
+      <form id="registerForm" th:action="${google} ? @{/auth/registro/google} : @{/auth/registro}"
+        th:object="${registrationForm}" method="post" novalidate>
         <input type="hidden" name="role" th:value="${selectedRole}"><input type="hidden" th:field="*{persona}">
         <div class="message error" role="alert" th:if="${#fields.hasAnyErrors()}">
           <p>Revisá los datos del formulario:</p>
@@ -70,6 +73,7 @@
           </div>
         </div>
         <button id="addContact" type="button" class="dashed-btn">+ Agregar otro medio de contacto</button>
+        <th:block th:unless="${google}">
         <p class="section-label">Credenciales de acceso</p>
         <div class="form-field"><label for="email2">Correo electrónico <span class="req">*</span></label><input
             id="email2" th:field="*{email}" type="email" placeholder="tu@email.com" autocomplete="username"></div>
@@ -81,8 +85,14 @@
           </div>
         </div>
         <p class="pending-note">Usá una contraseña de al menos 8 caracteres.</p>
+        </th:block>
         <button class="btn btn-primary btn-block">Crear cuenta</button>
       </form>
+      <div id="googleLogin" th:if="${googleEnabled and google == null}">
+        <p class="divider-text">o</p>
+        <a id="googleLink" class="btn btn-outline btn-block" th:href="@{/auth/google(role=${selectedRole})}">Registrarme
+          con Google</a>
+      </div>
       <template id="contactTemplate">
         <div class="contact-row">
           <div class="form-field"><label>Tipo<select data-contact-type>
