@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<!-- Aparte de fragments/forms.html a propósito: allí las páginas incluyen "forms :: input(...)" y Thymeleaf también toma
+     "input" como selector de elementos <input>, así que el <input> de este fragmento se colaría en cada campo. -->
+<body>
+  <!-- Campo con lo que piden las buenas prácticas: "*" y required si es obligatorio, una ayuda visible debajo (ejemplo o
+       formato; el placeholder desaparece al escribir) y el error del servidor. ayuda y obligatorio pueden ser null/false. -->
+  <div th:fragment="campo(field, label, type, obligatorio, ayuda)" class="form-field">
+    <label th:for="${field}"><span class="label-texto" th:text="${label}"></span><span class="req" th:if="${obligatorio}"
+        aria-hidden="true"> *</span></label>
+    <input th:type="${type}" th:field="*{__${field}__}" th:required="${obligatorio}"
+      th:attr="aria-describedby=${(ayuda != null ? field + '-ayuda ' : '') + field + '-error'},aria-invalid=${#fields.hasErrors(field)}"
+      th:step="${type == 'number' ? 'any' : null}">
+    <small class="field-hint" th:id="${field} + '-ayuda'" th:if="${ayuda != null}" th:text="${ayuda}"></small>
+    <small class="field-error" th:id="${field} + '-error'" th:if="${#fields.hasErrors(field)}"
+      th:errors="*{__${field}__}"></small>
+  </div>
+  <p th:fragment="leyendaObligatorios" class="field-hint form-legend">Los campos con <span class="req">*</span> son
+    obligatorios.</p>
+</body>
+
+</html>

@@ -36,7 +36,7 @@ public class ProfileProvisioner {
             boolean legal = "juridica".equals(form.getPersona());
             body.put("nombreRazonSocial", form.displayName());
             body.put("tipoDonante", legal ? "JURIDICO" : "HUMANO");
-            body.put("tipoDocumento", legal ? "CUIT" : "DNI");
+            body.put("tipoDocumento", legal ? "CUIT" : form.getTipoDocumento());
             body.put("documento", Long.parseLong(legal ? form.getCuit() : form.getDocumento()));
             body.put("direccion", form.getDireccion());
             body.put("genero", form.getGenero());

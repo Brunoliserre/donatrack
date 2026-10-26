@@ -129,6 +129,13 @@ class ChoferPaginasTest {
                 .andExpect(content().string(not(containsString("clave-gps-valor"))));
     }
 
+    @Test void theNewDriverFormMarksTheRequiredFieldsAndExplainsThem() throws Exception {
+        mvc.perform(get("/admin/choferes").with(as("ADMIN"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<details class=\"alta-plegable\">")))
+                .andExpect(content().string(containsString("aria-describedby=\"email-ayuda email-error\"")))
+                .andExpect(content().string(containsString("Camión (opcional)")));
+    }
+
     @Test void creatingADriverShowsTheTemporaryPasswordOnce() throws Exception {
         var flashMap = mvc.perform(post("/admin/choferes").with(as("ADMIN")).with(csrf())
                         .param("nombre", "Nuevo Chofer").param("email", "nuevo@flota.com").param("camionId", "cam2"))

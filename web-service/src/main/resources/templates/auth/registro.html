@@ -15,12 +15,13 @@
         <button type="button" class="tab-btn" role="tab" data-role="ENTIDAD"
           th:classappend="${selectedRole == 'ENTIDAD' ? 'active' : ''}">Entidad beneficiaria</button>
       </div>
-      <div class="role-tabs" role="tablist" aria-label="Tipo de persona"><button type="button" class="tab-btn active"
+      <!-- Solo para donantes: una entidad es siempre una organización (razón social, dirección y contactos). -->
+      <div class="role-tabs" role="tablist" aria-label="Tipo de persona" data-solo-donante><button type="button" class="tab-btn active"
           role="tab" data-persona="humana" aria-selected="true">Persona humana</button><button type="button"
           class="tab-btn" role="tab" data-persona="juridica" aria-selected="false">Persona jurídica</button></div>
       <!-- auth-service valida, hashea la contraseña y vincula la cuenta al perfil creado por la API. -->
       <form id="registerForm" th:action="${google} ? @{/auth/registro/google} : @{/auth/registro}"
-        th:object="${registrationForm}" method="post" novalidate>
+        th:object="${registrationForm}" method="post">
         <input type="hidden" name="role" th:value="${selectedRole}"><input type="hidden" th:field="*{persona}">
         <div class="message error" role="alert" th:if="${#fields.hasAnyErrors()}">
           <p>Revisá los datos del formulario:</p>
@@ -28,63 +29,88 @@
             <li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li>
           </ul>
         </div>
-        <p class="section-label">Datos personales</p>
+        <p class="field-hint form-legend">Los campos con <span class="req">*</span> son obligatorios.</p>
+        <p class="section-label"><span data-solo-donante>Datos personales</span><span data-solo-entidad hidden>Datos de la
+            entidad</span></p>
+        <!-- Solo se usa el panel de la persona elegida: los campos del otro quedan deshabilitados (app.js). -->
         <div data-persona-panel="humana">
           <div class="form-row">
-            <div class="form-field"><label for="nombre">Nombre <span class="req">*</span></label><input
-                th:field="*{nombre}" placeholder="Ana"></div>
-            <div class="form-field"><label for="apellido">Apellido <span class="req">*</span></label><input
-                th:field="*{apellido}" placeholder="Pérez"></div>
+            <div class="form-field"><label for="nombre">Nombre<span class="req" aria-hidden="true"> *</span></label><input th:field="*{nombre}" required
+                maxlength="100" autocomplete="given-name"></div>
+            <div class="form-field"><label for="apellido">Apellido<span class="req" aria-hidden="true"> *</span></label><input th:field="*{apellido}" required
+                maxlength="100" autocomplete="family-name"></div>
           </div>
           <div class="form-row">
-            <div class="form-field"><label for="dni">DNI <span class="req">*</span></label><input id="dni"
-                th:field="*{documento}" placeholder="12345678"></div>
-            <div class="form-field"><label for="fechaNacimiento">Fecha de nacimiento <span class="req">*</span></label><input
-                th:field="*{fechaNacimiento}" type="date"></div>
+            <div class="form-field"><label for="tipoDocumento">Tipo de documento<span class="req" aria-hidden="true">
+                  *</span></label><select th:field="*{tipoDocumento}" required>
+                <option value="DNI">DNI</option>
+                <option value="CUIL">CUIL</option>
+              </select></div>
+            <div class="form-field"><label for="documento">Documento<span class="req" aria-hidden="true"> *</span></label><input
+                th:field="*{documento}" inputmode="numeric" pattern="[0-9]{7,11}" maxlength="11" autocomplete="off"
+                required aria-describedby="documento-ayuda"><small class="field-hint" id="documento-ayuda">Solo números, sin
+                puntos ni guiones. DNI: 7 u 8 dígitos; CUIL: 11.</small></div>
           </div>
-          <div class="form-field"><label for="genero">Género</label><select th:field="*{genero}">
-              <option value="">Seleccionar</option>
-              <option value="Femenino">Femenino</option>
-              <option value="Masculino">Masculino</option>
-              <option value="Otro / prefiero no decir">Otro / prefiero no decir</option>
-            </select></div>
+          <div class="form-row">
+            <div class="form-field"><label for="fechaNacimiento">Fecha de nacimiento<span class="req" aria-hidden="true">
+                  *</span></label><input th:field="*{fechaNacimiento}" type="date" required autocomplete="bday"
+                th:max="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"></div>
+            <div class="form-field"><label for="genero">Género (opcional)</label><select th:field="*{genero}">
+                <option value="">Seleccionar</option>
+                <option value="Femenino">Femenino</option>
+                <option value="Masculino">Masculino</option>
+                <option value="Otro / prefiero no decir">Otro / prefiero no decir</option>
+              </select></div>
+          </div>
         </div>
         <div data-persona-panel="juridica" hidden>
-          <div class="form-field"><label for="razonSocial">Razón social</label><input th:field="*{razonSocial}"></div>
-          <div class="form-row">
-            <div class="form-field"><label for="cuit">CUIT</label><input th:field="*{cuit}"></div>
-            <div class="form-field"><label for="rubro">Rubro</label><input th:field="*{rubro}"></div>
+          <div class="form-field"><label for="razonSocial">Razón social<span class="req" aria-hidden="true">
+                *</span></label><input th:field="*{razonSocial}"
+              required maxlength="150" autocomplete="organization"></div>
+          <div class="form-row" data-solo-donante>
+            <div class="form-field"><label for="cuit">CUIT<span class="req" aria-hidden="true"> *</span></label><input
+                th:field="*{cuit}" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" autocomplete="off" required
+                aria-describedby="cuit-ayuda"><small class="field-hint" id="cuit-ayuda">11 números, sin guiones. Por
+                ejemplo: 30712345678.</small></div>
+            <div class="form-field"><label for="rubro">Rubro (opcional)</label><input th:field="*{rubro}" maxlength="100"
+                aria-describedby="rubro-ayuda"><small class="field-hint" id="rubro-ayuda">Por ejemplo: alimentos,
+                textil.</small></div>
           </div>
         </div>
-        <div class="form-field"><label for="direccion">Dirección <span class="req">*</span></label><input
-            th:field="*{direccion}" placeholder="Av. Medrano 951, CABA"></div>
-        <p class="section-label">Medios de contacto <span class="form-hint">(mínimo 1, email obligatorio)</span></p>
+        <div class="form-field"><label for="direccion">Dirección<span class="req" aria-hidden="true"> *</span></label><input th:field="*{direccion}" required
+            maxlength="250" autocomplete="street-address" aria-describedby="direccion-ayuda"><small class="field-hint"
+            id="direccion-ayuda">Calle, número y localidad. Por ejemplo: Av. Medrano 951, CABA.</small></div>
+        <p class="section-label">Medios de contacto</p>
+        <p class="field-hint" id="contactos-ayuda">Email, teléfono o WhatsApp (con código de área) para avisarte de tus
+          donaciones. Te avisamos por el predeterminado. Si no cargás ninguno, usamos el correo de tu cuenta.</p>
         <div id="contacts">
           <div class="contact-row" th:each="contact, s : *{contacts}">
             <div class="form-field"><label th:for="'contactType-' + ${s.index}">Tipo</label><select
                 th:id="'contactType-' + ${s.index}" th:field="*{contacts[__${s.index}__].tipo}">
                 <option value="EMAIL">Email</option>
                 <option value="TELEFONO">Teléfono</option>
+                <option value="WHATSAPP">WhatsApp</option>
               </select></div>
             <div class="form-field"><label th:for="'contactDetail-' + ${s.index}">Detalle</label><input
-                th:id="'contactDetail-' + ${s.index}" th:field="*{contacts[__${s.index}__].detalle}"
-                placeholder="tu@email.com"></div><label class="radio-inline"><input type="radio" class="contact-default"
-                th:field="*{defaultContact}" th:value="${s.index}"> Predeterminado</label>
+                th:id="'contactDetail-' + ${s.index}" th:field="*{contacts[__${s.index}__].detalle}" maxlength="254"
+                aria-describedby="contactos-ayuda"></div><label class="radio-inline"><input type="radio"
+                class="contact-default" th:field="*{defaultContact}" th:value="${s.index}"> Predeterminado</label>
           </div>
         </div>
         <button id="addContact" type="button" class="dashed-btn">+ Agregar otro medio de contacto</button>
         <th:block th:unless="${google}">
         <p class="section-label">Credenciales de acceso</p>
-        <div class="form-field"><label for="email2">Correo electrónico <span class="req">*</span></label><input
-            id="email2" th:field="*{email}" type="email" placeholder="tu@email.com" autocomplete="username"></div>
+        <div class="form-field"><label for="email2">Correo electrónico<span class="req" aria-hidden="true"> *</span></label><input id="email2" th:field="*{email}"
+            type="email" required maxlength="254" autocomplete="username" aria-describedby="email2-ayuda"><small
+            class="field-hint" id="email2-ayuda">Con este correo vas a iniciar sesión.</small></div>
         <div class="form-row">
-          <div class="form-field"><label for="pass1">Contraseña <span class="req">*</span></label><input id="pass1"
-              name="password" type="password" placeholder="••••••••" autocomplete="new-password"></div>
-          <div class="form-field"><label for="pass2">Confirmar contraseña <span class="req">*</span></label><input
-              id="pass2" name="confirmPassword" type="password" placeholder="••••••••" autocomplete="new-password">
+          <div class="form-field"><label for="pass1">Contraseña<span class="req" aria-hidden="true"> *</span></label><input id="pass1" name="password"
+              type="password" required minlength="8" maxlength="72" autocomplete="new-password"
+              aria-describedby="pass1-ayuda"><small class="field-hint" id="pass1-ayuda">Al menos 8 caracteres.</small></div>
+          <div class="form-field"><label for="pass2">Confirmar contraseña<span class="req" aria-hidden="true"> *</span></label><input id="pass2"
+              name="confirmPassword" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
           </div>
         </div>
-         <p class="pending-note">Usá una contraseña de al menos 8 caracteres.</p>
         </th:block>
         <p class="pending-note">Al crear la cuenta aceptás la <a th:href="${webBaseUrl + '/legal'}">información
             legal</a> y el tratamiento de tus datos según la <a th:href="${webBaseUrl + '/privacidad'}">política de
@@ -101,8 +127,10 @@
           <div class="form-field"><label>Tipo<select data-contact-type>
                 <option value="EMAIL">Email</option>
                 <option value="TELEFONO">Teléfono</option>
+                <option value="WHATSAPP">WhatsApp</option>
               </select></label></div>
-          <div class="form-field"><label>Detalle<input data-contact-detail type="text" placeholder="Contacto"></label>
+          <div class="form-field"><label>Detalle<input data-contact-detail type="text" maxlength="254"
+                aria-describedby="contactos-ayuda"></label>
           </div><label class="radio-inline"><input type="radio" class="contact-default" name="defaultContact">
             Predeterminado</label>
         </div>

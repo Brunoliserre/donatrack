@@ -12,7 +12,7 @@ public class DonanteForm {
     private String nombreRazonSocial;
     @Size(max = 100)
     private String apellido;
-    @Size(max = 60)
+    @Size(max = 30) @Pattern(regexp = "|[0-9+() -]{8,30}")
     private String telefono;
     @NotNull @Positive
     private Long documento;

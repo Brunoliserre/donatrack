@@ -241,3 +241,20 @@ caption{text-align:left;padding:var(--sp-12) var(--sp-24);color:var(--ink-500);f
 .solo-tipo{display:contents}
 .solo-tipo.no-aplica .form-field{opacity:.45}
 @media (max-width:640px){.form-plegable>summary{padding:var(--sp-16)}}
+/* Campos: ayuda visible debajo (ejemplo o formato), legible (ink-500 cumple contraste; ink-300 no) y leyenda de obligatorios. */
+.field-hint{display:block;font-size:.8rem;line-height:1.35;color:var(--ink-500);margin-top:var(--sp-4)}
+.form-hint{color:var(--ink-500)}
+.form-legend{margin:0 0 var(--sp-16)}
+.form-legend .req,.form-field label .req{color:var(--coral-600)}
+/* Un checkbox dentro de .form-field (con su ayuda debajo) no toma el estilo de los campos de texto. */
+.form-field label.check{display:flex;align-items:center;gap:var(--sp-8);margin-bottom:var(--sp-4);font-size:.95rem;font-weight:400}
+.form-field label.check input{width:auto;min-height:0;margin:0}
+/* "+ Agregar camión" / "+ Agregar chofer": el botón abre el formulario, con aire entre los dos. */
+.alta-plegable{margin-top:var(--sp-20)}
+.alta-plegable[open]>summary{margin-bottom:var(--sp-20)}
+/* Registro: los medios de contacto van sin caja (fondo y borde) y separados de su ayuda. */
+#contactos-ayuda{margin:var(--sp-4) 0 var(--sp-16)}
+.registration-side .contact-row{background:none;border:0;border-radius:0;padding:0}
+/* Login en celular: el panel no estira la grilla, y las pestañas que no entran en una fila (las cuatro de rol) pasan a dos. */
+.auth-shell>*{min-width:0}
+@media (max-width:420px){.role-tabs{flex-wrap:wrap;gap:var(--sp-4)}.role-tabs .tab-btn{flex:1 1 40%}}

@@ -55,7 +55,7 @@ class RegistrarDonacionFlujoTest {
 
     @Test void afterRegisteringTheDonorItsDonationFormComesWithTheDonorChosen() throws Exception {
         var flashMap = mvc.perform(post("/admin/registrar-donante").with(admin()).with(csrf())
-                        .param("nombreRazonSocial", "Persona de prueba").param("documento", "12345678")
+                        .param("nombreRazonSocial", "Persona de prueba").param("apellido", "Gómez").param("documento", "12345678")
                         .param("tipoDocumento", "DNI").param("tipoDonante", "HUMANO")
                         .param("fechaNacimiento", "1990-05-20").param("direccion", "Medrano 951")
                         .param("email", "persona@example.org"))
@@ -92,5 +92,19 @@ class RegistrarDonacionFlujoTest {
                 .andExpect(content().string(containsString("<datalist id=\"lista-unidades\">")))
                 .andExpect(content().string(not(containsString("data-photo"))))
                 .andExpect(content().string(not(containsString("El catálogo compartido por ID está"))));
+    }
+
+    @Test void theGoodsMarkWhatIsRequiredAndExplainEachField() throws Exception {
+        mvc.perform(get("/admin/registrar-donante").with(admin())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"bien-0-descripcion-ayuda\"")))
+                .andExpect(content().string(containsString("aria-describedby=\"bien-0-peso-ayuda\"")))
+                .andExpect(content().string(containsString("Peso por unidad, en kg (opcional)")))
+                .andExpect(content().string(containsString("aria-describedby=\"donanteBusqueda-ayuda\"")));
+        mvc.perform(post("/admin/cargar-donacion").with(admin()).with(csrf()).param("descripcion", "Mudanza")
+                        .param("bienes[0].descripcion", "Sillas").param("bienes[0].categoria", "Mobiliario")
+                        .param("bienes[0].subcategoria", "Sillas").param("bienes[0].cantidad", "6")
+                        .param("bienes[0].unidadMedida", "unidades"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Elegí un donante de la lista.")));
     }
 }

@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.dds.web;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -51,6 +52,15 @@ class CatalogoSugerenciasTest {
                 .andExpect(content().string(containsString("list=\"lista-categorias\"")))
                 .andExpect(content().string(containsString("<option value=\"Frazadas\" label=\"Abrigo\" data-categoria=\"Abrigo\" data-perecedera=\"false\"></option>")))
                 .andExpect(content().string(containsString("<option value=\"Mobiliario\" data-sabe-estado=\"true\"></option>")));
+    }
+
+    @Test void theNeedFormMarksTheRequiredFieldsAndOnlyAsksTheRecurringOnesWhenTheyApply() throws Exception {
+        mvc.perform(get("/entidad/necesidades").with(as("ENTIDAD"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("aria-describedby=\"categoria-ayuda categoria-error\"")))
+                .andExpect(content().string(containsString("id=\"tipo-ayuda\"")))
+                // Los de recurrencia se exigen solo si es recurrente (app.js les pone required al elegirla).
+                .andExpect(content().string(containsString("data-recurring-campo")))
+                .andExpect(content().string(not(containsString("data-recurring-campo required"))));
     }
 
     @Test void theDonationFormSuggestsTheCatalog() throws Exception {

@@ -8,14 +8,7 @@
     <div class="panel panel-pad editar-camion">
       <form th:action="@{/admin/camiones/{id}/editar(id=${camionId})}" method="post" th:object="${camionForm}">
         <div th:replace="~{fragments/forms :: errors}"></div>
-        <div class="form-row">
-          <div th:replace="~{fragments/forms :: input('patente', 'Patente', 'text')}"></div>
-          <div th:replace="~{fragments/forms :: input('capacidadVolumen', 'Capacidad de volumen (m³)', 'number')}">
-          </div>
-          <div th:replace="~{fragments/forms :: input('altura', 'Altura (m)', 'number')}"></div>
-          <div th:replace="~{fragments/forms :: input('capacidadCarga', 'Capacidad de carga (kg)', 'number')}"></div>
-        </div>
-        <div th:replace="~{fragments/forms :: input('identificadorGps', 'Identificador del GPS (opcional)', 'text')}"></div>
+        <th:block th:replace="~{fragments/camion :: campos}"></th:block>
         <ul class="pending-note editar-camion-gps">
           <li>Con el <strong>mismo GPS</strong>, el dispositivo sigue usando su clave.</li>
           <li>Si <strong>cambiás el GPS</strong> (por ejemplo, porque se perdió o se rompió), se genera una clave nueva

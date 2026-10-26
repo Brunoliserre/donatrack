@@ -84,23 +84,35 @@ document.querySelectorAll('[data-role-tabs]').forEach(tabs => {
     update(next.dataset.role); next.focus();
   });
   update(form.querySelector('[name=role]').value);
+  tabs.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => window.actualizarRegistro?.()));
 });
 
-document.querySelectorAll('[data-persona]').forEach(button => {
-  button.addEventListener('click', () => {
-    const persona = document.querySelector('#registerForm [name=persona]');
-    if (persona) persona.value = button.dataset.persona;
-    document.querySelectorAll('[data-persona]').forEach(tab => {
-      tab.classList.toggle('active', tab === button);
-      tab.setAttribute('aria-selected', String(tab === button));
-    });
-    document.querySelectorAll('[data-persona-panel]').forEach(panel => {
-      panel.hidden = panel.dataset.personaPanel !== button.dataset.persona;
-    });
+// Registro. Donante: persona humana (nombre, apellido, DNI, nacimiento) o jurídica (razón social, CUIT). Entidad: siempre
+// una organización, con razón social, dirección y contactos (lo que guarda el auth, ver ProfileProvisioner). Lo que no se
+// ve queda deshabilitado: ni se valida ni se envía. Se llama al cambiar la persona y la pestaña de rol.
+const registro = document.getElementById('registerForm');
+let personaDonante = registro?.querySelector('[name=persona]')?.value || 'humana';
+window.actualizarRegistro = () => {
+  if (!registro) return;
+  const donante = registro.querySelector('[name=role]').value === 'DONANTE';
+  const persona = donante ? personaDonante : 'juridica';
+  registro.querySelector('[name=persona]').value = persona;
+  document.querySelectorAll('[data-persona]').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.persona === persona);
+    tab.setAttribute('aria-selected', String(tab.dataset.persona === persona));
   });
-});
-const selectedPersona = document.querySelector('#registerForm [name=persona]');
-if (selectedPersona) document.querySelector('[data-persona="' + selectedPersona.value + '"]')?.click();
+  document.querySelectorAll('[data-persona-panel]').forEach(panel => { panel.hidden = panel.dataset.personaPanel !== persona; });
+  document.querySelectorAll('[data-solo-donante]').forEach(elemento => { elemento.hidden = !donante; });
+  document.querySelectorAll('[data-solo-entidad]').forEach(elemento => { elemento.hidden = donante; });
+  registro.querySelectorAll('[data-persona-panel] input, [data-persona-panel] select').forEach(campo => {
+    campo.disabled = Boolean(campo.closest('[hidden]'));
+  });
+};
+document.querySelectorAll('[data-persona]').forEach(button => button.addEventListener('click', () => {
+  personaDonante = button.dataset.persona;
+  window.actualizarRegistro();
+}));
+window.actualizarRegistro();
 
 const addContact = document.getElementById('addContact');
 if (addContact) addContact.addEventListener('click', () => {
@@ -255,7 +267,12 @@ if (needType) {
       button.classList.toggle('active', button.dataset.needType === needType.value);
       button.setAttribute('aria-selected', String(button.dataset.needType === needType.value));
     });
-    document.querySelectorAll('[data-recurring]').forEach(element => { element.hidden = needType.value !== 'recurrente'; });
+    const recurrente = needType.value === 'recurrente';
+    document.querySelectorAll('[data-recurring]').forEach(element => { element.hidden = !recurrente; });
+    document.querySelectorAll('[data-recurring-campo]').forEach(campo => {
+      campo.disabled = !recurrente;
+      campo.required = recurrente;
+    });
   };
   needType.addEventListener('change', update); update();
 }
@@ -286,7 +303,11 @@ if (donorType) {
       }
     }
     const juridica = donorType.value === 'JURIDICO';
-    const rotulo = (campo, texto) => { const label = document.querySelector('label[for=' + campo + ']'); if (label) label.textContent = texto; };
+    const rotulo = (campo, texto) => {
+      const label = document.querySelector('label[for=' + campo + ']');
+      const destino = label && (label.querySelector('.label-texto') || label);
+      if (destino) destino.textContent = texto;
+    };
     rotulo('documento', juridica ? 'CUIT' : 'Documento');
     rotulo('nombreRazonSocial', juridica ? 'Razón social' : 'Nombre');
   };
@@ -301,8 +322,8 @@ if (addGood) addGood.addEventListener('click', () => {
   const index = goods.querySelectorAll('[data-bien]').length;
   if (index >= 50) return;
   const row = goods.querySelector('[data-bien]').cloneNode(true);
-  row.querySelectorAll('[id],[for],[name]').forEach(element => {
-    ['id', 'for', 'name'].forEach(attr => {
+  row.querySelectorAll('[id],[for],[name],[aria-describedby]').forEach(element => {
+    ['id', 'for', 'name', 'aria-describedby'].forEach(attr => {
       if (element.hasAttribute(attr)) element.setAttribute(attr, element.getAttribute(attr)
         .replace(/bienes\[\d+\]/g, 'bienes[' + index + ']')
         .replace(/bienes\d+/g, 'bienes' + index)
@@ -493,6 +514,7 @@ if (goodsList) {
     }
     if (perecedera && vencimiento) {
       vencimiento.disabled = !perecedera.checked;
+      vencimiento.required = perecedera.checked;
       if (!perecedera.checked) vencimiento.value = '';
     }
   };

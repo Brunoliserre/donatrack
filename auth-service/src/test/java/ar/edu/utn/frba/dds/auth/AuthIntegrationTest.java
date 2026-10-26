@@ -96,6 +96,8 @@ class AuthIntegrationTest {
     MockHttpServletRequestBuilder registration(String email, String role, String fechaNacimiento) {
         return post("/auth/registro").with(csrf()).param("role", role).param("persona", "humana")
                 .param("nombre", "Ana").param("apellido", "Pérez").param("documento", "12345678")
+                // Una entidad usa la razón social; a un donante persona humana no le hace falta.
+                .param("razonSocial", "Organización de prueba")
                 .param("fechaNacimiento", fechaNacimiento)
                 .param("direccion", "Medrano 951").param("email", email)
                 .param("password", PASSWORD).param("confirmPassword", PASSWORD);
@@ -538,5 +540,42 @@ class AuthIntegrationTest {
                         .param("password", PASSWORD).param("confirmPassword", PASSWORD))
                 .andExpect(redirectedUrl("/auth/login?role=DONANTE"));
         assertThat(accounts.byEmail(email).orElseThrow().status()).isEqualTo("ACTIVE");
+    }
+
+    // --- Formulario de registro: obligatorios, ayudas y formatos ---
+    @Test void theRegistrationFormMarksTheRequiredFieldsAndExplainsThem() throws Exception {
+        mvc.perform(get("/auth/registro")).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("novalidate"))))
+                .andExpect(content().string(containsString("Los campos con <span class=\"req\">*</span> son obligatorios.")))
+                .andExpect(content().string(containsString("id=\"direccion-ayuda\"")))
+                .andExpect(content().string(containsString("data-solo-donante")))
+                .andExpect(content().string(containsString("<option value=\"WHATSAPP\">WhatsApp</option>")));
+    }
+    @Test void aMalformedPhoneOrDocumentIsRejectedWithoutCreatingAnything() throws Exception {
+        // El helper manda un documento de 8 dígitos: sirve como DNI, pero no como CUIL.
+        mvc.perform(registration(email(), "DONANTE").param("tipoDocumento", "CUIL")
+                        .param("contacts[0].tipo", "WHATSAPP").param("contacts[0].detalle", "abc"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("El DNI debe tener 7 u 8 dígitos")))
+                .andExpect(content().string(containsString("Ingresá un teléfono válido, con código de área.")));
+        assertThat(requests).isEmpty();
+    }
+    @Test void anEntityOnlyNeedsItsNameAddressAndContacts() throws Exception {
+        String email = email();
+        mvc.perform(post("/auth/registro").with(csrf()).param("role", "ENTIDAD").param("persona", "humana")
+                        .param("razonSocial", "Comedor Los Pibes").param("direccion", "Medrano 951")
+                        .param("email", email).param("password", PASSWORD).param("confirmPassword", PASSWORD)
+                        .param("contacts[0].tipo", "EMAIL").param("contacts[0].detalle", email).param("defaultContact", "0"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(accounts.byEmail(email).orElseThrow().role()).isEqualTo("ENTIDAD");
+        assertThat(requests).singleElement().asString().startsWith("/entidades-beneficiarias")
+                .contains("\"razonSocial\":\"Comedor Los Pibes\"");
+    }
+    @Test void loginAndRecoveryMarkTheRequiredFieldsWithoutPlaceholders() throws Exception {
+        for (String pagina : new String[] {"/auth/login", "/auth/recuperar"}) {
+            mvc.perform(get(pagina)).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Los campos con <span class=\"req\">*</span> son obligatorios.")))
+                    .andExpect(content().string(not(containsString("placeholder=\"tu@email.com\""))));
+        }
     }
 }

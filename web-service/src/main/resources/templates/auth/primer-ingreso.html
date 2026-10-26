@@ -18,12 +18,15 @@
           Elegí una contraseña para seguir tus donaciones.</p>
         <form th:action="@{/auth/primer-ingreso}" method="post">
           <input type="hidden" name="token" th:value="${token}">
+          <p class="field-hint form-legend">Los campos con <span class="req">*</span> son obligatorios.</p>
           <div class="form-field"><label for="email">Correo electrónico</label><input id="email" type="email"
-              th:value="${email}" autocomplete="username" readonly></div>
-          <div class="form-field"><label for="pass1">Contraseña</label><input id="pass1" name="password" type="password"
-              autocomplete="new-password" required minlength="8" maxlength="72"></div>
-          <div class="form-field"><label for="pass2">Confirmar contraseña</label><input id="pass2" name="confirmPassword"
-              type="password" autocomplete="new-password" required minlength="8" maxlength="72"></div>
+              th:value="${email}" autocomplete="username" readonly aria-describedby="email-ayuda"><small class="field-hint"
+              id="email-ayuda">El de tu cuenta: con este correo vas a iniciar sesión.</small></div>
+          <div class="form-field"><label for="pass1">Contraseña<span class="req" aria-hidden="true"> *</span></label><input id="pass1" name="password"
+              type="password" autocomplete="new-password" required minlength="8" maxlength="72"
+              aria-describedby="pass1-ayuda"><small class="field-hint" id="pass1-ayuda">Al menos 8 caracteres.</small></div>
+          <div class="form-field"><label for="pass2">Confirmar contraseña<span class="req" aria-hidden="true"> *</span></label><input id="pass2"
+              name="confirmPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></div>
           <p class="message error" role="alert" th:if="${error != null}" th:text="${error}"></p>
           <button class="btn btn-primary btn-block">Guardar contraseña</button>
         </form>

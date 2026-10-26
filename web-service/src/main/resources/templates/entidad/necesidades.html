@@ -10,31 +10,47 @@
       <div class="role-tabs" role="tablist" aria-label="Tipo de necesidad" style="max-width:320px"><button type="button"
           class="tab-btn" role="tab" data-need-type="extraordinaria">Extraordinaria</button><button type="button"
           class="tab-btn" role="tab" data-need-type="recurrente">Recurrente</button></div>
+      <p class="field-hint" id="tipo-ayuda">Extraordinaria: se pide una sola vez. Recurrente: se vuelve a pedir cada
+        cierta cantidad de días.</p>
       <form th:action="@{/entidad/necesidades}" method="post" th:object="${necesidadForm}">
         <div th:replace="~{fragments/forms :: errors}"></div>
-        <div class="form-field"><label for="tipo">Tipo de necesidad</label><select th:field="*{tipo}">
+        <p th:replace="~{fragments/campos :: leyendaObligatorios}"></p>
+        <!-- Lo eligen las pestañas de arriba; queda en el formulario para enviarlo. -->
+        <div class="visually-hidden"><label for="tipo">Tipo de necesidad</label><select th:field="*{tipo}" tabindex="-1">
             <option value="extraordinaria">Extraordinaria</option>
             <option value="recurrente">Recurrente</option>
           </select></div>
-        <div th:replace="~{fragments/forms :: input('descripcion', 'Descripción', 'text')}"></div>
+        <div th:replace="~{fragments/campos :: campo('descripcion', 'Descripción', 'text', true, 'Qué necesitan y para quién. Por ejemplo: camperas de abrigo para chicos.')}"></div>
         <div class="form-row">
-          <div th:replace="~{fragments/catalogo :: inputLista('categoria', 'Categoría', 'lista-categorias')}"></div>
-          <div th:replace="~{fragments/catalogo :: inputLista('subcategoria', 'Subcategoría', 'lista-subcategorias')}"></div>
-          <div th:replace="~{fragments/forms :: input('cantidadRequerida', 'Cantidad requerida', 'number')}"></div>
-          <label class="check"><input type="checkbox" th:field="*{perecedera}"> Bien perecedero</label>
-          <div data-recurring>
-            <div
-              th:replace="~{fragments/forms :: input('duracionDiasPeriodo', 'Duración en días (solo recurrentes)', 'number')}">
-            </div>
-          </div>
-          <div data-recurring>
-            <div
-              th:replace="~{fragments/forms :: input('fechaInicioPeriodo', 'Inicio del período (solo recurrentes)', 'date')}">
-            </div>
-          </div>
+          <div th:replace="~{fragments/catalogo :: inputLista('categoria', 'Categoría', 'lista-categorias', true, 'Elegí una de la lista para que coincida con las donaciones; si no está, escribila.')}"></div>
+          <div th:replace="~{fragments/catalogo :: inputLista('subcategoria', 'Subcategoría', 'lista-subcategorias', true, 'Por ejemplo: camperas. Elegí una de la lista o escribí una nueva.')}"></div>
+          <div class="form-field"><label for="cantidadRequerida">Cantidad requerida<span class="req" aria-hidden="true">
+                *</span></label>
+            <input type="number" th:field="*{cantidadRequerida}" required min="1" step="1" inputmode="numeric"
+              aria-describedby="cantidadRequerida-ayuda cantidadRequerida-error"
+              th:attr="aria-invalid=${#fields.hasErrors('cantidadRequerida')}">
+            <small class="field-hint" id="cantidadRequerida-ayuda">Cuántas unidades necesitan.</small>
+            <small class="field-error" id="cantidadRequerida-error" th:if="${#fields.hasErrors('cantidadRequerida')}"
+              th:errors="*{cantidadRequerida}"></small></div>
+          <div class="form-field"><label class="check"><input type="checkbox" th:field="*{perecedera}"> Es perecedero</label>
+            <small class="field-hint">Alimentos u otros bienes que vencen.</small></div>
+          <div class="form-field" data-recurring><label for="duracionDiasPeriodo">Cada cuántos días<span class="req"
+                aria-hidden="true"> *</span></label>
+            <input type="number" th:field="*{duracionDiasPeriodo}" min="1" step="1" inputmode="numeric" data-recurring-campo
+              aria-describedby="duracionDiasPeriodo-ayuda duracionDiasPeriodo-error"
+              th:attr="aria-invalid=${#fields.hasErrors('duracionDiasPeriodo')}">
+            <small class="field-hint" id="duracionDiasPeriodo-ayuda">Cada cuánto se vuelve a pedir. Por ejemplo: 30.</small>
+            <small class="field-error" id="duracionDiasPeriodo-error" th:if="${#fields.hasErrors('duracionDiasPeriodo')}"
+              th:errors="*{duracionDiasPeriodo}"></small></div>
+          <div class="form-field" data-recurring><label for="fechaInicioPeriodo">Desde cuándo<span class="req"
+                aria-hidden="true"> *</span></label>
+            <input type="date" th:field="*{fechaInicioPeriodo}" data-recurring-campo
+              aria-describedby="fechaInicioPeriodo-ayuda fechaInicioPeriodo-error"
+              th:attr="aria-invalid=${#fields.hasErrors('fechaInicioPeriodo')}">
+            <small class="field-hint" id="fechaInicioPeriodo-ayuda">El primer día del período.</small>
+            <small class="field-error" id="fechaInicioPeriodo-error" th:if="${#fields.hasErrors('fechaInicioPeriodo')}"
+              th:errors="*{fechaInicioPeriodo}"></small></div>
         </div>
-        <p class="pending-note">Elegí una categoría y subcategoría de las sugeridas para que tu necesidad coincida con
-          las donaciones; si no está, escribila.</p>
         <th:block th:replace="~{fragments/catalogo :: catalogo}"></th:block>
         <button class="btn btn-primary">Registrar necesidad</button>
       </form>

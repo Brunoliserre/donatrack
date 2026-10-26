@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<!-- Los datos de un camión, iguales en el alta (admin/camiones) y en la edición (admin/camion-editar).
+     Va dentro de un formulario con th:object="${camionForm}". -->
+<body>
+  <th:block th:fragment="campos">
+    <p th:replace="~{fragments/campos :: leyendaObligatorios}"></p>
+    <div class="form-row">
+      <div class="form-field"><label for="patente">Patente<span class="req" aria-hidden="true"> *</span></label>
+        <input type="text" th:field="*{patente}" required maxlength="10" pattern="[A-Za-z0-9 \-]{6,10}" autocomplete="off"
+          aria-describedby="patente-ayuda patente-error" th:attr="aria-invalid=${#fields.hasErrors('patente')}">
+        <small class="field-hint" id="patente-ayuda">Por ejemplo: AB123CD o ABC123. Los espacios y guiones se quitan.</small>
+        <small class="field-error" id="patente-error" th:if="${#fields.hasErrors('patente')}"
+          th:errors="*{patente}"></small></div>
+      <div class="form-field"><label for="capacidadCarga">Capacidad de carga, en kg<span class="req" aria-hidden="true">
+            *</span></label>
+        <input type="number" th:field="*{capacidadCarga}" required min="0.01" step="any" inputmode="decimal"
+          aria-describedby="capacidadCarga-ayuda capacidadCarga-error"
+          th:attr="aria-invalid=${#fields.hasErrors('capacidadCarga')}">
+        <small class="field-hint" id="capacidadCarga-ayuda">El peso máximo que puede llevar. Por ejemplo: 2000.</small>
+        <small class="field-error" id="capacidadCarga-error" th:if="${#fields.hasErrors('capacidadCarga')}"
+          th:errors="*{capacidadCarga}"></small></div>
+      <div class="form-field"><label for="capacidadVolumen">Capacidad de volumen, en m³<span class="req"
+            aria-hidden="true"> *</span></label>
+        <input type="number" th:field="*{capacidadVolumen}" required min="0.01" step="any" inputmode="decimal"
+          aria-describedby="capacidadVolumen-ayuda capacidadVolumen-error"
+          th:attr="aria-invalid=${#fields.hasErrors('capacidadVolumen')}">
+        <small class="field-hint" id="capacidadVolumen-ayuda">El espacio de la caja. Por ejemplo: 20.</small>
+        <small class="field-error" id="capacidadVolumen-error" th:if="${#fields.hasErrors('capacidadVolumen')}"
+          th:errors="*{capacidadVolumen}"></small></div>
+      <div class="form-field"><label for="altura">Altura, en metros<span class="req" aria-hidden="true"> *</span></label>
+        <input type="number" th:field="*{altura}" required min="0.01" max="10" step="any" inputmode="decimal"
+          aria-describedby="altura-ayuda altura-error" th:attr="aria-invalid=${#fields.hasErrors('altura')}">
+        <small class="field-hint" id="altura-ayuda">Altura total del camión cargado. Por ejemplo: 3,2.</small>
+        <small class="field-error" id="altura-error" th:if="${#fields.hasErrors('altura')}" th:errors="*{altura}"></small>
+      </div>
+    </div>
+    <div class="form-field"><label for="identificadorGps">Identificador del GPS (opcional)</label>
+      <input type="text" th:field="*{identificadorGps}" maxlength="50" pattern="[A-Za-z0-9._\-]*" autocomplete="off"
+        aria-describedby="identificadorGps-ayuda identificadorGps-error"
+        th:attr="aria-invalid=${#fields.hasErrors('identificadorGps')}">
+      <small class="field-hint" id="identificadorGps-ayuda">El código del dispositivo instalado en el camión. Solo letras,
+        números, punto, guion y guion bajo. Por ejemplo: GPS-AB123CD.</small>
+      <small class="field-error" id="identificadorGps-error" th:if="${#fields.hasErrors('identificadorGps')}"
+        th:errors="*{identificadorGps}"></small></div>
+  </th:block>
+</body>
+
+</html>

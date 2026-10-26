@@ -117,11 +117,14 @@ public class AdminController {
     @PostMapping("/registrar-donante")
     public String registrar(@Valid @ModelAttribute("donanteForm") DonanteForm form,
             BindingResult errors, Model model, RedirectAttributes flash) {
+        if ("HUMANO".equals(form.getTipoDonante()) && (form.getApellido() == null || form.getApellido().isBlank())) {
+            errors.rejectValue("apellido", "required", "Ingresá el apellido.");
+        }
         if ("HUMANO".equals(form.getTipoDonante()) && form.getFechaNacimiento() == null) {
             errors.rejectValue("fechaNacimiento", "required", "Ingresá la fecha de nacimiento.");
         }
         if ("JURIDICO".equals(form.getTipoDonante()) && (form.getTipoJuridico() == null || form.getTipoJuridico().isBlank())) {
-            errors.rejectValue("tipoJuridico", "required", "Seleccioná el tipo jurídico.");
+            errors.rejectValue("tipoJuridico", "required", "Seleccioná el tipo de organización.");
         }
         validarDocumento(form, errors);
         if (!errors.hasErrors()) {

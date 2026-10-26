@@ -61,6 +61,21 @@ class CamionEdicionTest {
                 .param("capacidadCarga", "2500").param("identificadorGps", gps);
     }
 
+    @Test void theTruckFormsExplainEachFieldAndRejectAMalformedPlate() throws Exception {
+        for (String pagina : new String[] {"/admin/camiones", "/admin/camiones/cam1/editar"}) {
+            mvc.perform(get(pagina).with(as("ADMIN"))).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("id=\"patente-ayuda\"")))
+                    .andExpect(content().string(containsString("Capacidad de carga, en kg")))
+                    .andExpect(content().string(containsString("Los campos con <span class=\"req\">*</span> son")));
+        }
+        mvc.perform(editar("AB 12", "GPS-AA")).andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("camionForm", "patente"))
+                .andExpect(content().string(containsString("Ingresá una patente de 6 o 7 letras y números")));
+        // Con espacios o guiones es la misma patente: se acepta y se guarda normalizada.
+        mvc.perform(editar("ae 111-aa", "GPS-AA")).andExpect(redirectedUrl("/admin/camiones"));
+        assertThat(API.requests).anyMatch(r -> r.method().equals("PUT") && r.body().contains("\"patente\":\"AE111AA\""));
+    }
+
     @Test void theListLinksToEditEachTruck() throws Exception {
         mvc.perform(get("/admin/camiones").with(as("ADMIN")))
                 .andExpect(content().string(containsString("/admin/camiones/cam1/editar")));

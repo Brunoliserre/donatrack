@@ -52,22 +52,25 @@
     <p class="pending-note">Cada chofer maneja siempre el mismo camión: ve las rutas planificadas para ese camión y
       es quien las inicia.</p>
 
-    <details th:open="${mostrarAlta}" style="margin-top:20px">
+    <details class="alta-plegable" th:open="${mostrarAlta}">
       <summary class="btn btn-primary">+ Agregar chofer</summary>
       <div class="panel panel-pad">
         <h3>Registrar chofer</h3>
         <form th:action="@{/admin/choferes}" method="post" th:object="${choferForm}">
           <div th:replace="~{fragments/forms :: errors}"></div>
+          <p th:replace="~{fragments/campos :: leyendaObligatorios}"></p>
           <div class="form-row">
-            <div th:replace="~{fragments/forms :: input('nombre', 'Nombre y apellido', 'text')}"></div>
-            <div th:replace="~{fragments/forms :: input('email', 'Correo electrónico', 'email')}"></div>
+            <div th:replace="~{fragments/campos :: campo('nombre', 'Nombre y apellido', 'text', true, 'Por ejemplo: Juan Pérez.')}"></div>
+            <div th:replace="~{fragments/campos :: campo('email', 'Correo electrónico', 'email', true, 'Con este correo inicia sesión en DonaTrack.')}"></div>
           </div>
           <div class="form-field">
-            <label for="camionId">Camión</label>
-            <select id="camionId" th:field="*{camionId}">
+            <label for="camionId">Camión (opcional)</label>
+            <select id="camionId" th:field="*{camionId}" aria-describedby="camionId-ayuda">
               <option value="">Sin camión por ahora</option>
               <option th:each="c : ${camiones}" th:value="${c.id}" th:text="${c.patente}"></option>
             </select>
+            <small class="field-hint" id="camionId-ayuda">El camión que maneja siempre. Se puede cambiar después desde la
+              lista de choferes.</small>
           </div>
           <p class="pending-note">Se crea la cuenta con una contraseña temporal, que se muestra una sola vez.</p>
           <button class="btn btn-primary">Registrar chofer</button>

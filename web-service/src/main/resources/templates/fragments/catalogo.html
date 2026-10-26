@@ -4,11 +4,15 @@
 <!-- Separado de fragments/forms.html a propósito: allí las páginas incluyen "forms :: input(...)", y Thymeleaf también
      toma "input" como selector de elementos <input>; cualquier <input> suelto en ese archivo se colaba en cada campo. -->
 <body>
-  <!-- Campo de texto con sugerencias del catálogo: se puede elegir una existente o escribir una nueva. -->
-  <div th:fragment="inputLista(field, label, lista)" class="form-field">
-    <label th:for="${field}" th:text="${label}"></label>
-    <input type="text" th:field="*{__${field}__}" th:attr="list=${lista},aria-describedby=${field} + '-error',aria-invalid=${#fields.hasErrors(field)}"
+  <!-- Campo de texto con sugerencias del catálogo: se puede elegir una existente o escribir una nueva. Como
+       fragments/campos :: campo, marca si es obligatorio y muestra una ayuda debajo (ayuda puede ser null). -->
+  <div th:fragment="inputLista(field, label, lista, obligatorio, ayuda)" class="form-field">
+    <label th:for="${field}"><span th:text="${label}"></span><span class="req" th:if="${obligatorio}" aria-hidden="true">
+        *</span></label>
+    <input type="text" th:field="*{__${field}__}" th:required="${obligatorio}" maxlength="100"
+      th:attr="list=${lista},aria-describedby=${(ayuda != null ? field + '-ayuda ' : '') + field + '-error'},aria-invalid=${#fields.hasErrors(field)}"
       autocomplete="off">
+    <small class="field-hint" th:id="${field} + '-ayuda'" th:if="${ayuda != null}" th:text="${ayuda}"></small>
     <small class="field-error" th:id="${field} + '-error'" th:if="${#fields.hasErrors(field)}"
       th:errors="*{__${field}__}"></small>
   </div>

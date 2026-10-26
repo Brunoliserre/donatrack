@@ -60,20 +60,13 @@
         </tbody>
       </table>
     </div>
-    <details th:open="${mostrarAlta}" style="margin-top:20px">
+    <details class="alta-plegable" th:open="${mostrarAlta}">
       <summary class="btn btn-primary">+ Agregar camión</summary>
       <div class="panel panel-pad">
         <h3>Registrar camión</h3>
         <form th:action="@{/admin/camiones}" method="post" th:object="${camionForm}">
           <div th:replace="~{fragments/forms :: errors}"></div>
-          <div class="form-row">
-            <div th:replace="~{fragments/forms :: input('patente', 'Patente', 'text')}"></div>
-            <div th:replace="~{fragments/forms :: input('capacidadVolumen', 'Capacidad de volumen (m³)', 'number')}">
-            </div>
-            <div th:replace="~{fragments/forms :: input('altura', 'Altura (m)', 'number')}"></div>
-            <div th:replace="~{fragments/forms :: input('capacidadCarga', 'Capacidad de carga (kg)', 'number')}"></div>
-          </div>
-          <div th:replace="~{fragments/forms :: input('identificadorGps', 'Identificador del GPS (opcional)', 'text')}"></div>
+          <th:block th:replace="~{fragments/camion :: campos}"></th:block>
           <p class="pending-note">Si cargás un GPS, al registrar el camión se genera la clave del dispositivo y se muestra
             una sola vez.</p><button class="btn btn-primary">Registrar camión</button>
         </form>

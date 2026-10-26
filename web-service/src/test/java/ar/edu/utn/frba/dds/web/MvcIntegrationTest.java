@@ -145,10 +145,10 @@ class MvcIntegrationTest {
     @Test
     void invalidTruckPreservesInputWithoutWriting() throws Exception {
         mvc.perform(post("/admin/camiones").with(as("ADMIN")).with(csrf())
-                .param("patente", "PATENTE-PRUEBA").param("capacidadVolumen", "-1")
+                .param("patente", "AB123CD").param("capacidadVolumen", "-1")
                 .param("altura", "3").param("capacidadCarga", "1000"))
                 .andExpect(status().isOk()).andExpect(model().attributeHasFieldErrors("camionForm", "capacidadVolumen"))
-                .andExpect(content().string(containsString("PATENTE-PRUEBA")));
+                .andExpect(content().string(containsString("value=\"AB123CD\"")));
         assertThat(API.requests).noneMatch(r -> r.method().equals("POST"));
     }
 
@@ -180,9 +180,25 @@ class MvcIntegrationTest {
     }
 
     @Test
-    void validDonorBindsIsoDateAndUsesBusinessContract() throws Exception {
+    void aHumanDonorNeedsTheSurnameAndTheFormMarksTheRequiredFields() throws Exception {
         mvc.perform(post("/admin/registrar-donante").with(as("ADMIN")).with(csrf())
                 .param("nombreRazonSocial", "Persona de prueba").param("documento", "12345678")
+                .param("tipoDocumento", "DNI").param("tipoDonante", "HUMANO")
+                .param("fechaNacimiento", "1990-05-20").param("direccion", "Medrano 951")
+                .param("email", "persona@example.org").param("telefono", "abc"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("donanteForm", "apellido", "telefono"))
+                .andExpect(content().string(containsString("Ingresá un teléfono válido, con código de área.")));
+        mvc.perform(get("/admin/registrar-donante").with(as("ADMIN"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Los campos con <span class=\"req\">*</span> son")))
+                .andExpect(content().string(containsString("id=\"direccion-ayuda\"")))
+                .andExpect(content().string(containsString("aria-describedby=\"direccion-ayuda direccion-error\"")));
+    }
+
+    @Test
+    void validDonorBindsIsoDateAndUsesBusinessContract() throws Exception {
+        mvc.perform(post("/admin/registrar-donante").with(as("ADMIN")).with(csrf())
+                .param("nombreRazonSocial", "Persona de prueba").param("apellido", "Gómez").param("documento", "12345678")
                 .param("tipoDocumento", "DNI").param("tipoDonante", "HUMANO")
                 .param("fechaNacimiento", "1990-05-20").param("direccion", "Medrano 951")
                 .param("email", "persona@example.org"))
