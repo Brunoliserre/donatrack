@@ -29,6 +29,8 @@ public class Entrega {
     }
 
     public void confirmarRecepcion(String camionId) {
+        // Reintento: la recepción ya quedó registrada y solo falta que donaciones la confirme.
+        if (estado == EstadoEntrega.CONFIRMACION_PENDIENTE) return;
         ValidadorEntrega.validarConfirmacionRecepcion(this);
         if (!tieneFotosCargadas()) {
             throw new IllegalArgumentException("Debe cargar al menos una foto como evidencia de la recepción");

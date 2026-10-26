@@ -290,6 +290,15 @@ class MvcIntegrationTest {
                 .andExpect(content().string(containsString("/entidad/entregas/ruta1/ent1/fotos/foto-1/publicacion")));
     }
 
+    @Test void entityPhotosRespectTheLimitsBeforeReachingLogistics() throws Exception {
+        var grande = new org.springframework.mock.web.MockMultipartFile("fotos", "grande.jpg", "image/jpeg",
+                new byte[5 * 1024 * 1024 + 1]);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .multipart("/entidad/entregas/ruta1/ent1/fotos").file(grande).with(as("ENTIDAD")).with(csrf()))
+                .andExpect(redirectedUrl("/entidad/donaciones"))
+                .andExpect(flash().attribute("error", "Podés cargar hasta 5 fotos por entrega, de hasta 5 MB cada una."));
+    }
+
     @Test
     void csvUploadStartsBackgroundImportAndRedirectsToStatus() throws Exception {
         mvc.perform(multipart("/admin/importar-csv")

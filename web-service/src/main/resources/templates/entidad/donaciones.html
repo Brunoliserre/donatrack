@@ -59,7 +59,14 @@
                     th:value="${a.envio.rutaId}"><input type="hidden" name="entregaId"
                     th:value="${a.envio.entrega.id}"><button class="btn btn-primary btn-sm" name="recibida"
                     value="true">Confirmar</button></form>
-              </div><span th:if="${a.envio.entrega.estado == 'CONFIRMACION_PENDIENTE'}" class="metric-note">Confirmando la donación.</span>
+              </div>
+              <div class="actions" th:if="${a.envio.entrega.estado == 'CONFIRMACION_PENDIENTE'}">
+                <span class="metric-note">Recibida. Falta registrar la entrega de la donación.</span>
+                <form th:action="@{/entidad/recepcion}" method="post"><input type="hidden" name="rutaId"
+                    th:value="${a.envio.rutaId}"><input type="hidden" name="entregaId"
+                    th:value="${a.envio.entrega.id}"><button class="btn btn-primary btn-sm" name="recibida"
+                    value="true">Reintentar confirmación</button></form>
+              </div>
             </td>
           </tr>
           <tr th:if="${#lists.isEmpty(asignadas) and asignadasError == null}">

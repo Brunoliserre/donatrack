@@ -4,7 +4,7 @@ spring:
   servlet:
     multipart:
       max-file-size: 10MB
-      max-request-size: 12MB
+      max-request-size: 26MB
 server:
   port: ${WEB_PORT:8080}
   servlet:

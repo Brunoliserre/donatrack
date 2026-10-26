@@ -54,6 +54,7 @@ public class PageAdvice {
                     : path.startsWith("/admin/choferes") ? "/admin/choferes"
                     : path.startsWith("/chofer/") ? "/chofer/rutas"
                     : path.startsWith("/entidad/necesidades") ? "/entidad/necesidades"
+                    : path.startsWith("/entidad/recepcion") || path.startsWith("/entidad/entregas") ? "/entidad/donaciones"
                     : path.startsWith("/entidad/") ? "/entidad/seguimiento" : "/admin/estado-donaciones";
             flash.addFlashAttribute("error", exception.getMessage());
             return "redirect:" + target;
@@ -64,7 +65,11 @@ public class PageAdvice {
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public String uploadTooLarge(RedirectAttributes flash) {
+    public String uploadTooLarge(HttpServletRequest request, RedirectAttributes flash) {
+        if (request.getRequestURI().substring(request.getContextPath().length()).startsWith("/entidad/")) {
+            flash.addFlashAttribute("error", "Podés cargar hasta 5 fotos por entrega, de hasta 5 MB cada una.");
+            return "redirect:/entidad/donaciones";
+        }
         flash.addFlashAttribute("error", "El archivo supera el límite de 10 MB.");
         return "redirect:/admin/importar-csv";
     }

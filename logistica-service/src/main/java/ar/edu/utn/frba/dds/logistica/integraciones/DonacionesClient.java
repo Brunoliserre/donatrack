@@ -95,8 +95,17 @@ public class DonacionesClient {
         llamarPost("/donaciones/" + donacionId + "/iniciar-traslado", null);
     }
 
+    /**
+     * A diferencia de los demás avisos, este no puede perderse: si donaciones no lo registra, la entrega queda
+     * "Confirmación pendiente" y la entidad puede reintentar (ver RutaService.confirmarRecepcion).
+     */
     public void confirmarEntrega(String donacionId) {
-        llamarPost("/donaciones/" + donacionId + "/confirmar-entrega", null);
+        try {
+            restClient.post().uri("/donaciones/" + donacionId + "/confirmar-entrega").retrieve().toBodilessEntity();
+        } catch (RestClientException e) {
+            throw new DonacionesNoDisponibleException(
+                    "La recepción quedó registrada, pero no se pudo confirmar la donación. Reintentá en unos minutos.", e);
+        }
     }
 
     public void reportarEntregaFallida(String donacionId, String justificacion) {

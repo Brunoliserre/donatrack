@@ -80,6 +80,8 @@ public class DonacionService {
 
     public Donacion confirmarEntrega(Long id) {
         Donacion donacion = buscarPorId(id);
+        // Logística reintenta si no supo si la confirmación llegó: si ya estaba entregada, no se repite nada.
+        if (donacion.getEstado() != null && donacion.getEstado().getTipo() == EstadosDonacion.ENTREGADA) return donacion;
         donacion.confirmarEntrega();
         notificacionesClient.notificarEntregaConfirmada(donacion);
         return donacionRepository.guardar(donacion);

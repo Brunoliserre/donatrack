@@ -22,6 +22,18 @@ public class GlobalExceptionHandler {
         .body(Map.of("error", e.getMessage()));
   }
 
+  @ExceptionHandler(ar.edu.utn.frba.dds.logistica.integraciones.DonacionesNoDisponibleException.class)
+  public ResponseEntity<Map<String, String>> handleDonacionesNoDisponible(RuntimeException e) {
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .body(Map.of("error", e.getMessage()));
+  }
+
+  @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+  public ResponseEntity<Map<String, String>> handleFotoDemasiadoGrande() {
+    return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+        .body(Map.of("error", "Cada foto puede pesar hasta 5 MB."));
+  }
+
   @ExceptionHandler(IllegalStateException.class)
   public ResponseEntity<Map<String, String>> handleConflict(IllegalStateException e) {
     return ResponseEntity.status(HttpStatus.CONFLICT)

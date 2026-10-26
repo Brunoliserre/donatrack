@@ -156,6 +156,28 @@ class RutaServiceTest {
     }
 
     @Test
+    @DisplayName("confirmarRecepcion - si donaciones no responde, queda pendiente y se puede reintentar")
+    void confirmarRecepcion_sinDonacionesQuedaPendienteYSeReintenta() {
+        Entrega entrega = entregaConId("e-6", "don-6");
+        entrega.marcarEnTraslado("cam-1");
+        agregarEvidencia(entrega);
+        RutaReparto ruta = rutaConEntregas("r-21", entrega);
+
+        when(rutaRepository.findAll()).thenReturn(List.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
+        org.mockito.Mockito.doThrow(new ar.edu.utn.frba.dds.logistica.integraciones.DonacionesNoDisponibleException("caído", null))
+                .doNothing().when(donacionesClient).confirmarEntrega("don-6");
+
+        assertThrows(ar.edu.utn.frba.dds.logistica.integraciones.DonacionesNoDisponibleException.class,
+                () -> rutaService.confirmarRecepcion("e-6"));
+        assertEquals(EstadoEntrega.CONFIRMACION_PENDIENTE, entrega.getEstado());
+
+        rutaService.confirmarRecepcion("e-6");
+        assertEquals(EstadoEntrega.ENTREGADA, entrega.getEstado());
+        verify(donacionesClient, org.mockito.Mockito.times(2)).confirmarEntrega("don-6");
+    }
+
+    @Test
     @DisplayName("confirmarRecepcion - notifica entrega exitosa cuando hay medio de contacto")
     void confirmarRecepcion_notificaEntregaExitosaCuandoHayMedioContacto() {
         Entrega entrega = entregaConId("e-5", "don-5");

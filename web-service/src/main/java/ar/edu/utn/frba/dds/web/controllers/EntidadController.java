@@ -117,6 +117,10 @@ public class EntidadController {
         return "redirect:/entidad/donaciones";
     }
 
+    /** Los mismos límites que logística (EvidenciaFotosService), para avisar antes de mandar las fotos. */
+    private static final int MAX_FOTOS = 5;
+    private static final long MAX_BYTES_FOTO = 5L * 1024 * 1024;
+
     @PostMapping(value = "/entregas/{rutaId}/{entregaId}/fotos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public String cargarFotos(@PathVariable String rutaId, @PathVariable String entregaId,
             @RequestParam("fotos") List<MultipartFile> fotos, RedirectAttributes flash) {
@@ -124,6 +128,8 @@ public class EntidadController {
             flash.addFlashAttribute("error", "Seleccioná al menos una foto.");
         } else if (fotos.stream().anyMatch(foto -> !List.of("image/jpeg", "image/png", "image/webp").contains(foto.getContentType()))) {
             flash.addFlashAttribute("error", "Solo se permiten imágenes JPEG, PNG o WebP.");
+        } else if (fotos.size() > MAX_FOTOS || fotos.stream().anyMatch(foto -> foto.getSize() > MAX_BYTES_FOTO)) {
+            flash.addFlashAttribute("error", "Podés cargar hasta " + MAX_FOTOS + " fotos por entrega, de hasta 5 MB cada una.");
         } else {
             seguimiento.cargarFotos(identity.require().businessId(), rutaId, entregaId, fotos);
             flash.addFlashAttribute("exito", "Fotos cargadas. Podés elegir cuáles publicar.");
