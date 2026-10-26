@@ -5,6 +5,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title} + ' — DonaTrack'">DonaTrack</title>
+  <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
   <link rel="stylesheet" th:href="@{/css/styles.css}">
   <link rel="stylesheet" th:href="@{/css/mvc.css}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,7 +22,7 @@
     <a th:href="${usuario != null ? usuario.home() : '/'}" class="logo">Dona<span>Track</span></a>
     <div class="app-user" th:if="${usuario != null}">
       <button class="notif-btn" id="notifBtn" type="button" aria-label="Notificaciones" aria-controls="notifPanel"
-        aria-expanded="false">🔔</button>
+        aria-expanded="false">🔔<span class="notif-dot" id="notifDot" hidden>0</span></button>
       <div class="avatar" th:classappend="${usuario.role.name() == 'ADMIN' ? 'amber' : ''}"
         th:text="${usuario.role.name() == 'ADMIN' ? 'AD' : (usuario.role.name() == 'DONANTE' ? 'DO' : (usuario.role.name() == 'CHOFER' ? 'CH' : 'EB'))}"></div>
       <div class="user-meta">
@@ -33,10 +35,10 @@
     <nav th:unless="${usuario != null}" aria-label="Acceso"><a class="btn btn-outline"
         th:href="@{/auth/login}">Ingresar</a></nav>
   </header>
-  <div class="notif-panel" id="notifPanel">
+  <div class="notif-panel" id="notifPanel" th:if="${usuario != null}" data-url="/notificaciones/mias">
     <h3>Notificaciones</h3>
-    <div class="notif-item"><span class="dot"></span>
-      <p>La consulta de notificaciones todavía no está disponible.</p>
+    <div id="notifLista" aria-live="polite">
+      <p class="notif-vacio">Cargando notificaciones...</p>
     </div>
   </div>
   <div class="app-shell">

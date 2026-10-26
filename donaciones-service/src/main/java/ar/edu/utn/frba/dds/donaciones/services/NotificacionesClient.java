@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,7 +39,7 @@ public class NotificacionesClient {
                 "destinatario", medio.getDetalle(),
                 "tipoMedio",    medio.getTipo().name(),
                 "mensaje",      "Tu donación fue entregada exitosamente."
-        ));
+        ), clave("DONANTE", donacion.getDonante().getId()));
     }
 
     public void notificarAsignacionAEntidad(Necesidad necesidad) {
@@ -57,7 +58,7 @@ public class NotificacionesClient {
                 "destinatario", medio.getDetalle(),
                 "tipoMedio",   medio.getTipo().name(),
                 "mensaje",     "Se asignó una donación a tu necesidad: " + necesidad.getDescripcion()
-        ));
+        ), clave("ENTIDAD", entidad.getId()));
     }
 
     public void notificarAsignacionADonante(Donante donante) {
@@ -69,7 +70,7 @@ public class NotificacionesClient {
                 "destinatario", medio.getDetalle(),
                 "tipoMedio",   medio.getTipo().name(),
                 "mensaje",     "Tu donación fue asignada a una entidad beneficiaria."
-        ));
+        ), clave("DONANTE", donante.getId()));
     }
 
     public void notificarInactividad(Donante donante) {
@@ -81,7 +82,7 @@ public class NotificacionesClient {
                 "destinatario", medio.getDetalle(),
                 "tipoMedio",   medio.getTipo().name(),
                 "mensaje",     "Hola " + donante.getNombreRazonSocial() + ", hace más de 20 días que no registrás actividad en DonaTrack. ¡Te esperamos!"
-        ));
+        ), clave("DONANTE", donante.getId()));
     }
 
     /**
@@ -107,9 +108,19 @@ public class NotificacionesClient {
         ));
     }
 
+    private static String clave(String rol, Long id) {
+        return id == null ? null : rol + ":" + id;
+    }
+
     private void enviar(Map<String, String> payload) {
+        enviar(payload, null);
+    }
+
+    private void enviar(Map<String, String> payload, String usuarioId) {
+        Map<String, String> body = new HashMap<>(payload);
+        if (usuarioId != null) body.put("usuarioId", usuarioId);
         try {
-            restTemplate.postForEntity(notificacionesUrl + "/notificaciones", payload, Void.class);
+            restTemplate.postForEntity(notificacionesUrl + "/notificaciones", body, Void.class);
         } catch (RestClientException e) {
             System.err.println("[NotificacionesClient] Error al enviar notificacion: " + e.getMessage());
         }

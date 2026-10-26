@@ -26,40 +26,38 @@ public class NotificacionesClient {
         this.notificacionesUrl = notificacionesUrl;
     }
 
-    public void notificarInicioRuta(String destinatario, String tipoMedio) {
-        notificarInicioRuta(destinatario, tipoMedio, "/mapa/seguimiento");
-    }
+    // usuarioId ("DONANTE:<id>"): además de enviarse por el medio elegido, el aviso aparece en su campanita.
 
-    public void notificarInicioRuta(String destinatario, String tipoMedio, String mapaUrl) {
-        String urlSeguimiento = mapaUrl != null ? mapaUrl : "/mapa/seguimiento";
+    public void notificarInicioRuta(String destinatario, String tipoMedio, String usuarioId) {
         enviar(Map.of(
                 "tipo", "INICIO_RUTA",
                 "destinatario", destinatario,
                 "tipoMedio", tipoMedio,
-                "mensaje", "Tu donación está en camino. Podés seguir la ubicación del camión en el mapa: " + urlSeguimiento,
-                "mapaUrl", urlSeguimiento
-        ));
+                "mensaje", "Tu donación está en camino. Podés seguir el camión en tiempo real desde Seguimiento, en DonaTrack."
+        ), usuarioId);
     }
 
-    public void notificarEntregaExitosa(String destinatario, String tipoMedio, String comprobante) {
+    public void notificarEntregaExitosa(String destinatario, String tipoMedio, String comprobante, String usuarioId) {
         enviar(Map.of(
                 "tipo", "ENTREGA_EXITOSA",
                 "destinatario", destinatario,
                 "tipoMedio", tipoMedio,
                 "mensaje", "La donación fue entregada exitosamente. " + comprobante
-        ));
+        ), usuarioId);
     }
 
-    public void notificarEntregaFallida(String destinatario, String tipoMedio, String motivo) {
+    public void notificarEntregaFallida(String destinatario, String tipoMedio, String motivo, String usuarioId) {
         enviar(Map.of(
                 "tipo", "ENTREGA_FALLIDA",
                 "destinatario", destinatario,
                 "tipoMedio", tipoMedio,
                 "mensaje", "La entrega de tu donación no pudo concretarse. Motivo: " + motivo
-        ));
+        ), usuarioId);
     }
 
-    private void enviar(Map<String, String> payload) {
+    private void enviar(Map<String, String> datos, String usuarioId) {
+        Map<String, String> payload = new java.util.HashMap<>(datos);
+        if (usuarioId != null) payload.put("usuarioId", usuarioId);
         try {
             restTemplate.postForEntity(notificacionesUrl + "/notificaciones", payload, Void.class);
         } catch (RestClientException e) {

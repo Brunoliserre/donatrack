@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.dds.incentivos_service.services;
 
 import ar.edu.utn.frba.dds.incentivos_service.integracion.donaciones.DonacionesClient;
+import ar.edu.utn.frba.dds.incentivos_service.integracion.notificaciones.NotificacionesClient;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.insignias.InsigniaObtenida;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.PerfilIncentivosDonante;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.ResumenDonacion;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -27,12 +29,14 @@ public class IncentivosService {
     private final DonacionesClient donacionesClient;
     private final CatalogoMisiones catalogoMisiones;
     private final PerfilIncentivosDonanteRepository perfilRepository;
+    private final NotificacionesClient notificaciones;
 
     public IncentivosService(DonacionesClient donacionesClient, CatalogoMisiones catalogoMisiones,
-                             PerfilIncentivosDonanteRepository perfilRepository) {
+                             PerfilIncentivosDonanteRepository perfilRepository, NotificacionesClient notificaciones) {
         this.donacionesClient = donacionesClient;
         this.catalogoMisiones = catalogoMisiones;
         this.perfilRepository = perfilRepository;
+        this.notificaciones = notificaciones;
     }
 
     /**
@@ -58,7 +62,37 @@ public class IncentivosService {
 
         guardado.ifPresent(perfil::conservarDe);
         perfil.publicarInsigniasPendientes(LocalDate.now());
+        guardado.ifPresent(anterior -> avisarLogrosNuevos(anterior, perfil));
         return perfilRepository.save(perfil);
+    }
+
+    /**
+     * Avisa al donante lo que logró desde el último perfil guardado: cada insignia nueva (una misión cumplida) y el
+     * cambio de categoría. El primer cálculo de un perfil no avisa nada: es el punto de partida, no un logro nuevo.
+     */
+    private void avisarLogrosNuevos(PerfilIncentivosDonante anterior, PerfilIncentivosDonante actual) {
+        List<String> insigniasNuevas = actual.getInsigniasObtenidas().stream()
+                .map(i -> i.getInsignia() == null ? null : i.getInsignia().getNombre())
+                .filter(nombre -> nombre != null && anterior.getInsigniasObtenidas().stream()
+                        .noneMatch(previa -> previa.getInsignia() != null && nombre.equals(previa.getInsignia().getNombre())))
+                .toList();
+        boolean nuevaCategoria = actual.getCategoriaActual() != anterior.getCategoriaActual();
+        if (insigniasNuevas.isEmpty() && !nuevaCategoria) return;
+
+        var contacto = donacionesClient.obtenerContacto(actual.getDonanteId());
+        for (String insignia : insigniasNuevas) {
+            notificaciones.notificar("MISION_CUMPLIDA", actual.getDonanteId(), contacto,
+                    "¡Cumpliste una misión en DonaTrack y obtuviste la insignia \"" + insignia + "\"!");
+        }
+        if (nuevaCategoria) {
+            notificaciones.notificar("CAMBIO_CATEGORIA", actual.getDonanteId(), contacto,
+                    "¡Subiste de categoría en DonaTrack! Ahora sos " + nombreCategoria(actual) + ".");
+        }
+    }
+
+    private static String nombreCategoria(PerfilIncentivosDonante perfil) {
+        String nombre = perfil.getCategoriaActual().name().toLowerCase();
+        return Character.toUpperCase(nombre.charAt(0)) + nombre.substring(1);
     }
 
     /**

@@ -121,6 +121,7 @@ public class Donante {
     }
 
     public void agregarRepresentante(Representante representante) {
+        representante.setDonante(this);
         this.representantes.add(representante);
     }
 
@@ -159,7 +160,16 @@ public class Donante {
     public TipoDocumento getTipoDocumento() { return tipoDocumento; }
     public void setTipoDocumento(TipoDocumento tipoDocumento) { this.tipoDocumento = tipoDocumento; }
     public List<MedioContacto> getMediosContactos() { return mediosContactos; }
-    public void setMediosContactos(List<MedioContacto> mediosContactos) { this.mediosContactos = mediosContactos; }
+    /** Cada medio queda vinculado a este donante: la relación la guarda el medio (mappedBy), si no se persiste huérfano. */
+    public void setMediosContactos(List<MedioContacto> mediosContactos) {
+        // Misma lista (Hibernate la sigue por orphanRemoval): se vacía y se carga, no se reemplaza.
+        if (mediosContactos != this.mediosContactos) {
+            List<MedioContacto> nuevos = mediosContactos == null ? List.of() : new ArrayList<>(mediosContactos);
+            this.mediosContactos.clear();
+            this.mediosContactos.addAll(nuevos);
+        }
+        this.mediosContactos.forEach(medio -> medio.setDonante(this));
+    }
     public void setMedioContactoPredeterminado(MedioContacto medioContactoPredeterminado) { this.medioContactoPredeterminado = medioContactoPredeterminado; }
     public LocalDate getUltimaActividad() { return ultimaActividad; }
     public void setUltimaActividad(LocalDate ultimaActividad) { this.ultimaActividad = ultimaActividad; }
@@ -194,5 +204,13 @@ public class Donante {
     public String getRubro() { return rubro; }
     public void setRubro(String rubro) { this.rubro = rubro; }
     public List<Representante> getRepresentantes() { return representantes; }
-    public void setRepresentantes(List<Representante> representantes) { this.representantes = representantes; }
+    public void setRepresentantes(List<Representante> representantes) {
+        // Misma lista (Hibernate la sigue por orphanRemoval): se vacía y se carga, no se reemplaza.
+        if (representantes != this.representantes) {
+            List<Representante> nuevos = representantes == null ? List.of() : new ArrayList<>(representantes);
+            this.representantes.clear();
+            this.representantes.addAll(nuevos);
+        }
+        this.representantes.forEach(representante -> representante.setDonante(this));
+    }
 }

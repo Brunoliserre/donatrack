@@ -48,6 +48,11 @@ final class TestTokens {
     /** Token firmado con la clave publicada en el JWKS. */
     String token(String role) { return token(key, ISSUER, AUDIENCE, role, Instant.now().plusSeconds(300)); }
 
+    /** Token de una persona: el rol y el id de su perfil (business_id), como los emite el auth-service. */
+    String token(String role, long businessId) {
+        return token(key, ISSUER, AUDIENCE, role, Instant.now().plusSeconds(300), String.valueOf(businessId));
+    }
+
     /** Mismo kid pero otra clave: simula un token falsificado. */
     String forged(String role) {
         try {
@@ -63,9 +68,14 @@ final class TestTokens {
     }
 
     private static String token(RSAKey signer, String issuer, String audience, String role, Instant expiresAt) {
+        return token(signer, issuer, audience, role, expiresAt, null);
+    }
+
+    private static String token(RSAKey signer, String issuer, String audience, String role, Instant expiresAt,
+                                String businessId) {
         try {
             JWTClaimsSet claims = new JWTClaimsSet.Builder().subject("test").issuer(issuer).audience(audience)
-                    .claim("role", role).issueTime(Date.from(Instant.now().minusSeconds(5)))
+                    .claim("role", role).claim("business_id", businessId).issueTime(Date.from(Instant.now().minusSeconds(5)))
                     .expirationTime(Date.from(expiresAt)).build();
             SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(signer.getKeyID()).build(), claims);
             jwt.sign(new RSASSASigner(signer));

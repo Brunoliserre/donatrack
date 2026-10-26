@@ -78,6 +78,7 @@ public class DonacionesClient {
             if (respuesta == null) return null;
             return new InfoNotificacionDonacion(
                     respuesta.id,
+                    respuesta.donante != null ? respuesta.donante.id : null,
                     respuesta.donante != null ? respuesta.donante.mediosContactos : List.of(),
                     respuesta.entidadBeneficiariaDestino
             );
@@ -154,17 +155,29 @@ public class DonacionesClient {
 
     public record InfoNotificacionDonacion(
             Long donacionId,
+            Long donanteId,
             List<MedioContactoResponse> mediosContacto,
             String nombreEntidad
     ) {
-        public String primerDetalle() {
+        /** El medio por el que el donante eligió que le avisen; si no marcó ninguno, el primero. */
+        private MedioContactoResponse medio() {
             if (mediosContacto == null || mediosContacto.isEmpty()) return null;
-            return mediosContacto.get(0).detalle;
+            return mediosContacto.stream().filter(m -> m.esPredeterminado).findFirst().orElse(mediosContacto.get(0));
+        }
+
+        public String primerDetalle() {
+            MedioContactoResponse medio = medio();
+            return medio == null ? null : medio.detalle;
         }
 
         public String primerTipo() {
-            if (mediosContacto == null || mediosContacto.isEmpty()) return null;
-            return mediosContacto.get(0).tipo;
+            MedioContactoResponse medio = medio();
+            return medio == null ? null : medio.tipo;
+        }
+
+        /** A quién se le muestra en la campanita (rol e id de su cuenta, como los lee notificaciones del token). */
+        public String usuarioId() {
+            return donanteId == null ? null : "DONANTE:" + donanteId;
         }
     }
 
@@ -190,6 +203,7 @@ public class DonacionesClient {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     private static class DonanteResponse {
+        public Long id;
         public List<MedioContactoResponse> mediosContactos;
     }
 
@@ -197,5 +211,6 @@ public class DonacionesClient {
     public static class MedioContactoResponse {
         public String tipo;
         public String detalle;
+        public boolean esPredeterminado;
     }
 }

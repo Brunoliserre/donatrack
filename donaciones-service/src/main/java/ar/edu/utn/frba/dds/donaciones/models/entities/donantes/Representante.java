@@ -56,7 +56,15 @@ public class Representante {
     public void setNombre(String nombre) { this.nombre = nombre; }
 
     public List<MedioContacto> getMediosContacto() { return mediosContacto; }
-    public void setMediosContacto(List<MedioContacto> mediosContacto) { this.mediosContacto = mediosContacto; }
+    public void setMediosContacto(List<MedioContacto> mediosContacto) {
+        // Misma lista (Hibernate la sigue por orphanRemoval): se vacía y se carga, no se reemplaza.
+        if (mediosContacto != this.mediosContacto) {
+            List<MedioContacto> nuevos = mediosContacto == null ? List.of() : new ArrayList<>(mediosContacto);
+            this.mediosContacto.clear();
+            this.mediosContacto.addAll(nuevos);
+        }
+        this.mediosContacto.forEach(medio -> medio.setRepresentante(this));
+    }
 
     public Donante getDonante() { return donante; }
     public void setDonante(Donante donante) { this.donante = donante; }
