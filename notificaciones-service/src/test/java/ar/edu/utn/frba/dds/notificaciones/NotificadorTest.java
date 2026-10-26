@@ -29,8 +29,20 @@ class NotificadorTest {
 
         new Notificador().enviar(notificacion, medioMock);
 
-        verify(medioMock).enviar("ana@mail.com", "Tu donacion fue asignada");
+        verify(medioMock).enviar("ana@mail.com", "DonaTrack - Notificación", "Tu donacion fue asignada");
         assertEquals(EstadoNotificacion.COMPLETADA, notificacion.getEstado());
         assertNotNull(notificacion.getFechaEnvio(), "deberia registrar la fecha de envio al completarse");
+    }
+
+    @Test
+    @DisplayName("los correos de la cuenta llevan su propio asunto")
+    void losCorreosDeLaCuentaLlevanSuAsunto() {
+        MedioNotificacion medioMock = mock(MedioNotificacion.class);
+        Notificacion notificacion = new Notificacion("ana@mail.com", "Elegí una contraseña nueva",
+                TipoEvento.RECUPERAR_CONTRASENA, TipoMedio.EMAIL);
+
+        new Notificador().enviar(notificacion, medioMock);
+
+        verify(medioMock).enviar("ana@mail.com", "Restablecé tu contraseña de DonaTrack", "Elegí una contraseña nueva");
     }
 }

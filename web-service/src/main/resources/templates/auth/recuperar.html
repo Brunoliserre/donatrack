@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/auth :: page('Recuperar contraseña', ~{::content})}">
+
+<body>
+  <!-- Lo sirve auth-service. La respuesta es la misma tenga cuenta o no el correo. -->
+  <section th:fragment="content" class="auth-form-side registration-side">
+    <div class="auth-panel">
+      <h1>Recuperar contraseña</h1>
+      <th:block th:unless="${enviado}">
+        <p class="sub">Ingresá el correo de tu cuenta y te mandamos un link para elegir una contraseña nueva.</p>
+        <form th:action="@{/auth/recuperar}" method="post">
+          <input type="hidden" name="role" th:value="${selectedRole}">
+          <div class="form-field"><label for="email">Correo electrónico</label><input id="email" name="email"
+              type="email" placeholder="tu@email.com" autocomplete="username" required maxlength="254"></div>
+          <button class="btn btn-primary btn-block">Enviar link</button>
+        </form>
+      </th:block>
+      <th:block th:if="${enviado}">
+        <p class="message success" role="status">Si el correo tiene una cuenta en DonaTrack, te llega un link para
+          elegir una contraseña nueva. Vale 1 hora.</p>
+        <p class="sub">Revisá también la carpeta de spam.</p>
+      </th:block>
+      <p class="foot-note"><a th:href="@{/auth/login(role=${selectedRole})}">Volver a iniciar sesión</a></p>
+    </div>
+  </section>
+</body>
+
+</html>

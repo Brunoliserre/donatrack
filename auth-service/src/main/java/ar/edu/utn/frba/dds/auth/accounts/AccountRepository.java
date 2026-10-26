@@ -118,4 +118,34 @@ public class AccountRepository {
         jdbc.update("UPDATE auth_invitations SET used_at=? WHERE account_id=? AND used_at IS NULL",
                 java.sql.Timestamp.valueOf(java.time.LocalDateTime.now()), accountId);
     }
+
+    // --- Recuperar la contraseña ---
+    public void saveReset(String tokenHash, String accountId, java.time.LocalDateTime expiresAt) {
+        jdbc.update("INSERT INTO auth_password_resets(token_hash,account_id,created_at,expires_at) VALUES(?,?,?,?)",
+                tokenHash, accountId, java.sql.Timestamp.valueOf(java.time.LocalDateTime.now()),
+                java.sql.Timestamp.valueOf(expiresAt));
+    }
+    /** Cuántos links se pidieron para la cuenta desde ese momento (para no mandar correos sin límite). */
+    public int resetsSince(String accountId, java.time.LocalDateTime since) {
+        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM auth_password_resets WHERE account_id=? AND created_at > ?",
+                Integer.class, accountId, java.sql.Timestamp.valueOf(since));
+        return total == null ? 0 : total;
+    }
+    /** La cuenta de ese link, si no se usó, no venció y la cuenta está habilitada o espera su primer ingreso. */
+    public Optional<Account> byReset(String tokenHash) {
+        return jdbc.query(SELECT + " JOIN auth_password_resets r ON r.account_id = a.id WHERE r.token_hash = ?"
+                        + " AND r.used_at IS NULL AND r.expires_at > ? AND a.status IN ('ACTIVE','INVITED')", mapper,
+                tokenHash, java.sql.Timestamp.valueOf(java.time.LocalDateTime.now())).stream().findFirst();
+    }
+    /**
+     * Nueva contraseña: los links de recuperación pendientes de la cuenta dejan de servir. Una cuenta invitada que
+     * todavía no había entrado queda habilitada, como con su link de primer ingreso.
+     */
+    @Transactional
+    public void resetPassword(String accountId, String newHash) {
+        jdbc.update("UPDATE auth_password_resets SET used_at=? WHERE account_id=? AND used_at IS NULL",
+                java.sql.Timestamp.valueOf(java.time.LocalDateTime.now()), accountId);
+        jdbc.update("UPDATE auth_accounts SET password_hash=? WHERE id=?", newHash, accountId);
+        enableInvited(accountId, null);
+    }
 }

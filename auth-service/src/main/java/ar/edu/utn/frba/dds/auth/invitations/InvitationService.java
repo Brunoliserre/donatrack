@@ -2,14 +2,9 @@ package ar.edu.utn.frba.dds.auth.invitations;
 
 import ar.edu.utn.frba.dds.auth.accounts.AccountRepository;
 import ar.edu.utn.frba.dds.auth.accounts.AccountRepository.Account;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
+import ar.edu.utn.frba.dds.auth.accounts.Tokens;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
@@ -24,7 +19,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class InvitationService {
     static final Duration VIGENCIA = Duration.ofDays(7);
-    private static final SecureRandom ALEATORIO = new SecureRandom();
 
     private final AccountRepository accounts;
     private final PasswordEncoder passwords;
@@ -67,19 +61,9 @@ public class InvitationService {
         accounts.enableInvited(account.id(), passwords.encode(password));
     }
 
-    private static String token() {
-        byte[] bytes = new byte[32];
-        ALEATORIO.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
+    private static String token() { return Tokens.random(); }
 
-    private static String hash(String token) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException(exception);
-        }
-    }
+    private static String hash(String token) { return Tokens.hash(token); }
 
     /** El correo ya tiene una cuenta propia en DonaTrack: no se crea otra. */
     public static class ExistingAccountException extends RuntimeException {

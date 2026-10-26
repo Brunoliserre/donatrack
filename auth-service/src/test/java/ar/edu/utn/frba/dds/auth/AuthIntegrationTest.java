@@ -73,6 +73,7 @@ class AuthIntegrationTest {
         registry.add("auth.signing-key-path", () -> KEY);
         registry.add("auth.donaciones-url", () -> "http://127.0.0.1:" + API.getAddress().getPort());
         registry.add("auth.logistica-url", () -> "http://127.0.0.1:" + API.getAddress().getPort());
+        registry.add("auth.notificaciones-url", () -> "http://127.0.0.1:" + API.getAddress().getPort());
         registry.add("auth.service-token-uri", () -> "http://127.0.0.1:" + API.getAddress().getPort() + "/oauth2/token");
     }
     @Autowired MockMvc mvc;
@@ -478,5 +479,64 @@ class AuthIntegrationTest {
     }
     @Test void withoutAPendingGoogleIdentityTheGoogleRegistrationGoesBackToLogin() throws Exception {
         mvc.perform(get("/auth/registro/google")).andExpect(redirectedUrl("/auth/login"));
+    }
+
+    // --- Recuperar la contraseña ---
+    private List<String> correosDeRecuperacion() {
+        return requests.stream().filter(r -> r.startsWith("/notificaciones ") && r.contains("RECUPERAR_CONTRASENA")).toList();
+    }
+    private String tokenDelCorreo() {
+        var matcher = java.util.regex.Pattern.compile("token=([A-Za-z0-9_-]+)").matcher(correosDeRecuperacion().getLast());
+        assertThat(matcher.find()).isTrue();
+        return matcher.group(1);
+    }
+    @Test void theLoginLinksToPasswordRecovery() throws Exception {
+        mvc.perform(get("/auth/login").param("role", "ENTIDAD")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("/auth/recuperar?role=ENTIDAD")))
+                .andExpect(content().string(not(containsString("La recuperación de contraseña todavía no está implementada"))));
+    }
+    @Test void aForgottenPasswordIsReplacedFromTheEmailedLink() throws Exception {
+        String email = email(); account(email, "ENTIDAD");
+        mvc.perform(post("/auth/recuperar").with(csrf()).param("email", email.toUpperCase(Locale.ROOT)))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("te llega un link")));
+        assertThat(correosDeRecuperacion()).singleElement().asString().contains(email)
+                .contains("http://localhost:8085/auth/restablecer?token=");
+        String token = tokenDelCorreo();
+
+        mvc.perform(get("/auth/restablecer").param("token", token)).andExpect(status().isOk())
+                .andExpect(content().string(containsString(email)));
+        mvc.perform(post("/auth/restablecer").with(csrf()).param("token", token)
+                        .param("password", "Nueva-clave-2026").param("confirmPassword", "Otra-clave-2026"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Las contraseñas no coinciden")));
+        mvc.perform(post("/auth/restablecer").with(csrf()).param("token", token)
+                        .param("password", "Nueva-clave-2026").param("confirmPassword", "Nueva-clave-2026"))
+                .andExpect(redirectedUrl("/auth/login?role=ENTIDAD"));
+
+        mvc.perform(post("/auth/login").with(csrf()).param("email", email).param("password", PASSWORD)
+                .param("role", "ENTIDAD")).andExpect(redirectedUrl("/auth/login?error&role=ENTIDAD"));
+        mvc.perform(post("/auth/login").with(csrf()).param("email", email).param("password", "Nueva-clave-2026")
+                .param("role", "ENTIDAD")).andExpect(redirectedUrl("http://localhost:8080/oauth2/authorization/donatrack"));
+        // El link sirve una sola vez.
+        mvc.perform(get("/auth/restablecer").param("token", token))
+                .andExpect(content().string(containsString("El link ya no es válido")));
+    }
+    @Test void recoveryDoesNotRevealWhetherTheEmailHasAnAccount() throws Exception {
+        mvc.perform(post("/auth/recuperar").with(csrf()).param("email", email()))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("te llega un link")));
+        assertThat(correosDeRecuperacion()).isEmpty();
+    }
+    @Test void recoveryLinksAreLimitedPerAccount() throws Exception {
+        String email = email(); account(email, "DONANTE");
+        for (int i = 0; i < 5; i++) mvc.perform(post("/auth/recuperar").with(csrf()).param("email", email));
+        assertThat(correosDeRecuperacion()).hasSize(3);
+    }
+    @Test void aDepositDonorWhoLostTheWelcomeLinkGetsInByRecovery() throws Exception {
+        String email = email();
+        mvc.perform(invitacion(apiToken("SERVICE", "donatrack-api"), email, 80)).andExpect(status().isCreated());
+        mvc.perform(post("/auth/recuperar").with(csrf()).param("email", email)).andExpect(status().isOk());
+        mvc.perform(post("/auth/restablecer").with(csrf()).param("token", tokenDelCorreo())
+                        .param("password", PASSWORD).param("confirmPassword", PASSWORD))
+                .andExpect(redirectedUrl("/auth/login?role=DONANTE"));
+        assertThat(accounts.byEmail(email).orElseThrow().status()).isEqualTo("ACTIVE");
     }
 }

@@ -180,6 +180,7 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       DONACIONES_SERVICE_URL: http://donaciones-service:8081
       LOGISTICA_SERVICE_URL: http://logistica-service:8084
+      NOTIFICACIONES_SERVICE_URL: http://notificaciones-service:8082
       AUTH_DB_URL: jdbc:h2:file:/data/accounts;DB_CLOSE_ON_EXIT=FALSE
       AUTH_SIGNING_KEY_PATH: /data/signing.jwk
     volumes:

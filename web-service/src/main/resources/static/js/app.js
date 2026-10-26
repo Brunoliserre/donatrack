@@ -61,6 +61,8 @@ document.querySelectorAll('[data-role-tabs]').forEach(tabs => {
     if (register) register.parentElement.hidden = role === 'CHOFER' || role === 'ADMIN';
     if (choferNote) choferNote.hidden = role !== 'CHOFER';
     if (adminNote) adminNote.hidden = role !== 'ADMIN';
+    const recover = document.getElementById('recoverLink');
+    if (recover) recover.href = '/auth/recuperar?role=' + role;
     // Google es solo para donantes y entidades, y lleva la pestaña elegida.
     const google = document.getElementById('googleLogin');
     if (google) {
