@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/public :: page('Política de privacidad', ~{::content})}">
+
+<body>
+  <div th:fragment="content">
+    <section class="section">
+      <article class="panel panel-pad legal-doc" aria-labelledby="privacidad-titulo">
+        <header class="legal-head">
+          <h1 id="privacidad-titulo">Política de privacidad</h1>
+          <p class="legal-fecha">Última actualización: 25 de octubre de 2026</p>
+        </header>
+
+        <nav class="legal-indice" aria-label="Contenido de la página">
+          <ol>
+            <li><a href="#responsable">Responsable de los datos</a></li>
+            <li><a href="#datos">Qué datos recolectamos</a></li>
+            <li><a href="#finalidad">Para qué los usamos</a></li>
+            <li><a href="#publicos">Qué datos son públicos</a></li>
+            <li><a href="#terceros">Con quién los compartimos</a></li>
+            <li><a href="#cookies">Cookies</a></li>
+            <li><a href="#seguridad">Seguridad y conservación</a></li>
+            <li><a href="#derechos">Tus derechos</a></li>
+            <li><a href="#cambios">Cambios en esta política</a></li>
+          </ol>
+        </nav>
+
+        <section id="responsable" aria-labelledby="h-responsable">
+          <h2 id="h-responsable">1. Responsable de los datos</h2>
+          <p>El responsable de las bases de datos de DonaTrack es UTN Solidaria, Subsecretaría de Asuntos Estudiantiles
+            de la UTN Facultad Regional Buenos Aires, con domicilio en Av. Medrano 951, Ciudad Autónoma de Buenos Aires.
+            Los datos se tratan según la Ley 25.326 de Protección de los Datos Personales.</p>
+        </section>
+
+        <section id="datos" aria-labelledby="h-datos">
+          <h2 id="h-datos">2. Qué datos recolectamos</h2>
+          <div class="table-scroll">
+            <table class="legal-tabla">
+              <caption>Datos según el tipo de cuenta</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Quién</th>
+                  <th scope="col">Datos</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Persona donante humana</th>
+                  <td>Nombre y apellido, tipo y número de documento, fecha de nacimiento, género, dirección, correo
+                    electrónico (obligatorio), teléfono o WhatsApp (opcionales) y el medio preferido para recibir
+                    avisos.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Persona donante jurídica</th>
+                  <td>Razón social, CUIT, tipo de organización, rubro, dirección, medios de contacto y sus personas
+                    representantes.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Entidad beneficiaria</th>
+                  <td>Razón social, dirección (y su ubicación en el mapa, calculada a partir de ella), teléfono, correos
+                    de las personas representantes, necesidades registradas y fotos de las entregas recibidas.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Chofer</th>
+                  <td>Datos de su cuenta y la ubicación del camión mientras su ruta está en curso.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Todas las cuentas</th>
+                  <td>Correo y contraseña para ingresar, y el historial de acciones sobre las donaciones (quién cambió
+                    cada estado y cuándo), que se guarda para dar trazabilidad.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>También registramos las donaciones de cada persona donante: qué bienes entregó, cuándo y a qué entidad
+            llegaron. Con eso se calculan sus misiones, insignias y su categoría.</p>
+        </section>
+
+        <section id="finalidad" aria-labelledby="h-finalidad">
+          <h2 id="h-finalidad">3. Para qué los usamos</h2>
+          <ul>
+            <li>Identificar a las personas donantes y asociarles las donaciones que llevan al depósito.</li>
+            <li>Asignar cada donación a la entidad que la necesita y planificar el traslado hasta su dirección.</li>
+            <li>Avisarte por correo, SMS o WhatsApp cuando tu donación es asignada, sale en camino o llega a destino, y
+              cuando cumplís una misión o subís de categoría.</li>
+            <li>Mostrarte el seguimiento de los camiones que llevan tus donaciones.</li>
+            <li>Elaborar estadísticas y el ranking mensual de donantes.</li>
+          </ul>
+          <p>No usamos tus datos para publicidad ni los vendemos.</p>
+        </section>
+
+        <section id="publicos" aria-labelledby="h-publicos">
+          <h2 id="h-publicos">4. Qué datos son públicos</h2>
+          <ul>
+            <li><strong>Entidades beneficiarias:</strong> su nombre y dirección aparecen en el mapa de entregas de la
+              página principal, y las fotos que decidan publicar, en la galería.</li>
+            <li><strong>Personas donantes:</strong> si quedás en el podio del mes, se muestran tu nombre de usuario, tu
+              categoría y solo las insignias que marcaste como visibles. Podés ocultar tus insignias desde la sección
+              Incentivos.</li>
+          </ul>
+          <p>No se publica qué donó cada persona, ni documentos, direcciones o datos de contacto de las personas.</p>
+        </section>
+
+        <section id="terceros" aria-labelledby="h-terceros">
+          <h2 id="h-terceros">5. Con quién los compartimos</h2>
+          <p>Solo con los servicios necesarios para que la plataforma funcione:</p>
+          <ul>
+            <li><strong>Envío de avisos:</strong> el proveedor de correo electrónico y Twilio (SMS y WhatsApp) reciben tu
+              contacto y el texto del aviso.</li>
+            <li><strong>Ubicación de direcciones:</strong> la dirección de las entidades se envía a Georef, el servicio
+              de normalización de direcciones del Gobierno nacional, para ubicarla en el mapa.</li>
+            <li><strong>Planificación de rutas:</strong> el planificador externo recibe la dirección de destino, el peso
+              y el volumen de cada entrega, sin datos de las personas donantes.</li>
+            <li><strong>Mapas:</strong> al ver un mapa, tu navegador descarga las imágenes de OpenStreetMap, que recibe
+              tu dirección IP como en cualquier sitio web.</li>
+          </ul>
+          <p>Fuera de estos casos, solo compartimos datos si lo exige una autoridad competente según la ley.</p>
+        </section>
+
+        <section id="cookies" aria-labelledby="h-cookies">
+          <h2 id="h-cookies">6. Cookies</h2>
+          <p>Usamos únicamente cookies técnicas, necesarias para mantener tu sesión iniciada. No son accesibles desde
+            JavaScript y la sesión se cierra sola después de 30 minutos sin actividad. No usamos cookies de publicidad
+            ni de analítica de terceros.</p>
+        </section>
+
+        <section id="seguridad" aria-labelledby="h-seguridad">
+          <h2 id="h-seguridad">7. Seguridad y conservación</h2>
+          <p>Las contraseñas se guardan cifradas con un algoritmo de un solo sentido: nadie, ni siquiera la organización,
+            puede leerlas. El acceso a cada dato depende del rol de la cuenta: una entidad solo ve las donaciones que se
+            le asignaron y una persona donante, solo las suyas.</p>
+          <p>Conservamos los datos mientras tu cuenta esté activa. El historial de las donaciones se mantiene después,
+            porque forma parte de la trazabilidad de lo entregado a cada entidad.</p>
+        </section>
+
+        <section id="derechos" aria-labelledby="h-derechos">
+          <h2 id="h-derechos">8. Tus derechos</h2>
+          <p>Podés pedir acceso a tus datos, y que se rectifiquen, actualicen o supriman cuando corresponda. Para
+            hacerlo, comunicate con UTN Solidaria por los medios indicados en la
+            <a th:href="@{/legal#contacto}">Información legal</a>. Te vamos a responder dentro de los plazos de la Ley
+            25.326: 10 días corridos para el acceso y 5 días hábiles para la rectificación o supresión.</p>
+          <p class="legal-aviso">El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a
+            los mismos en forma gratuita a intervalos no inferiores a seis meses, salvo que se acredite un interés
+            legítimo al efecto conforme lo establecido en el artículo 14, inciso 3 de la Ley Nº 25.326. La Agencia de
+            Acceso a la Información Pública, en su carácter de Órgano de Control de la Ley Nº 25.326, tiene la atribución
+            de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por
+            incumplimiento de las normas vigentes en materia de protección de datos personales.</p>
+        </section>
+
+        <section id="cambios" aria-labelledby="h-cambios">
+          <h2 id="h-cambios">9. Cambios en esta política</h2>
+          <p>Si cambiamos esta política, vamos a actualizar la fecha de arriba y, si el cambio es importante, te vamos a
+            avisar por tu medio de contacto preferido.</p>
+        </section>
+
+        <p class="legal-nota">DonaTrack es un trabajo práctico académico. Este texto describe cómo funciona el sistema y
+          tiene que ser revisado por las áreas correspondientes de la Facultad antes de un uso real.</p>
+      </article>
+    </section>
+  </div>
+</body>
+
+</html>

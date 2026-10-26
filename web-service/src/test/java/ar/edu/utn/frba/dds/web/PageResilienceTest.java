@@ -56,6 +56,25 @@ class PageResilienceTest {
                 .andExpect(content().string(containsString("/js/landing-mapa.js")))
                 .andExpect(content().string(not(containsString("No se encuentran coordenadas"))));
     }
+    @Test void legalPagesArePublicAndLinkedFromFooter() throws Exception {
+        mvc.perform(get("/legal")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<h1 id=\"legal-titulo\">Información legal</h1>")))
+                .andExpect(content().string(containsString("id=\"contacto\"")))
+                .andExpect(content().string(containsString("Ley 26.653")));
+        mvc.perform(get("/privacidad")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Política de privacidad</h1>")))
+                .andExpect(content().string(containsString("Órgano de Control de la Ley Nº 25.326")))
+                .andExpect(content().string(containsString("Ley 25.326")));
+        mvc.perform(get("/")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/legal\"")))
+                .andExpect(content().string(containsString("href=\"/privacidad\"")))
+                .andExpect(content().string(not(containsString("aún no está publicada"))));
+    }
+    @Test void publicNavigationWorksOutsideTheLanding() throws Exception {
+        mvc.perform(get("/legal")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/#galeria\"")))
+                .andExpect(content().string(containsString("href=\"/#donaciones-recientes\"")));
+    }
     @Test void landingMapExplainsWhenDonationsApiIsDown() throws Exception {
         API.unavailable = true;
         mvc.perform(get("/")).andExpect(status().isOk())

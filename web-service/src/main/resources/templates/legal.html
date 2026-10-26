@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/public :: page('Información legal', ~{::content})}">
+
+<body>
+  <div th:fragment="content">
+    <section class="section">
+      <article class="panel panel-pad legal-doc" aria-labelledby="legal-titulo">
+        <header class="legal-head">
+          <h1 id="legal-titulo">Información legal</h1>
+          <p class="legal-fecha">Última actualización: 25 de octubre de 2026</p>
+        </header>
+
+        <nav class="legal-indice" aria-label="Contenido de la página">
+          <ol>
+            <li><a href="#quienes-somos">Quiénes somos</a></li>
+            <li><a href="#objeto">Objeto del servicio</a></li>
+            <li><a href="#cuentas">Cuentas y uso aceptable</a></li>
+            <li><a href="#publicado">Contenido que se publica</a></li>
+            <li><a href="#responsabilidad">Alcance y responsabilidad</a></li>
+            <li><a href="#accesibilidad">Accesibilidad</a></li>
+            <li><a href="#normativa">Normativa aplicable</a></li>
+            <li><a href="#contacto">Contacto</a></li>
+          </ol>
+        </nav>
+
+        <section id="quienes-somos" aria-labelledby="h-quienes">
+          <h2 id="h-quienes">1. Quiénes somos</h2>
+          <p>DonaTrack es una plataforma de UTN Solidaria, iniciativa de la Subsecretaría de Asuntos Estudiantiles de la
+            Universidad Tecnológica Nacional, Facultad Regional Buenos Aires (UTN FRBA). Fue desarrollada por estudiantes
+            en el marco de la materia Diseño de Sistemas de Información.</p>
+          <p>DonaTrack no cobra por su uso ni comercializa bienes: es una herramienta sin fines de lucro para organizar
+            las donaciones que recibe la organización.</p>
+        </section>
+
+        <section id="objeto" aria-labelledby="h-objeto">
+          <h2 id="h-objeto">2. Objeto del servicio</h2>
+          <p>La plataforma permite registrar las donaciones de bienes materiales que llegan al depósito, asignarlas a
+            entidades beneficiarias según sus necesidades, planificar su traslado y seguir cada donación hasta que la
+            entidad confirma que la recibió.</p>
+          <p>Las personas donantes pueden consultar el estado de sus donaciones y sus incentivos; las entidades
+            beneficiarias, registrar sus necesidades y confirmar las entregas; y las personas administradoras, gestionar
+            el depósito, los camiones y las asignaciones.</p>
+        </section>
+
+        <section id="cuentas" aria-labelledby="h-cuentas">
+          <h2 id="h-cuentas">3. Cuentas y uso aceptable</h2>
+          <ul>
+            <li>Los datos de registro tienen que ser verdaderos y estar actualizados. Las entidades beneficiarias tienen
+              que ser organizaciones sin fines de lucro.</li>
+            <li>La cuenta es personal. Cuidá tu contraseña y no la compartas; si sospechás que alguien más la usa,
+              avisanos.</li>
+            <li>Las fotos que carga una entidad al confirmar una entrega tienen que mostrar los bienes recibidos. No se
+              deben subir imágenes en las que se pueda identificar a personas, en especial a niñas, niños y
+              adolescentes.</li>
+            <li>No está permitido usar la plataforma para fines comerciales, cargar información falsa o intentar acceder
+              a datos de otras personas.</li>
+          </ul>
+          <p>Ante un uso indebido, la organización puede suspender la cuenta y retirar el contenido publicado.</p>
+        </section>
+
+        <section id="publicado" aria-labelledby="h-publicado">
+          <h2 id="h-publicado">4. Contenido que se publica</h2>
+          <p>Para dar transparencia, la página principal muestra sin necesidad de iniciar sesión:</p>
+          <ul>
+            <li>Totales de donaciones entregadas, bienes distribuidos y donantes registrados.</li>
+            <li>Las entidades beneficiarias que recibieron donaciones, con su nombre y dirección, en un mapa.</li>
+            <li>Las fotos de entregas que cada entidad decidió publicar.</li>
+            <li>El podio mensual de donantes, con su nombre de usuario, su categoría y las insignias que configuraron
+              como visibles.</li>
+          </ul>
+          <p>Nunca se publica quién hizo cada donación, ni datos de contacto o documentos de las personas. Más detalle en
+            la <a th:href="@{/privacidad}">Política de privacidad</a>.</p>
+        </section>
+
+        <section id="responsabilidad" aria-labelledby="h-responsabilidad">
+          <h2 id="h-responsabilidad">5. Alcance y responsabilidad</h2>
+          <p>La organización revisa los bienes al recibirlos, pero no garantiza su estado ni su aptitud para un uso
+            determinado. La asignación a una entidad depende de las necesidades registradas y de la decisión final de una
+            persona administradora; registrar una necesidad no asegura que se vaya a cubrir.</p>
+          <p>Los mapas y los horarios estimados de entrega son orientativos: dependen de servicios externos (mapas de
+            OpenStreetMap, ubicación de los camiones y del planificador de rutas) que pueden no estar disponibles.</p>
+        </section>
+
+        <section id="accesibilidad" aria-labelledby="h-accesibilidad">
+          <h2 id="h-accesibilidad">6. Accesibilidad</h2>
+          <p>DonaTrack busca cumplir la Ley 26.653 de Accesibilidad de la Información en las Páginas Web y las pautas
+            WCAG 2.1 nivel AA: estructura semántica, navegación con teclado, foco visible, textos alternativos y diseño
+            adaptable a celulares. Si encontrás una barrera de accesibilidad, contanos por los medios de
+            <a href="#contacto">contacto</a>.</p>
+        </section>
+
+        <section id="normativa" aria-labelledby="h-normativa">
+          <h2 id="h-normativa">7. Normativa aplicable</h2>
+          <ul>
+            <li>Ley 25.326 de Protección de los Datos Personales y su Decreto reglamentario 1558/2001.</li>
+            <li>Ley 26.653 de Accesibilidad de la Información en las Páginas Web.</li>
+          </ul>
+          <p>Estas condiciones se rigen por las leyes de la República Argentina.</p>
+        </section>
+
+        <section id="contacto" aria-labelledby="h-contacto">
+          <h2 id="h-contacto">8. Contacto</h2>
+          <p>UTN Solidaria — Subsecretaría de Asuntos Estudiantiles, UTN Facultad Regional Buenos Aires.<br>
+            Sede Medrano: Av. Medrano 951, Ciudad Autónoma de Buenos Aires.</p>
+          <p>Si ya tenés una cuenta, también podés acercarte al depósito y hacer tu consulta a una persona
+            administradora.</p>
+        </section>
+
+        <p class="legal-nota">DonaTrack es un trabajo práctico académico. Este texto describe cómo funciona el sistema y
+          tiene que ser revisado por las áreas correspondientes de la Facultad antes de un uso real.</p>
+      </article>
+    </section>
+  </div>
+</body>
+
+</html>
