@@ -6,7 +6,8 @@ import org.springframework.stereotype.Component;
 public class Notificador {
 
     public void enviar(Notificacion notificacion, MedioNotificacion medio) {
-        medio.enviar(notificacion.getDestinatario(), notificacion.getMensaje());
+        String asunto = notificacion.getTipoEvento() == null ? "DonaTrack - Notificación" : notificacion.getTipoEvento().asunto();
+        medio.enviar(notificacion.getDestinatario(), asunto, notificacion.getMensaje());
         notificacion.marcarCompletada();
     }
 }

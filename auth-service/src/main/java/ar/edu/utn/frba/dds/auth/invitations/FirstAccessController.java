@@ -1,6 +1,6 @@
 package ar.edu.utn.frba.dds.auth.invitations;
 
-import java.nio.charset.StandardCharsets;
+import ar.edu.utn.frba.dds.auth.passwords.PasswordRules;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -27,9 +27,7 @@ public class FirstAccessController {
     @PostMapping
     public String complete(@RequestParam String token, @RequestParam String password,
             @RequestParam String confirmPassword, Model model, RedirectAttributes flash) {
-        String error = password.length() < 8 || password.getBytes(StandardCharsets.UTF_8).length > 72
-                ? "La contraseña debe tener entre 8 y 72 caracteres."
-                : !password.equals(confirmPassword) ? "Las contraseñas no coinciden." : null;
+        String error = PasswordRules.error(password, confirmPassword);
         if (error == null) {
             try {
                 invitations.complete(token, password);

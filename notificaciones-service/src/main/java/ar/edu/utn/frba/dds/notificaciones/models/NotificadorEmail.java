@@ -19,10 +19,15 @@ public class NotificadorEmail implements MedioNotificacion {
 
     @Override
     public void enviar(String destinatario, String mensaje) {
+        enviar(destinatario, "DonaTrack - Notificación", mensaje);
+    }
+
+    @Override
+    public void enviar(String destinatario, String asunto, String mensaje) {
         SimpleMailMessage mail = new SimpleMailMessage();
         mail.setFrom(from);
         mail.setTo(destinatario);
-        mail.setSubject("DonaTrack - Notificación");
+        mail.setSubject(asunto);
         mail.setText(mensaje);
         mailSender.send(mail);
     }

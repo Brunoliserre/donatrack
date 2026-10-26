@@ -25,3 +25,11 @@ CREATE TABLE IF NOT EXISTS auth_invitations (
   expires_at TIMESTAMP NOT NULL,
   used_at TIMESTAMP
 );
+-- Links para recuperar la contraseña (1 hora, un solo uso). Se guarda el hash del token.
+CREATE TABLE IF NOT EXISTS auth_password_resets (
+  token_hash VARCHAR(64) PRIMARY KEY,
+  account_id VARCHAR(36) NOT NULL REFERENCES auth_accounts(id),
+  created_at TIMESTAMP NOT NULL,
+  expires_at TIMESTAMP NOT NULL,
+  used_at TIMESTAMP
+);

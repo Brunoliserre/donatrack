@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/auth :: page('Nueva contraseña', ~{::content})}">
+
+<body>
+  <!-- Link del correo de recuperación (lo sirve auth-service). -->
+  <section th:fragment="content" class="auth-form-side registration-side">
+    <div class="auth-panel">
+      <h1>Nueva contraseña</h1>
+      <th:block th:if="${invalido}">
+        <p class="message error" role="alert">El link ya no es válido: venció o ya se usó.</p>
+        <a class="btn btn-primary btn-block" th:href="@{/auth/recuperar}">Pedir otro link</a>
+      </th:block>
+      <th:block th:unless="${invalido}">
+        <p class="sub">Elegí una contraseña nueva para tu cuenta.</p>
+        <form th:action="@{/auth/restablecer}" method="post">
+          <input type="hidden" name="token" th:value="${token}">
+          <div class="form-field"><label for="email">Correo electrónico</label><input id="email" type="email"
+              th:value="${email}" autocomplete="username" readonly></div>
+          <div class="form-field"><label for="pass1">Contraseña nueva</label><input id="pass1" name="password"
+              type="password" autocomplete="new-password" required minlength="8" maxlength="72"></div>
+          <div class="form-field"><label for="pass2">Confirmar contraseña</label><input id="pass2" name="confirmPassword"
+              type="password" autocomplete="new-password" required minlength="8" maxlength="72"></div>
+          <p class="message error" role="alert" th:if="${error != null}" th:text="${error}"></p>
+          <button class="btn btn-primary btn-block">Guardar contraseña</button>
+        </form>
+      </th:block>
+    </div>
+  </section>
+</body>
+
+</html>

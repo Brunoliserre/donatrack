@@ -33,6 +33,8 @@ auth:
   refresh-token-ttl: ${AUTH_REFRESH_TOKEN_TTL:8h}
   donaciones-url: ${DONACIONES_SERVICE_URL:http://localhost:8081}
   logistica-url: ${LOGISTICA_SERVICE_URL:http://localhost:8084}
+  # Correos del auth (recuperar la contraseña): los manda notificaciones-service.
+  notificaciones-url: ${NOTIFICACIONES_SERVICE_URL:http://localhost:8082}
   # Ingreso con Google (opcional): sin credenciales, el botón no se muestra. Ver .env.example.
   google:
     client-id: ${GOOGLE_CLIENT_ID:}

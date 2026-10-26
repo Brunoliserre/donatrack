@@ -26,8 +26,7 @@
               type="email" placeholder="tu@email.com" autocomplete="username" required maxlength="254"></div>
           <div class="form-field"><label for="pass">Contraseña</label><input id="pass" name="password" type="password"
               placeholder="••••••••" autocomplete="current-password" required></div>
-          <p class="form-note"><a href="#"
-              data-unavailable="La recuperación de contraseña todavía no está implementada.">¿Olvidaste tu
+          <p class="form-note"><a id="recoverLink" th:href="@{/auth/recuperar(role=${selectedRole})}">¿Olvidaste tu
               contraseña?</a></p>
           <p class="message error" role="alert" th:if="${param.error != null and param.error[0] == 'rol'}">Esta cuenta
             no corresponde al tipo de ingreso elegido. Seleccioná la pestaña de tu tipo de cuenta.</p>
