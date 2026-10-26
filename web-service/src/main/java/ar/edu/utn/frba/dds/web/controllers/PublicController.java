@@ -26,6 +26,16 @@ public class PublicController {
         return "index";
     }
 
+    @GetMapping("/legal")
+    public String legal() {
+        return "legal";
+    }
+
+    @GetMapping("/privacidad")
+    public String privacidad() {
+        return "privacidad";
+    }
+
     @GetMapping("/galeria/fotos/{fotoId}")
     public ResponseEntity<byte[]> fotoGaleria(@PathVariable String fotoId) {
         var foto = logistica.descargarFoto(fotoId);
