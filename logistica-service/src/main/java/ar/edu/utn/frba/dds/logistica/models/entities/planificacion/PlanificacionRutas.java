@@ -27,6 +27,8 @@ public class PlanificacionRutas {
 
     private List<String> rutasGeneradasIds = new ArrayList<>();
     private List<String> donacionesSinAsignarIds = new ArrayList<>();
+    private List<String> camionesHabilitadosIds = new ArrayList<>();
+    private String siguienteRequestId;
 
     protected PlanificacionRutas() {
     }
@@ -57,6 +59,15 @@ public class PlanificacionRutas {
         this.estado = EstadoPlanificacion.FALLIDA;
     }
 
+    public void marcarPendiente() {
+        this.estado = EstadoPlanificacion.PENDIENTE;
+    }
+
+    public void marcarSolicitada() {
+        this.estado = EstadoPlanificacion.SOLICITADA;
+        this.fechaHoraSolicitud = java.time.LocalDateTime.now();
+    }
+
     public void registrarResultado(List<String> rutaIds, List<String> sinAsignarIds) {
         this.rutasGeneradasIds = rutaIds;
         this.donacionesSinAsignarIds = sinAsignarIds;
@@ -82,4 +93,12 @@ public class PlanificacionRutas {
     public List<String> getDonacionesSinAsignarIds() { return donacionesSinAsignarIds; }
 
     public List<DonacionLogisticaDTO> getDonacionesSolicitadas() { return donacionesSolicitadas; }
+
+    public List<String> getCamionesHabilitadosIds() { return camionesHabilitadosIds; }
+    public void setCamionesHabilitadosIds(List<String> camionesHabilitadosIds) {
+        this.camionesHabilitadosIds = new ArrayList<>(camionesHabilitadosIds);
+    }
+
+    public String getSiguienteRequestId() { return siguienteRequestId; }
+    public void setSiguienteRequestId(String siguienteRequestId) { this.siguienteRequestId = siguienteRequestId; }
 }
