@@ -84,8 +84,11 @@
               id="pass2" name="confirmPassword" type="password" placeholder="••••••••" autocomplete="new-password">
           </div>
         </div>
-        <p class="pending-note">Usá una contraseña de al menos 8 caracteres.</p>
+         <p class="pending-note">Usá una contraseña de al menos 8 caracteres.</p>
         </th:block>
+        <p class="pending-note">Al crear la cuenta aceptás la <a th:href="${webBaseUrl + '/legal'}">información
+            legal</a> y el tratamiento de tus datos según la <a th:href="${webBaseUrl + '/privacidad'}">política de
+            privacidad</a>.</p>
         <button class="btn btn-primary btn-block">Crear cuenta</button>
       </form>
       <div id="googleLogin" th:if="${googleEnabled and google == null}">

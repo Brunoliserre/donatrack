@@ -86,6 +86,43 @@ class LandingPublicServiceTest {
         assertEquals(0, response.donantesRegistrados());
         assertFalse(response.fechasIncompletas());
         assertTrue(response.recientes().isEmpty());
+        assertTrue(response.mapa().isEmpty());
+    }
+
+    @Test
+    @DisplayName("landing - el mapa tiene un punto por entidad ubicada, con sus donaciones y bienes sumados")
+    void landing_mapaAgrupaPorEntidadUbicada() {
+        EntidadBeneficiaria comedor = necesidad.getEntidadBeneficiaria();
+        comedor.setId(1L);
+        comedor.setLatitud(-34.6);
+        comedor.setLongitud(-58.4);
+        when(donacionRepository.findByEstadoActualTipo(EstadosDonacion.ENTREGADA))
+                .thenReturn(List.of(donacionEntregada(1L, 3), donacionEntregada(2L, 4)));
+
+        LandingPublicResponse response = landingPublicService.landing();
+
+        assertEquals(1, response.mapa().size());
+        LandingPublicResponse.PuntoMapa punto = response.mapa().get(0);
+        assertEquals("Comedor Sol", punto.entidad());
+        assertEquals(-34.6, punto.latitud());
+        assertEquals(-58.4, punto.longitud());
+        assertEquals(2, punto.donaciones());
+        assertEquals(7, punto.bienes());
+        assertEquals(List.of("Mobiliario"), punto.categorias());
+        assertEquals(LocalDate.now(), punto.ultimaEntrega());
+    }
+
+    @Test
+    @DisplayName("landing - una entidad sin coordenadas no aparece en el mapa pero sí en los contadores")
+    void landing_mapaExcluyeEntidadSinUbicacion() {
+        necesidad.getEntidadBeneficiaria().setId(1L);
+        when(donacionRepository.findByEstadoActualTipo(EstadosDonacion.ENTREGADA))
+                .thenReturn(List.of(donacionEntregada(1L, 3)));
+
+        LandingPublicResponse response = landingPublicService.landing();
+
+        assertEquals(1, response.donacionesEntregadas());
+        assertTrue(response.mapa().isEmpty());
     }
 
     private Donacion donacionEntregada(Long id, int cantidad) {

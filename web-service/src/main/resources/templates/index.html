@@ -89,10 +89,34 @@
     <section class="section section-alt" id="mapa">
       <div class="section-head">
         <h2>Mapa de donaciones entregadas</h2>
-        <p>Explorá las entregas realizadas en todo el país</p>
+        <p>Las entidades beneficiarias que ya confirmaron la recepción de donaciones. Tocá un marcador para ver el
+          detalle.</p>
       </div>
-      <div class="map-panel">
-        <div class="map-note">🗺️ Mapa de entregas · No se encuentran coordenadas disponible.</div>
+      <th:block th:if="${!#lists.isEmpty(puntosMapa)}">
+        <link rel="stylesheet" th:href="@{/css/leaflet/leaflet.css}">
+        <div id="mapaEntregas" class="map-panel landing-mapa" role="region"
+          aria-label="Mapa de entidades que recibieron donaciones" th:data-icon-path="@{/css/leaflet/images/}"></div>
+        <ul class="entregas-mapa-lista" id="entregasMapaLista" aria-label="Entidades que recibieron donaciones">
+          <li th:each="p : ${puntosMapa}" th:data-lat="${p.latitud}" th:data-lng="${p.longitud}">
+            <button type="button" class="entrega-mapa-item" aria-controls="mapaEntregas">
+              <strong class="entrega-mapa-nombre" th:text="${p.entidad}"></strong>
+              <span class="entrega-mapa-direccion" th:text="${p.direccion}"></span>
+              <span class="entrega-mapa-cantidad"
+                th:text="${p.donaciones} + (${p.donaciones} == 1 ? ' donación recibida' : ' donaciones recibidas') + ' · ' + ${p.bienes} + (${p.bienes} == 1 ? ' bien' : ' bienes')"></span>
+              <span class="entrega-mapa-categorias" th:if="${!#lists.isEmpty(p.categorias)}"
+                th:text="${#strings.listJoin(p.categorias, ', ')}"></span>
+              <span class="entrega-mapa-fecha" th:if="${p.ultimaEntrega != null}"
+                th:text="'Última entrega: ' + ${#temporals.format(p.ultimaEntrega, 'dd/MM/yyyy')}"></span>
+            </button>
+          </li>
+        </ul>
+        <script defer th:src="@{/js/leaflet/leaflet.js}"></script>
+        <script defer th:src="@{/js/landing-mapa.js}"></script>
+      </th:block>
+      <div class="map-panel" th:if="${#lists.isEmpty(puntosMapa)}">
+        <div class="map-note" role="status"
+          th:text="${entregadasError != null} ? '🗺️ No pudimos consultar las entregas en este momento.' : '🗺️ Todavía no hay entregas confirmadas para mostrar en el mapa.'">
+        </div>
       </div>
     </section>
     <section class="section" id="galeria">
