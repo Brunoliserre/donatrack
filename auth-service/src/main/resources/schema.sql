@@ -15,3 +15,13 @@ CREATE TABLE IF NOT EXISTS auth_profile_links (
   business_id BIGINT NOT NULL,
   UNIQUE(account_id, role, business_id)
 );
+-- Ingreso con Google: el subject de Google (estable, no cambia aunque cambie el correo) queda vinculado a la cuenta.
+ALTER TABLE auth_accounts ADD COLUMN IF NOT EXISTS google_sub VARCHAR(255);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_auth_accounts_google_sub ON auth_accounts(google_sub);
+-- Links de primer ingreso de las cuentas que crea la administración (donantes del depósito). Se guarda el hash del token.
+CREATE TABLE IF NOT EXISTS auth_invitations (
+  token_hash VARCHAR(64) PRIMARY KEY,
+  account_id VARCHAR(36) NOT NULL REFERENCES auth_accounts(id),
+  expires_at TIMESTAMP NOT NULL,
+  used_at TIMESTAMP
+);

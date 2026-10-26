@@ -46,6 +46,7 @@ public class AdministradorServiceTest {
     private DonacionRepository donacionRepo;
     private Subcategoria subcategoriaRopa;
     private NotificacionesClient notificaciones;
+    private ar.edu.utn.frba.dds.donaciones.services.CuentasClient cuentas;
 
     @BeforeEach
     void setUp() {
@@ -101,7 +102,9 @@ public class AdministradorServiceTest {
         DonacionService donacionService = new DonacionService(donacionRepo, donanteRepo, cargaDonacionRepo, notificacionesClient,
                 new ar.edu.utn.frba.dds.donaciones.services.CatalogoService(subcategorias, categorias));
         notificaciones = mock(NotificacionesClient.class);
-        service = new AdministradorService(administradorRepo, donanteRepo, donacionService, importadorDonantesCSV, notificaciones);
+        cuentas = mock(ar.edu.utn.frba.dds.donaciones.services.CuentasClient.class);
+        service = new AdministradorService(administradorRepo, donanteRepo, donacionService, importadorDonantesCSV,
+                notificaciones, cuentas);
 
         Categoria vestimenta = new Categoria("Vestimenta", true);
         subcategoriaRopa = new Subcategoria("Ropa", vestimenta, false);
@@ -109,16 +112,36 @@ public class AdministradorServiceTest {
 
     // --- Alta de donantes en el depósito ---
 
-    @Test
-    @DisplayName("registrar un donante en el depósito le manda el correo de bienvenida")
-    void registrarDonanteEnviaBienvenida() {
-        Donante donante = new Donante("Ana Pérez", 30111222L,
+    private Donante donanteDelDeposito() {
+        return new Donante("Ana Pérez", 30111222L,
                 ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDocumento.DNI,
                 ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDonante.HUMANO);
+    }
+
+    @Test
+    @DisplayName("registrar un donante en el depósito le crea la cuenta y le manda la bienvenida con el link de primer ingreso")
+    void registrarDonanteEnviaBienvenida() {
+        Donante donante = donanteDelDeposito();
+        donante.agregarMedioContacto(new ar.edu.utn.frba.dds.donaciones.models.entities.donantes.MedioContacto(
+                ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoContacto.TELEFONO, "1144445555"));
+        donante.agregarMedioContacto(new ar.edu.utn.frba.dds.donaciones.models.entities.donantes.MedioContacto(
+                ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoContacto.EMAIL, "ana@example.org"));
+        when(cuentas.invitar(donante, "ana@example.org")).thenReturn("http://localhost:8085/auth/primer-ingreso?token=t");
 
         service.registrarDonante(donante);
 
-        org.mockito.Mockito.verify(notificaciones).enviarBienvenida(donante);
+        org.mockito.Mockito.verify(notificaciones)
+                .enviarBienvenida(donante, "http://localhost:8085/auth/primer-ingreso?token=t");
+    }
+
+    @Test
+    @DisplayName("un donante del depósito sin correo no recibe cuenta ni bienvenida")
+    void registrarDonanteSinCorreo() {
+        Donante donante = donanteDelDeposito();
+
+        service.registrarDonante(donante);
+
+        org.mockito.Mockito.verifyNoInteractions(cuentas, notificaciones);
     }
 
     // --- CRUD Administrador ---

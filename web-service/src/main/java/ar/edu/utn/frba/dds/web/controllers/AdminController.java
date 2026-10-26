@@ -130,7 +130,7 @@ public class AdminController {
                 if (creado != null && creado.id() != null) {
                     flash.addFlashAttribute("donanteRegistrado", Map.of("id", creado.id(),
                             "nombre", creado.nombreRazonSocial() == null ? form.getNombreRazonSocial() : creado.nombreRazonSocial()));
-                    flash.addFlashAttribute("exito", "Donante registrado. Ahora cargá su donación.");
+                    flash.addFlashAttribute("exito", "Donante registrado: si tiene correo, le llega la bienvenida con el acceso a su cuenta. Ahora cargá su donación.");
                 } else {
                     flash.addFlashAttribute("exito", "Donante registrado. Buscalo para cargar su donación.");
                 }

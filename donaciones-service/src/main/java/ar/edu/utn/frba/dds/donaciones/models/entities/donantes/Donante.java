@@ -111,6 +111,15 @@ public class Donante {
                 .orElse(null);
     }
 
+    /** El primer correo entre sus medios de contacto (sea o no el predeterminado), o null si no tiene. */
+    public String obtenerEmail() {
+        return this.mediosContactos == null ? null : this.mediosContactos.stream()
+                .filter(m -> m.getTipo() == TipoContacto.EMAIL && m.getDetalle() != null && !m.getDetalle().isBlank())
+                .map(MedioContacto::getDetalle)
+                .findFirst()
+                .orElse(null);
+    }
+
     public void agregarRepresentante(Representante representante) {
         this.representantes.add(representante);
     }

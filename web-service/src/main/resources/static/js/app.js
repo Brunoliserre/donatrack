@@ -61,6 +61,12 @@ document.querySelectorAll('[data-role-tabs]').forEach(tabs => {
     if (register) register.parentElement.hidden = role === 'CHOFER' || role === 'ADMIN';
     if (choferNote) choferNote.hidden = role !== 'CHOFER';
     if (adminNote) adminNote.hidden = role !== 'ADMIN';
+    // Google es solo para donantes y entidades, y lleva la pestaña elegida.
+    const google = document.getElementById('googleLogin');
+    if (google) {
+      google.hidden = role === 'CHOFER' || role === 'ADMIN';
+      google.querySelector('#googleLink').href = '/auth/google?role=' + (role === 'ENTIDAD' ? 'ENTIDAD' : 'DONANTE');
+    }
     if (register && role !== 'CHOFER' && role !== 'ADMIN') {
       register.textContent = 'Registrate como ' + labels[role];
       register.href = '/auth/registro?role=' + (role === 'ENTIDAD' ? 'ENTIDAD' : 'DONANTE');

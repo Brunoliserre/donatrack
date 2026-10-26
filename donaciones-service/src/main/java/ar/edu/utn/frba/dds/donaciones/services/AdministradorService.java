@@ -23,13 +23,16 @@ public class AdministradorService {
     private final ImportadorDonantesCSV importadorDonantesCSV;
 
     private final NotificacionesClient notificaciones;
+    private final CuentasClient cuentas;
 
     public AdministradorService(AdministradorRepository administradorRepository,
                                 DonanteRepository donanteRepository,
                                 DonacionService donacionService,
                                 ImportadorDonantesCSV importadorDonantesCSV,
-                                NotificacionesClient notificaciones) {
+                                NotificacionesClient notificaciones,
+                                CuentasClient cuentas) {
         this.notificaciones = notificaciones;
+        this.cuentas = cuentas;
         this.administradorRepository = administradorRepository;
         this.donanteRepository = donanteRepository;
         this.donacionService = donacionService;
@@ -60,10 +63,15 @@ public class AdministradorService {
         administradorRepository.eliminar(id);
     }
 
-    /** Alta en el depósito de alguien sin cuenta: se guarda y se le manda el correo de bienvenida (ver enviarBienvenida). */
+    /**
+     * Alta en el depósito de alguien sin cuenta: se guarda, el auth-service le crea la cuenta y se le manda el correo
+     * de bienvenida con el link de primer ingreso. Sin correo, no hay cuenta ni bienvenida.
+     */
     public void registrarDonante(Donante donante) {
         donanteRepository.guardar(donante);
-        notificaciones.enviarBienvenida(donante);
+        String email = donante.obtenerEmail();
+        if (email == null) return;
+        notificaciones.enviarBienvenida(donante, cuentas.invitar(donante, email));
     }
 
     public List<Donacion> registrarCargaDonacion(Long donanteId, CargaDonacion carga) {

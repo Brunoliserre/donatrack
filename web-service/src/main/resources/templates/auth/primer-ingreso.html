@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{fragments/auth :: page('Primer ingreso', ~{::content})}">
+
+<body>
+  <!-- Link del correo de bienvenida a quien la administración registró en el depósito (lo sirve auth-service). -->
+  <section th:fragment="content" class="auth-form-side registration-side">
+    <div class="auth-panel">
+      <h1>Primer ingreso</h1>
+      <th:block th:if="${invalido}">
+        <p class="message error" role="alert">El link ya no es válido: venció o ya se usó.</p>
+        <p class="sub">Si ya elegiste tu contraseña, iniciá sesión. Si no, podés entrar con Google usando el correo con el
+          que te registraron, o pedirle un link nuevo a la administración.</p>
+        <a class="btn btn-primary btn-block" th:href="@{/auth/login(role='DONANTE')}">Ir a iniciar sesión</a>
+      </th:block>
+      <th:block th:unless="${invalido}">
+        <p class="sub">Hola <strong th:text="${nombre}"></strong>: te registramos en DonaTrack al recibir tu donación.
+          Elegí una contraseña para seguir tus donaciones.</p>
+        <form th:action="@{/auth/primer-ingreso}" method="post">
+          <input type="hidden" name="token" th:value="${token}">
+          <div class="form-field"><label for="email">Correo electrónico</label><input id="email" type="email"
+              th:value="${email}" autocomplete="username" readonly></div>
+          <div class="form-field"><label for="pass1">Contraseña</label><input id="pass1" name="password" type="password"
+              autocomplete="new-password" required minlength="8" maxlength="72"></div>
+          <div class="form-field"><label for="pass2">Confirmar contraseña</label><input id="pass2" name="confirmPassword"
+              type="password" autocomplete="new-password" required minlength="8" maxlength="72"></div>
+          <p class="message error" role="alert" th:if="${error != null}" th:text="${error}"></p>
+          <button class="btn btn-primary btn-block">Guardar contraseña</button>
+        </form>
+        <div th:if="${googleEnabled}">
+          <p class="divider-text">o</p>
+          <a class="btn btn-outline btn-block" th:href="@{/auth/google(role='DONANTE')}">Continuar con Google</a>
+          <p class="pending-note">Con Google, usá la cuenta del mismo correo.</p>
+        </div>
+      </th:block>
+    </div>
+  </section>
+</body>
+
+</html>

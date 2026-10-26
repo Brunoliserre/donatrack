@@ -87,26 +87,23 @@ public class NotificacionesClient {
     /**
      * Correo de bienvenida al donante que la administración registró en el depósito (sin cuenta en la plataforma),
      * para que acceda por primera vez. Va siempre por correo, no por el medio predeterminado: así lo pide el enunciado.
-     *
-     * ESQUELETO: todavía no se crea la cuenta de acceso ni el link de primer ingreso. Cuando estén (cuenta en el
-     * auth-service + link para elegir la contraseña), agregar el link a {@code mensaje}. El envío real del correo depende
-     * del notificador de email de notificaciones-service.
+     * El link de primer ingreso lo genera el auth-service (CuentasClient); sin link, es porque ese correo ya tiene
+     * cuenta o el auth no respondió.
      */
-    public void enviarBienvenida(Donante donante) {
-        MedioContacto email = donante.getMediosContactos() == null ? null : donante.getMediosContactos().stream()
-                .filter(m -> m.getTipo() != null && "EMAIL".equals(m.getTipo().name()))
-                .findFirst().orElse(null);
+    public void enviarBienvenida(Donante donante, String linkPrimerIngreso) {
+        String email = donante.obtenerEmail();
         if (email == null) return;
 
-        String linkPrimerIngreso = null;   // TODO: link de primer ingreso (cuenta del auth-service)
         enviar(Map.of(
                 "tipo",        "BIENVENIDA_DONANTE",
-                "destinatario", email.getDetalle(),
+                "destinatario", email,
                 "tipoMedio",   "EMAIL",
-                "mensaje",     "¡Hola " + donante.getNombreRazonSocial() + "! Te registramos en DonaTrack."
+                "mensaje",     "¡Hola " + donante.getNombreRazonSocial() + "! Te registramos en DonaTrack al recibir tu donación."
                         + (linkPrimerIngreso == null
-                            ? " Pronto vas a recibir el acceso a tu cuenta para seguir tus donaciones."
-                            : " Ingresá por primera vez desde: " + linkPrimerIngreso)
+                            ? " Si ya tenés una cuenta con este correo, ingresá con ella para seguir tus donaciones."
+                            : " Para seguir tus donaciones, elegí tu contraseña desde este link (vale 7 días): "
+                                + linkPrimerIngreso
+                                + " . También podés entrar con Google usando este mismo correo.")
         ));
     }
 
