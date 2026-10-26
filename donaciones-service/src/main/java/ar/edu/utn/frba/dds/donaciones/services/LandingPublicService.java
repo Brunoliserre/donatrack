@@ -2,6 +2,7 @@ package ar.edu.utn.frba.dds.donaciones.services;
 
 import ar.edu.utn.frba.dds.donaciones.dto.LandingPublicResponse;
 import ar.edu.utn.frba.dds.donaciones.dto.LandingPublicResponse.EntregaReciente;
+import ar.edu.utn.frba.dds.donaciones.dto.LandingPublicResponse.PuntoMapa;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.CambioEstado;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadosDonacion;
@@ -11,10 +12,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
-/** Arma la vista pública de la landing con agregados y, como máximo, cuatro entregas recientes. */
+/**
+ * Arma la vista pública de la landing con agregados, como máximo cuatro entregas recientes y el mapa de las entidades
+ * que confirmaron la recepción de alguna donación.
+ */
 @Service
 public class LandingPublicService {
 
@@ -53,7 +61,49 @@ public class LandingPublicService {
                 entregadas.stream().mapToLong(Donacion::getCantidad).sum(),
                 donanteService.contar(),
                 entregadas.stream().anyMatch(donacion -> fechaDeEntrega(donacion) == null),
-                recientes);
+                recientes,
+                mapa(entregadas));
+    }
+
+    /**
+     * Un punto por entidad que recibió donaciones (no uno por donación: varias entregas al mismo lugar se taparían
+     * entre sí). Las entidades sin coordenadas quedan afuera; las que recibieron algo hace menos tiempo van primero.
+     */
+    private static List<PuntoMapa> mapa(List<Donacion> entregadas) {
+        Map<Long, List<Donacion>> porEntidad = entregadas.stream()
+                .filter(donacion -> ubicada(donacion.getEntidadDestino()))
+                .collect(Collectors.groupingBy(donacion -> donacion.getEntidadDestino().id(),
+                        LinkedHashMap::new, Collectors.toList()));
+
+        return porEntidad.values().stream()
+                .map(LandingPublicService::punto)
+                .sorted(Comparator.comparing(PuntoMapa::ultimaEntrega,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+    }
+
+    private static boolean ubicada(Donacion.EntidadDestino entidad) {
+        return entidad != null && entidad.id() != null && entidad.latitud() != null && entidad.longitud() != null;
+    }
+
+    private static PuntoMapa punto(List<Donacion> donaciones) {
+        Donacion.EntidadDestino entidad = donaciones.get(0).getEntidadDestino();
+        TreeSet<String> categorias = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        donaciones.forEach(donacion -> categorias.add(categoria(donacion)));
+        LocalDate ultima = donaciones.stream()
+                .map(LandingPublicService::fechaDeEntrega)
+                .filter(Objects::nonNull)
+                .max(Comparator.naturalOrder())
+                .orElse(null);
+        return new PuntoMapa(
+                entidad.razonSocial(),
+                entidad.direccion(),
+                entidad.latitud(),
+                entidad.longitud(),
+                donaciones.size(),
+                donaciones.stream().mapToLong(Donacion::getCantidad).sum(),
+                List.copyOf(categorias),
+                ultima);
     }
 
     private static LocalDate fechaDeEntrega(Donacion donacion) {

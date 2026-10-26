@@ -274,8 +274,10 @@ final class ApiFixture implements AutoCloseable {
                 {"donacionesEntregadas":1,"bienesDistribuidos":6,"donantesRegistrados":1,
                  "fechasIncompletas":false,
                  "recientes":[{"descripcion":"Sillas para aula","categoria":"Mobiliario","destino":"Escuela real","fecha":"%s"}],
+                 "mapa":[{"entidad":"Escuela real","direccion":"Medrano 951","latitud":-34.5986,"longitud":-58.4202,
+                          "donaciones":1,"bienes":6,"categorias":["Mobiliario"],"ultimaEntrega":"%s"}],
                  "entidadesBeneficiadas":1}
-                """.formatted(java.time.LocalDate.now());
+                """.formatted(java.time.LocalDate.now(), java.time.LocalDate.now());
     }
 
     private static final String NECESIDAD = """
