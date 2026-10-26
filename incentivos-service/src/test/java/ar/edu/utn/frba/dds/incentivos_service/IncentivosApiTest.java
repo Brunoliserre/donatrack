@@ -57,6 +57,7 @@ class IncentivosApiTest {
     private DonacionesClient donaciones;
     private PerfilIncentivosDonanteRepository perfiles;
     private IncentivosService servicio;
+    private ar.edu.utn.frba.dds.incentivos_service.integracion.notificaciones.NotificacionesClient notificaciones;
 
     private static void setId(Object entidad, long id) {
         try {
@@ -101,7 +102,48 @@ class IncentivosApiTest {
         when(perfiles.save(any())).thenAnswer(llamada -> llamada.getArgument(0));
         when(perfiles.findByDonanteId(8L)).thenReturn(Optional.empty());
         when(donaciones.obtenerNombreDonante(8L)).thenReturn("Ana Pérez");
-        servicio = new IncentivosService(donaciones, catalogo, perfiles);
+        notificaciones = mock(ar.edu.utn.frba.dds.incentivos_service.integracion.notificaciones.NotificacionesClient.class);
+        servicio = new IncentivosService(donaciones, catalogo, perfiles, notificaciones);
+    }
+
+    // ---- avisos al donante
+    @Test
+    @DisplayName("el primer cálculo del perfil no avisa nada: es el punto de partida")
+    void elPrimerCalculoNoAvisa() {
+        when(donaciones.obtenerDonacionesDeDonante(8L)).thenReturn(List.of(
+                donacion(LocalDate.of(2026, 9, 1), EstadoDonacion.ENTREGADA, 1, "Ropa", "Comedor")));
+
+        servicio.obtenerPerfil(8L);
+
+        org.mockito.Mockito.verifyNoInteractions(notificaciones);
+    }
+
+    @Test
+    @DisplayName("al cumplir una misión se avisa la insignia nueva y la nueva categoría, una sola vez")
+    void avisaMisionCumplidaYNuevaCategoria() {
+        when(donaciones.obtenerDonacionesDeDonante(8L)).thenReturn(List.of());
+        PerfilIncentivosDonante sinLogros = servicio.obtenerPerfil(8L);
+        when(perfiles.findByDonanteId(8L)).thenReturn(Optional.of(sinLogros));
+        var contacto = new DonacionesClient.Contacto("EMAIL", "ana@mail.com");
+        when(donaciones.obtenerContacto(8L)).thenReturn(contacto);
+        when(donaciones.obtenerDonacionesDeDonante(8L)).thenReturn(List.of(
+                donacion(LocalDate.of(2026, 9, 1), EstadoDonacion.ENTREGADA, 1, "Ropa", "Comedor")));
+
+        PerfilIncentivosDonante conLogros = servicio.obtenerPerfil(8L);
+
+        org.mockito.Mockito.verify(notificaciones).notificar(org.mockito.ArgumentMatchers.eq("MISION_CUMPLIDA"),
+                org.mockito.ArgumentMatchers.eq(8L), org.mockito.ArgumentMatchers.eq(contacto),
+                org.mockito.ArgumentMatchers.contains("Primer aporte"));
+        org.mockito.Mockito.verify(notificaciones).notificar(org.mockito.ArgumentMatchers.eq("CAMBIO_CATEGORIA"),
+                org.mockito.ArgumentMatchers.eq(8L), org.mockito.ArgumentMatchers.eq(contacto),
+                org.mockito.ArgumentMatchers.contains("Sostenedor"));
+
+        // Recalcular de nuevo con lo mismo no repite los avisos.
+        when(perfiles.findByDonanteId(8L)).thenReturn(Optional.of(conLogros));
+        servicio.obtenerPerfil(8L);
+        org.mockito.Mockito.verify(notificaciones, org.mockito.Mockito.times(2))
+                .notificar(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
     }
 
     // ---- misiones con estado

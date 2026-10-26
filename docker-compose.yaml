@@ -123,6 +123,7 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD:?Definir MYSQL_PASSWORD en .env}
       DB_NAME: incentivos_db
       DONACIONES_SERVICE_URL: http://donaciones-service:8081
+      NOTIFICACIONES_SERVICE_URL: http://notificaciones-service:8082
       AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8085}
       AUTH_INTERNAL_URL: http://auth-service:8085
       AUTH_SERVICE_CLIENT_SECRET: ${AUTH_SERVICE_CLIENT_SECRET:?Definir AUTH_SERVICE_CLIENT_SECRET en .env}
@@ -205,6 +206,7 @@ services:
       DONACIONES_SERVICE_URL: http://donaciones-service:8081
       INCENTIVOS_SERVICE_URL: http://incentivos-service:8083
       LOGISTICA_SERVICE_URL: http://logistica-service:8084
+      NOTIFICACIONES_SERVICE_URL: http://notificaciones-service:8082
     depends_on:
       auth-service:
         condition: service_started

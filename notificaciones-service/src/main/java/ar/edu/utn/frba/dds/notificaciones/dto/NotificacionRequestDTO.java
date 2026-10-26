@@ -7,5 +7,10 @@ public record NotificacionRequestDTO(
         TipoEvento tipo,
         String destinatario,
         TipoMedio tipoMedio,
-        String mensaje
-) {}
+        String mensaje,
+        String usuarioId
+) {
+    public NotificacionRequestDTO(TipoEvento tipo, String destinatario, TipoMedio tipoMedio, String mensaje) {
+        this(tipo, destinatario, tipoMedio, mensaje, null);
+    }
+}

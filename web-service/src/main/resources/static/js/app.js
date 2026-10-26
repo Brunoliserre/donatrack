@@ -10,17 +10,110 @@ document.querySelectorAll('form[data-confirm]').forEach(form => {
   });
 });
 
-// Comportamiento de la campana original, con estado accesible y sin notificaciones inventadas.
+// Campanita: lista las notificaciones de la persona (GET /notificaciones/mias) y las refresca sola.
 const notifButton = document.getElementById('notifBtn');
 const notifPanel = document.getElementById('notifPanel');
 if (notifButton && notifPanel) {
+  const REFRESCO_MS = 30000;
+  const lista = document.getElementById('notifLista');
+  const contador = document.getElementById('notifDot');
+  const url = notifPanel.dataset.url;
+  const csrfToken = document.querySelector('meta[name=_csrf]')?.content;
+  const csrfHeader = document.querySelector('meta[name=_csrf_header]')?.content;
+  let temporizador = null;
+  let sinLeer = 0;
+
   const close = () => { notifPanel.classList.remove('open'); notifButton.setAttribute('aria-expanded', 'false'); };
+
+  const mensajeVacio = texto => {
+    const p = document.createElement('p');
+    p.className = 'notif-vacio';
+    p.textContent = texto;
+    lista.replaceChildren(p);
+  };
+
+  const formatearFecha = iso => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+    return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+  };
+
+  const actualizarContador = () => {
+    contador.textContent = sinLeer > 9 ? '9+' : String(sinLeer);
+    contador.hidden = sinLeer === 0;
+    notifButton.setAttribute('aria-label', sinLeer > 0 ? 'Notificaciones (' + sinLeer + ' sin leer)' : 'Notificaciones');
+  };
+
+  const dibujar = notificaciones => {
+    sinLeer = notificaciones.filter(n => !n.leida).length;
+    actualizarContador();
+    if (!notificaciones.length) { mensajeVacio('No tenés notificaciones.'); return; }
+    lista.replaceChildren(...notificaciones.map(n => {
+      const item = document.createElement('div');
+      item.className = 'notif-item';
+      const punto = document.createElement('span');
+      punto.className = n.leida ? 'dot done' : 'dot';
+      const cuerpo = document.createElement('div');
+      const texto = document.createElement('p');
+      texto.textContent = n.mensaje;
+      const hora = document.createElement('span');
+      hora.className = 'time';
+      hora.textContent = formatearFecha(n.fecha);
+      cuerpo.append(texto, hora);
+      item.append(punto, cuerpo);
+      return item;
+    }));
+  };
+
+  const detener = () => { if (temporizador) { clearInterval(temporizador); temporizador = null; } };
+
+  const refrescar = async () => {
+    try {
+      const response = await fetch(url, {
+        headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store', redirect: 'manual'
+      });
+      if (response.type === 'opaqueredirect' || response.status === 401 || response.status === 403) {
+        mensajeVacio('Tu sesión venció. Volvé a ingresar.');
+        detener();
+        return;
+      }
+      if (!response.ok) { if (!lista.querySelector('.notif-item')) mensajeVacio('No se pudieron cargar las notificaciones.'); return; }
+      dibujar(await response.json());
+    } catch (error) {
+      if (!lista.querySelector('.notif-item')) mensajeVacio('No se pudieron cargar las notificaciones.');
+    }
+  };
+
+  const marcarLeidas = async () => {
+    if (sinLeer === 0) return;
+    const headers = {};
+    if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+    try {
+      const response = await fetch(url + '/leidas', { method: 'POST', headers, credentials: 'same-origin' });
+      if (response.ok) {
+        sinLeer = 0;
+        actualizarContador();
+      }
+    } catch (error) {
+      // Si falla, se reintenta la próxima vez que se abra el panel.
+    }
+  };
+
+  const iniciar = () => {
+    detener();
+    refrescar();
+    temporizador = setInterval(refrescar, REFRESCO_MS);
+  };
+
   notifButton.addEventListener('click', event => {
     event.stopPropagation();
-    notifButton.setAttribute('aria-expanded', String(notifPanel.classList.toggle('open')));
+    const abierto = notifPanel.classList.toggle('open');
+    notifButton.setAttribute('aria-expanded', String(abierto));
+    if (abierto) marcarLeidas();
   });
   document.addEventListener('click', event => { if (!notifPanel.contains(event.target)) close(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) detener(); else iniciar(); });
+  iniciar();
 }
 
 document.querySelectorAll('[data-unavailable]').forEach(element => {

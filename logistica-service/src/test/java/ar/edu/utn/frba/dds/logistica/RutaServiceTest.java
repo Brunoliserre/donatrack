@@ -64,7 +64,7 @@ class RutaServiceTest {
         DonacionesClient.MedioContactoResponse medio = new DonacionesClient.MedioContactoResponse();
         medio.tipo = tipo;
         medio.detalle = detalle;
-        return new InfoNotificacionDonacion(donacionId, List.of(medio), "Entidad Test");
+        return new InfoNotificacionDonacion(donacionId, 7L, List.of(medio), "Entidad Test");
     }
 
     private void agregarEvidencia(Entrega entrega) {
@@ -103,7 +103,7 @@ class RutaServiceTest {
 
         rutaService.iniciarRuta("r-10", "chofer-1");
 
-        verify(notificacionesClient).notificarInicioRuta("donante@test.com", "EMAIL");
+        verify(notificacionesClient).notificarInicioRuta("donante@test.com", "EMAIL", "DONANTE:7");
     }
 
     @Test
@@ -118,7 +118,7 @@ class RutaServiceTest {
 
         rutaService.iniciarRuta("r-10", "chofer-1");
 
-        verify(notificacionesClient, never()).notificarInicioRuta(any(), any());
+        verify(notificacionesClient, never()).notificarInicioRuta(any(), any(), any());
     }
 
     @Test
@@ -134,6 +134,23 @@ class RutaServiceTest {
         rutaService.iniciarRuta("r-10", "chofer-1");
 
         assertEquals(EstadoEntrega.EN_TRASLADO, e1.getEstado());
+    }
+
+    @Test
+    @DisplayName("el aviso va por el medio predeterminado del donante y a su campanita")
+    void elAvisoVaPorElMedioPredeterminado() {
+        DonacionesClient.MedioContactoResponse email = new DonacionesClient.MedioContactoResponse();
+        email.tipo = "EMAIL";
+        email.detalle = "ana@mail.com";
+        DonacionesClient.MedioContactoResponse whatsapp = new DonacionesClient.MedioContactoResponse();
+        whatsapp.tipo = "WHATSAPP";
+        whatsapp.detalle = "+5491112345678";
+        whatsapp.esPredeterminado = true;
+        InfoNotificacionDonacion info = new InfoNotificacionDonacion(5L, 7L, List.of(email, whatsapp), "Comedor");
+
+        assertEquals("WHATSAPP", info.primerTipo());
+        assertEquals("+5491112345678", info.primerDetalle());
+        assertEquals("DONANTE:7", info.usuarioId());
     }
 
     // --- confirmarRecepcion ---
@@ -192,7 +209,7 @@ class RutaServiceTest {
 
         rutaService.confirmarRecepcion("e-5");
 
-        verify(notificacionesClient).notificarEntregaExitosa(eq("+5491112345678"), eq("WHATSAPP"), any());
+        verify(notificacionesClient).notificarEntregaExitosa(eq("+5491112345678"), eq("WHATSAPP"), any(), eq("DONANTE:7"));
     }
 
     @Test
@@ -244,7 +261,7 @@ class RutaServiceTest {
 
         rutaService.informarNoRecibida("e-7", "nadie en domicilio");
 
-        verify(notificacionesClient).notificarEntregaFallida("entidad@mail.com", "EMAIL", "nadie en domicilio");
+        verify(notificacionesClient).notificarEntregaFallida("entidad@mail.com", "EMAIL", "nadie en domicilio", "DONANTE:7");
     }
 
     // --- registrarNoSatisfactoria ---
@@ -277,7 +294,7 @@ class RutaServiceTest {
 
         rutaService.registrarNoSatisfactoria("e-9", "productos dañados");
 
-        verify(notificacionesClient).notificarEntregaFallida("entidad@mail.com", "EMAIL", "productos dañados");
+        verify(notificacionesClient).notificarEntregaFallida("entidad@mail.com", "EMAIL", "productos dañados", "DONANTE:7");
     }
 
     // --- listarEntregasParaRevisionAdmin ---

@@ -8,6 +8,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 
@@ -23,15 +25,21 @@ public class Notificacion {
     private String destinatario;
     private String mensaje;
 
+    // Como texto y no como ENUM de MySQL: un tipo nuevo no entraría en una columna ENUM ya creada, y ddl-auto=update
+    // no la modifica (ver ColumnasEnumComoTexto, que convierte las de las bases existentes).
     @Enumerated(EnumType.STRING)
-    @Column(name = "tipo_evento")
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "tipo_evento", length = 40)
     private TipoEvento tipoEvento;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "tipo_medio")
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "tipo_medio", length = 20)
     private TipoMedio tipoMedio;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 20)
     private EstadoNotificacion estado;
 
     @Column(name = "fecha_creacion")
@@ -39,6 +47,11 @@ public class Notificacion {
 
     @Column(name = "fecha_envio")
     private LocalDate fechaEnvio;
+
+    @Column(name = "usuario_id")
+    private String usuarioId;
+
+    private boolean leida;
 
     protected Notificacion() {}
 
@@ -55,6 +68,13 @@ public class Notificacion {
         this.estado = EstadoNotificacion.COMPLETADA;
         this.fechaEnvio = LocalDate.now();
     }
+
+    public void paraUsuario(String usuarioId) { this.usuarioId = usuarioId; }
+
+    public void marcarLeida() { this.leida = true; }
+
+    public String getUsuarioId()          { return usuarioId; }
+    public boolean isLeida()              { return leida; }
 
     public String getDestinatario()       { return destinatario; }
     public String getMensaje()            { return mensaje; }

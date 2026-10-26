@@ -39,6 +39,7 @@ class MvcIntegrationTest {
         registry.add("web.apis.donaciones", API::url);
         registry.add("web.apis.incentivos", API::url);
         registry.add("web.apis.logistica", API::url);
+        registry.add("web.apis.notificaciones", API::url);
     }
 
     @AfterAll static void stop() { API.close(); }
@@ -313,6 +314,20 @@ class MvcIntegrationTest {
                         .multipart("/entidad/entregas/ruta1/ent1/fotos").file(grande).with(as("ENTIDAD")).with(csrf()))
                 .andExpect(redirectedUrl("/entidad/donaciones"))
                 .andExpect(flash().attribute("error", "Podés cargar hasta 5 fotos por entrega, de hasta 5 MB cada una."));
+    }
+
+    @Test
+    void theBellListsAndMarksTheNotificationsOfThePerson() throws Exception {
+        mvc.perform(get("/notificaciones/mias").with(as("DONANTE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].mensaje").value("La donación fue entregada"))
+                .andExpect(jsonPath("$[0].leida").value(false));
+        mvc.perform(post("/notificaciones/mias/leidas").with(as("DONANTE")).with(csrf()))
+                .andExpect(status().isNoContent());
+        assertThat(API.requests).anyMatch(r -> r.method().equals("POST") && r.path().equals("/notificaciones/mias/leidas"));
+        mvc.perform(get("/donante/donaciones").with(as("DONANTE")))
+                .andExpect(content().string(containsString("data-url=\"/notificaciones/mias\"")))
+                .andExpect(content().string(not(containsString("La consulta de notificaciones todavía no está disponible"))));
     }
 
     @Test
