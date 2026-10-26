@@ -61,6 +61,8 @@ public class ResourceServerConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // Solo los servicios envían notificaciones (donaciones y logística); ninguna persona las dispara.
                         .requestMatchers(HttpMethod.POST, "/notificaciones").hasRole(SERVICE)
+                        .requestMatchers("/notificaciones/mias", "/notificaciones/mias/leidas")
+                                .hasAnyRole(ADMIN, DONANTE, ENTIDAD, "CHOFER")
                         // Por defecto, lo que no está listado es solo de administración.
                         .anyRequest().hasRole(ADMIN))
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(roles())))

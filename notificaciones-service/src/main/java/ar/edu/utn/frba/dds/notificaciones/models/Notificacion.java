@@ -40,6 +40,11 @@ public class Notificacion {
     @Column(name = "fecha_envio")
     private LocalDate fechaEnvio;
 
+    @Column(name = "usuario_id")
+    private String usuarioId;
+
+    private boolean leida;
+
     protected Notificacion() {}
 
     public Notificacion(String destinatario, String mensaje, TipoEvento tipoEvento, TipoMedio tipoMedio) {
@@ -55,6 +60,13 @@ public class Notificacion {
         this.estado = EstadoNotificacion.COMPLETADA;
         this.fechaEnvio = LocalDate.now();
     }
+
+    public void paraUsuario(String usuarioId) { this.usuarioId = usuarioId; }
+
+    public void marcarLeida() { this.leida = true; }
+
+    public String getUsuarioId()          { return usuarioId; }
+    public boolean isLeida()              { return leida; }
 
     public String getDestinatario()       { return destinatario; }
     public String getMensaje()            { return mensaje; }
