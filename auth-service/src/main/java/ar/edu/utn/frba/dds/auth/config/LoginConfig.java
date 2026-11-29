@@ -37,7 +37,7 @@ public class LoginConfig {
         }
         return http.authorizeHttpRequests(request -> request
                 .requestMatchers("/", "/auth/login", "/auth/registro", "/auth/registro/google", "/auth/google",
-                        "/auth/primer-ingreso", "/auth/recuperar", "/auth/restablecer", "/css/**", "/js/**", "/error")
+                        "/auth/primer-ingreso", "/auth/recuperar", "/auth/restablecer", "/css/**", "/js/**", "/error", "/actuator/**")
                         .permitAll()
                 .anyRequest().authenticated())
                 .authenticationProvider(provider)
