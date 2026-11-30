@@ -1,0 +1,65 @@
+type Query {
+    donaciones(
+        estado: String
+        esPerecedera: Boolean
+        cantidadMinima: Int
+        subcategoria: String
+    ): [Donacion!]!
+
+    donacionPorId(id: ID!): Donacion
+
+    necesidades(
+        satisfecha: Boolean
+        subcategoria: String
+        entidadBeneficiaria: String
+    ): [Necesidad!]!
+
+    necesidadPorId(id: ID!): Necesidad
+}
+
+type Donacion {
+    id: ID!
+    estado: String
+    fechaDeAsignacion: String
+    esPerecedera: Boolean!
+    cantidad: Int!
+    pesoTotalKg: Float
+    volumenTotalM3: Float
+    entidadBeneficiariaDestino: String
+    subcategoria: Subcategoria
+    donante: DonanteResumen
+    bienes: [BienResumen!]!
+}
+
+type Necesidad {
+    id: ID!
+    descripcion: String
+    cantidadRequerida: Int!
+    cantidadRecibida: Int!
+    cantidadPendiente: Int!
+    satisfecha: Boolean!
+    entidadBeneficiariaId: ID
+    entidadBeneficiariaNombre: String
+    subcategoria: Subcategoria
+}
+
+type Subcategoria {
+    id: ID
+    nombre: String
+    esPerecedera: Boolean!
+}
+
+type DonanteResumen {
+    id: ID
+    nombreRazonSocial: String
+    tipoDonante: String
+    email: String
+}
+
+type BienResumen {
+    id: ID
+    descripcion: String
+    cantidad: Int!
+    pesoKgPorUnidad: Float
+    volumenM3PorUnidad: Float
+}
