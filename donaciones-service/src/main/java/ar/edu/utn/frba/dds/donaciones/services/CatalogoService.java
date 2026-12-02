@@ -9,7 +9,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Catálogo de categorías y subcategorías. Llegan escritas a mano dentro del JSON de donaciones y necesidades; antes
@@ -49,6 +51,27 @@ public class CatalogoService {
         return buscar(subcategorias.findAll(), pedida.getNombre(), Subcategoria::getNombre, Subcategoria::getId)
                 .orElseGet(() -> subcategorias.save(new Subcategoria(prolijo(pedida.getNombre()),
                         resolverCategoria(pedida.getCategoria()), pedida.esPerecedera())));
+    }
+
+    /**
+     * Resuelve la subcategoría contra el catálogo y rechaza con 400 Bad Request si ya existe bajo una categoría
+     * distinta a la enviada.
+     */
+    public Subcategoria resolverValidandoCategoria(Subcategoria pedida) {
+        Subcategoria resuelta = resolver(pedida);
+        if (resuelta != null && pedida != null && pedida.getCategoria() != null
+                && !NombreCatalogo.clave(pedida.getCategoria().getNombre()).isEmpty()
+                && resuelta.getCategoria() != null) {
+            String clavePedida = NombreCatalogo.clave(pedida.getCategoria().getNombre());
+            String claveExistente = NombreCatalogo.clave(resuelta.getCategoria().getNombre());
+            if (!clavePedida.equals(claveExistente)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "La subcategoría '" + resuelta.getNombre() + "' ya existe bajo la categoría '"
+                                + resuelta.getCategoria().getNombre() + "', no bajo '"
+                                + pedida.getCategoria().getNombre().trim() + "'.");
+            }
+        }
+        return resuelta;
     }
 
     private Categoria resolverCategoria(Categoria pedida) {

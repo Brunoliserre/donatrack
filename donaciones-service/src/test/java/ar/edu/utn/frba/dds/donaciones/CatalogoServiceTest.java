@@ -19,6 +19,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 /** Las subcategorías que llegan escritas a mano se resuelven contra el catálogo en vez de duplicarse. */
 @DisplayName("Catálogo de categorías y subcategorías")
@@ -84,5 +86,26 @@ class CatalogoServiceTest {
     void nombresObligatorios() {
         assertThrows(IllegalArgumentException.class, () -> catalogo.resolver(new Subcategoria(" ", new Categoria("Ropa", true), false)));
         assertThrows(IllegalArgumentException.class, () -> catalogo.resolver(new Subcategoria("Medias", null, false)));
+    }
+
+    @Test
+    @DisplayName("resolverValidandoCategoria rechaza con 400 si la subcategoría ya existe bajo otra categoría")
+    void rechazaSubcategoriaBajoOtraCategoria() {
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> catalogo.resolverValidandoCategoria(new Subcategoria("  ABRIGÓ ", new Categoria("Mobiliario", false), false)));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        verify(subcategorias, never()).save(any());
+        verify(categorias, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("resolverValidandoCategoria reutiliza la existente cuando la categoría coincide")
+    void aceptaSubcategoriaBajoLaMismaCategoria() {
+        Subcategoria resuelta = catalogo.resolverValidandoCategoria(
+                new Subcategoria("abrigo", new Categoria("  rópa ", true), false));
+
+        assertSame(abrigo, resuelta);
+        verify(subcategorias, never()).save(any());
     }
 }

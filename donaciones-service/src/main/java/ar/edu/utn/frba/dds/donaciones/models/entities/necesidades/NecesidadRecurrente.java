@@ -1,11 +1,13 @@
 package ar.edu.utn.frba.dds.donaciones.models.entities.necesidades;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 @Entity
 @DiscriminatorValue("RECURRENTE")
@@ -33,20 +35,37 @@ public class NecesidadRecurrente extends Necesidad {
     @Override
     public int cantidadRecibida() {
         // Se calcula también al publicar la necesidad en la API: sin período cargado no hay nada que contar.
-        if (this.fechaInicioPeriodo == null) return 0;
-        LocalDate fechaFin = getFechaFinPeriodo();
+        LocalDate inicioVigente = inicioPeriodoVigente();
+        if (inicioVigente == null) return 0;
+        LocalDate fechaFin = finPeriodoVigente(inicioVigente);
         return getAsignaciones().stream()
-                .filter(a -> estaDentroDelPeriodo(a.getFechaConfirmacion(), fechaFin))
+                .filter(a -> estaDentroDelPeriodo(a.getFechaConfirmacion(), inicioVigente, fechaFin))
                 .mapToInt(a -> a.getDonacion().getCantidad())
                 .sum();
     }
 
-    private boolean estaDentroDelPeriodo(LocalDate fecha, LocalDate fechaFin) {
-        return fecha != null && !fecha.isBefore(this.fechaInicioPeriodo) && !fecha.isAfter(fechaFin);
+    /** Inicio del período vigente hoy: si fechaInicioPeriodo quedó en el pasado, avanza en múltiplos de duracionDiasPeriodo. */
+    @JsonProperty("fechaInicioPeriodoVigente")
+    public LocalDate inicioPeriodoVigente() {
+        return inicioPeriodoVigente(LocalDate.now());
     }
 
-    private LocalDate getFechaFinPeriodo() {
-        return this.fechaInicioPeriodo.plusDays(this.duracionDiasPeriodo);
+    LocalDate inicioPeriodoVigente(LocalDate hoy) {
+        if (this.fechaInicioPeriodo == null || this.duracionDiasPeriodo <= 0 || hoy == null
+                || hoy.isBefore(this.fechaInicioPeriodo)) {
+            return this.fechaInicioPeriodo;
+        }
+        long diasTranscurridos = ChronoUnit.DAYS.between(this.fechaInicioPeriodo, hoy);
+        long periodos = diasTranscurridos / this.duracionDiasPeriodo;
+        return this.fechaInicioPeriodo.plusDays(periodos * this.duracionDiasPeriodo);
+    }
+
+    private boolean estaDentroDelPeriodo(LocalDate fecha, LocalDate inicioVigente, LocalDate fechaFin) {
+        return fecha != null && !fecha.isBefore(inicioVigente) && !fecha.isAfter(fechaFin);
+    }
+
+    private LocalDate finPeriodoVigente(LocalDate inicioVigente) {
+        return inicioVigente.plusDays(this.duracionDiasPeriodo);
     }
 
     public void actualizarPeriodo(LocalDate nuevaFechaInicio) {

@@ -370,6 +370,44 @@ if (needType) {
   needType.addEventListener('change', update); update();
 }
 
+const needCategory = document.getElementById('categoria');
+const needSubcategory = document.getElementById('subcategoria');
+if (needType && needCategory && needSubcategory && document.getElementById('lista-subcategorias')) {
+  const clave = texto => (texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const opciones = id => [...(document.getElementById(id)?.options || [])];
+  const buscar = (id, valor) => opciones(id).find(opcion => clave(opcion.value) === clave(valor));
+  const perecedera = document.getElementById('perecedera');
+  const filtrada = document.createElement('datalist');
+  filtrada.id = 'lista-subcategorias-necesidad';
+  needSubcategory.after(filtrada);
+
+  const sincronizarSubcategorias = cambio => {
+    const valorCategoria = needCategory.value.trim();
+    const conocida = valorCategoria ? buscar('lista-categorias', valorCategoria) : null;
+    if (conocida) {
+      filtrada.replaceChildren(...opciones('lista-subcategorias')
+        .filter(opcion => clave(opcion.dataset.categoria) === clave(conocida.value))
+        .map(opcion => opcion.cloneNode(true)));
+      needSubcategory.setAttribute('list', filtrada.id);
+    } else if (valorCategoria) {
+      filtrada.replaceChildren();
+      needSubcategory.setAttribute('list', filtrada.id);
+    } else {
+      needSubcategory.setAttribute('list', 'lista-subcategorias');
+    }
+    if (perecedera && cambio === needSubcategory) {
+      const sub = buscar('lista-subcategorias', needSubcategory.value);
+      if (sub) perecedera.checked = sub.dataset.perecedera === 'true';
+    }
+  };
+
+  ['input', 'change'].forEach(evento => {
+    needCategory.addEventListener(evento, () => sincronizarSubcategorias(needCategory));
+    needSubcategory.addEventListener(evento, () => sincronizarSubcategorias(needSubcategory));
+  });
+  sincronizarSubcategorias(null);
+}
+
 const donorType = document.getElementById('tipoDonante');
 if (donorType) {
   const sync = () => {

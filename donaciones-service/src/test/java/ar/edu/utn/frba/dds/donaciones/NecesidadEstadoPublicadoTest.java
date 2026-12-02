@@ -15,6 +15,7 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.NecesidadExtra
 import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.NecesidadRecurrente;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +36,9 @@ class NecesidadEstadoPublicadoTest {
     }
 
     private static JsonNode json(Necesidad necesidad) throws Exception {
-        return new ObjectMapper().findAndRegisterModules().valueToTree(necesidad);
+        return new ObjectMapper().findAndRegisterModules()
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .valueToTree(necesidad);
     }
 
     @Test
@@ -85,5 +88,20 @@ class NecesidadEstadoPublicadoTest {
         Necesidad sinFecha = new NecesidadRecurrente(SILLAS, "Sillas", 2, 7, LocalDate.now());
         asignar(sinFecha, 1, null);
         assertEquals(2, json(sinFecha).get("cantidadPendiente").asInt());
+    }
+
+    @Test
+    @DisplayName("al vencer un período, la recurrente avanza automáticamente al período vigente con cobertura en 0%")
+    void recurrenteSeRenuevaAlCambiarDePeriodo() throws Exception {
+        LocalDate hoy = LocalDate.now();
+        LocalDate inicioOriginal = hoy.minusDays(10); // período 0: [hoy-10, hoy-3], período vigente: [hoy-3, hoy+4]
+        Necesidad necesidad = new NecesidadRecurrente(SILLAS, "Sillas", 4, 7, inicioOriginal);
+        asignar(necesidad, 4, inicioOriginal.plusDays(1)); // cubrió por completo el período anterior
+
+        JsonNode publicada = json(necesidad);
+        assertFalse(publicada.get("satisfecha").asBoolean());
+        assertEquals(0, publicada.get("cantidadRecibida").asInt());
+        assertEquals(4, publicada.get("cantidadPendiente").asInt());
+        assertEquals(inicioOriginal.plusDays(7).toString(), publicada.get("fechaInicioPeriodoVigente").asText());
     }
 }

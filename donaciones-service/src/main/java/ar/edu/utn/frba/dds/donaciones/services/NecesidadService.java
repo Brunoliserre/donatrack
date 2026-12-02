@@ -24,7 +24,7 @@ public class NecesidadService {
 
     @org.springframework.transaction.annotation.Transactional
     public Necesidad registrar(Long entidadId, Necesidad necesidad) {
-        necesidad.setSubcategoria(catalogo.resolver(necesidad.getSubcategoria()));
+        necesidad.setSubcategoria(catalogo.resolverValidandoCategoria(necesidad.getSubcategoria()));
         EntidadBeneficiaria entidad = entidadRepository.buscarPorId(entidadId)
                 .orElseThrow(() -> new IllegalArgumentException("EntidadBeneficiaria no encontrada: " + entidadId));
         necesidad.setEntidadBeneficiaria(entidad);
@@ -52,7 +52,7 @@ public class NecesidadService {
         Necesidad existente = buscarPorId(id);
         existente.setDescripcion(datos.getDescripcion());
         existente.setCantidadRequerida(datos.getCantidadRequerida());
-        existente.setSubcategoria(catalogo.resolver(datos.getSubcategoria()));
+        existente.setSubcategoria(catalogo.resolverValidandoCategoria(datos.getSubcategoria()));
         return necesidadRepository.guardar(existente);
     }
 
