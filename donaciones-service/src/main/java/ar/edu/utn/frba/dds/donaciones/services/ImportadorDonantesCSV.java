@@ -7,7 +7,9 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDocumento;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoJuridico;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonantePorEmail;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonanteRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -24,6 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 @Component
 public class ImportadorDonantesCSV {
@@ -34,9 +37,23 @@ public class ImportadorDonantesCSV {
     private static final int EMAILS_POR_LOTE = 500;
 
     private final DonanteRepository donanteRepository;
+    private final CuentasClient cuentasClient;
+    private final NotificacionesClient notificacionesClient;
+    private final TransactionTemplate transactionTemplate;
 
     public ImportadorDonantesCSV(DonanteRepository donanteRepository) {
+        this(donanteRepository, null, null, null);
+    }
+
+    @Autowired
+    public ImportadorDonantesCSV(DonanteRepository donanteRepository,
+                                 CuentasClient cuentasClient,
+                                 NotificacionesClient notificacionesClient,
+                                 TransactionTemplate transactionTemplate) {
         this.donanteRepository = donanteRepository;
+        this.cuentasClient = cuentasClient;
+        this.notificacionesClient = notificacionesClient;
+        this.transactionTemplate = transactionTemplate;
     }
 
     public List<Donante> importar(String rutaArchivo) {
@@ -75,6 +92,7 @@ public class ImportadorDonantesCSV {
                 procesados.add(resultado.donante());
                 if (resultado.creado()) {
                     creados++;
+                    enviarInvitacionYBienvenida(resultado.donante(), fila.numeroLinea(), errores);
                 } else {
                     actualizados++;
                 }
@@ -173,16 +191,47 @@ public class ImportadorDonantesCSV {
         Donante existente = existentes.get(clave);
 
         if (existente != null) {
-            actualizar(existente, nombre, telefono);
-            Donante guardado = donanteRepository.guardar(existente);
+            Donante guardado = ejecutarEnTransaccion(() -> {
+                Donante actual = existente.getId() != null
+                        ? donanteRepository.buscarPorId(existente.getId()).orElse(existente)
+                        : existente;
+                actualizar(actual, nombre, telefono);
+                return donanteRepository.guardar(actual);
+            });
             existentes.put(clave, guardado);
             return new ResultadoImportacion(guardado, false);
         }
 
         Donante nuevo = crear(tipoPersona, tipoDoc, documento, nombre, email, telefono);
-        Donante guardado = donanteRepository.guardar(nuevo);
+        Donante guardado = ejecutarEnTransaccion(() -> donanteRepository.guardar(nuevo));
         existentes.put(clave, guardado);
         return new ResultadoImportacion(guardado, true);
+    }
+
+    private <T> T ejecutarEnTransaccion(Supplier<T> accion) {
+        if (transactionTemplate == null) {
+            return accion.get();
+        }
+        return transactionTemplate.execute(status -> accion.get());
+    }
+
+    private void enviarInvitacionYBienvenida(Donante donante, int numeroLinea, List<String> errores) {
+        if (cuentasClient == null || notificacionesClient == null) {
+            return;
+        }
+        String email = donante.obtenerEmail();
+        if (email == null) {
+            return;
+        }
+        try {
+            notificacionesClient.enviarBienvenida(donante, cuentasClient.invitar(donante, email));
+        } catch (Exception e) {
+            String error = "Fila " + numeroLinea + " (invitación/notificación): " + e.getMessage();
+            System.err.println("[ImportadorDonantesCSV] " + error);
+            if (errores.size() < MAX_ERRORES) {
+                errores.add(error);
+            }
+        }
     }
 
     private String claveEmail(String email) {

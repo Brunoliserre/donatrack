@@ -6,12 +6,17 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoContacto;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.TipoDocumento;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonantePorEmail;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonanteRepository;
+import ar.edu.utn.frba.dds.donaciones.services.CuentasClient;
 import ar.edu.utn.frba.dds.donaciones.services.ImportadorDonantesCSV;
+import ar.edu.utn.frba.dds.donaciones.services.NotificacionesClient;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -34,6 +39,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -381,5 +388,88 @@ public class ImportadorDonantesCSVTest {
         assertEquals(19986, store.size());
         assertEquals(19986, procesados.stream().map(Donante::getId).distinct().count());
         assertTrue(procesados.stream().anyMatch(d -> d.getNombreRazonSocial().contains("í")));
+    }
+
+    @Test
+    @DisplayName("crea cuenta y envia bienvenida solo para donantes nuevos, no para actualizados")
+    void invitaYEnviaBienvenidaSoloADonantesNuevos() {
+        Donante anaExistente = Donante.humano("Ana Perez", 12345678, TipoDocumento.DNI, null, "", "F");
+        anaExistente.setId(1L);
+        anaExistente.agregarMedioContacto(new MedioContacto(TipoContacto.EMAIL, "ana@mail.com"));
+        Map<Long, Donante> store = new HashMap<>();
+        store.put(1L, anaExistente);
+
+        CuentasClient cuentas = mock(CuentasClient.class);
+        NotificacionesClient notificaciones = mock(NotificacionesClient.class);
+        when(cuentas.invitar(any(Donante.class), eq("beto@mail.com")))
+                .thenReturn("http://localhost:8085/auth/primer-ingreso?token=abc");
+
+        PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
+        when(txManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+        TransactionTemplate txTemplate = new TransactionTemplate(txManager);
+
+        String contenido = "TipoPersona,TipoDoc,Documento,Nombre,Email,Telefono\n"
+                + "HUMANA,DNI,12345678,Ana Actualizada,ana@mail.com,\n"
+                + "HUMANA,DNI,87654321,Beto Gomez,beto@mail.com,\n"
+                + "HUMANA,DNI,87654321,Beto Repetido,beto@mail.com,\n";
+
+        ImportadorDonantesCSV importador = new ImportadorDonantesCSV(
+                repositorioFake(store, new AtomicLong(1)), cuentas, notificaciones, txTemplate);
+        var resumen = importador.importar(
+                new ByteArrayInputStream(contenido.getBytes(StandardCharsets.UTF_8)), "donantes.csv", null);
+
+        assertEquals(3, resumen.procesados());
+        assertEquals(1, resumen.creados());
+        assertEquals(2, resumen.actualizados());
+        assertTrue(resumen.errores().isEmpty());
+
+        verify(cuentas, times(1)).invitar(any(Donante.class), eq("beto@mail.com"));
+        verify(cuentas, never()).invitar(any(Donante.class), eq("ana@mail.com"));
+        verify(notificaciones, times(1))
+                .enviarBienvenida(any(Donante.class), eq("http://localhost:8085/auth/primer-ingreso?token=abc"));
+        verify(txManager, times(3)).commit(any());
+    }
+
+    @Test
+    @DisplayName("si falla la invitacion o el envio de mail de una fila, registra el error y continua")
+    void errorEnInvitacionONotificacionNoAbortaImportacion() {
+        Map<Long, Donante> store = new HashMap<>();
+        CuentasClient cuentas = mock(CuentasClient.class);
+        NotificacionesClient notificaciones = mock(NotificacionesClient.class);
+
+        when(cuentas.invitar(any(Donante.class), eq("ana@mail.com")))
+                .thenThrow(new RuntimeException("auth-service caido"));
+        when(cuentas.invitar(any(Donante.class), eq("beto@mail.com")))
+                .thenReturn("http://localhost:8085/auth/primer-ingreso?token=ok");
+        doThrow(new RuntimeException("notificaciones-service caido"))
+                .when(notificaciones).enviarBienvenida(any(Donante.class), eq("http://localhost:8085/auth/primer-ingreso?token=ok"));
+        when(cuentas.invitar(any(Donante.class), eq("carla@mail.com")))
+                .thenReturn("http://localhost:8085/auth/primer-ingreso?token=carla");
+
+        String contenido = "TipoPersona,TipoDoc,Documento,Nombre,Email,Telefono\n"
+                + "HUMANA,DNI,12345678,Ana Perez,ana@mail.com,\n"
+                + "HUMANA,DNI,87654321,Beto Gomez,beto@mail.com,\n"
+                + "HUMANA,DNI,11223344,Carla Diaz,carla@mail.com,\n";
+
+        ImportadorDonantesCSV importador = new ImportadorDonantesCSV(
+                repositorioFake(store, new AtomicLong()), cuentas, notificaciones, null);
+
+        PrintStream originalErr = System.err;
+        try {
+            System.setErr(new PrintStream(OutputStream.nullOutputStream()));
+            var resumen = importador.importar(
+                    new ByteArrayInputStream(contenido.getBytes(StandardCharsets.UTF_8)), "donantes.csv", null);
+
+            assertEquals(3, resumen.procesados());
+            assertEquals(3, resumen.creados());
+            assertEquals(0, resumen.omitidos());
+            assertEquals(2, resumen.errores().size());
+            assertTrue(resumen.errores().get(0).contains("Fila 2"));
+            assertTrue(resumen.errores().get(1).contains("Fila 3"));
+            verify(notificaciones, times(1))
+                    .enviarBienvenida(any(Donante.class), eq("http://localhost:8085/auth/primer-ingreso?token=carla"));
+        } finally {
+            System.setErr(originalErr);
+        }
     }
 }

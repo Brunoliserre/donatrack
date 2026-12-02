@@ -8,7 +8,6 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.donantes.Donante;
 import ar.edu.utn.frba.dds.donaciones.repositories.AdministradorRepository;
 import ar.edu.utn.frba.dds.donaciones.repositories.DonanteRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 import java.util.List;
@@ -78,7 +77,6 @@ public class AdministradorService {
         return donacionService.procesarCarga(donanteId, carga);
     }
 
-    @Transactional
     public ImportacionDonantesResponse importarDonantes(InputStream entrada, String nombreArchivo,
                                                         IntConsumer progreso) {
         var resumen = importadorDonantesCSV.importar(entrada, nombreArchivo, progreso);
