@@ -152,8 +152,14 @@ public class RutaService {
 
     private void notificarInicioRutaParaEntrega(Entrega entrega) {
         InfoNotificacionDonacion info = donacionesClient.obtenerInfoNotificacion(entrega.getCodigoEntrega());
-        if (info == null || info.primerDetalle() == null) return;
-        notificacionesClient.notificarInicioRuta(info.primerDetalle(), info.primerTipo(), info.usuarioId());
+        if (info == null) return;
+        if (info.primerDetalle() != null) {
+            notificacionesClient.notificarInicioRuta(info.primerDetalle(), info.primerTipo(), info.usuarioId());
+        }
+        if (info.entidadPrimerDetalle() != null) {
+            notificacionesClient.notificarInicioRutaEntidad(
+                    info.entidadPrimerDetalle(), info.entidadPrimerTipo(), info.entidadUsuarioId());
+        }
     }
 
     private void notificarEntregaExitosaParaEntrega(Entrega entrega, String comprobante) {

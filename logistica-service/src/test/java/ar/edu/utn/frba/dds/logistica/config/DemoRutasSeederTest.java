@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import ar.edu.utn.frba.dds.logistica.dto.LandingPublicResponse;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.Entrega;
 import ar.edu.utn.frba.dds.logistica.models.entities.entregas.EstadoEntrega;
+import ar.edu.utn.frba.dds.logistica.models.entities.rutas.EstadoRuta;
 import ar.edu.utn.frba.dds.logistica.models.entities.rutas.RutaReparto;
 import ar.edu.utn.frba.dds.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.dds.logistica.repositories.RutaRepository;
@@ -36,6 +37,7 @@ class DemoRutasSeederTest {
 
         ArgumentCaptor<RutaReparto> captor = ArgumentCaptor.forClass(RutaReparto.class);
         verify(rutas, times(1)).save(captor.capture());
+        assertEquals(EstadoRuta.FINALIZADA, captor.getValue().getEstado());
         List<Entrega> entregas = captor.getValue().obtenerEntregas();
         assertEquals(4, entregas.size());
         assertTrue(entregas.stream().allMatch(e -> e.getEstado() == EstadoEntrega.ENTREGADA));
@@ -70,5 +72,19 @@ class DemoRutasSeederTest {
         when(rutas.save(any())).thenThrow(new IllegalStateException("mongo caído"));
 
         assertDoesNotThrow(() -> seeder.run());
+    }
+
+    @Test
+    @DisplayName("si ya existe una ruta INICIADA con todas sus entregas resueltas, la pasa a FINALIZADA")
+    void finalizaRutaIniciadaYaResueltaAlArrancar() {
+        RutaReparto trabada = seeder.rutaEntregada();
+        trabada.setEstado(EstadoRuta.INICIADA);
+        when(rutas.count()).thenReturn(1L);
+        when(rutas.findAll()).thenReturn(List.of(trabada));
+
+        seeder.run();
+
+        assertEquals(EstadoRuta.FINALIZADA, trabada.getEstado());
+        verify(rutas, times(1)).save(trabada);
     }
 }

@@ -86,8 +86,8 @@ class RoleAuthorizationTest {
             new Rule("POST", "/donantes/1/carga", "ADMIN"),
             new Rule("POST", "/donantes/verificar-inactivos", "ADMIN"),
             // entidades beneficiarias
-            new Rule("GET", "/entidades-beneficiarias", "ADMIN", "DONANTE", "ENTIDAD"),
-            new Rule("GET", "/entidades-beneficiarias/1", "ADMIN", "DONANTE", "ENTIDAD"),
+            new Rule("GET", "/entidades-beneficiarias", "ADMIN", "DONANTE", "ENTIDAD", "SERVICE"),
+            new Rule("GET", "/entidades-beneficiarias/1", "ADMIN", "DONANTE", "ENTIDAD", "SERVICE"),
             new Rule("POST", "/entidades-beneficiarias", "SERVICE"),
             new Rule("PUT", "/entidades-beneficiarias/1", "ADMIN"),
             new Rule("DELETE", "/entidades-beneficiarias/1", "ADMIN"),

@@ -77,9 +77,9 @@ public class ResourceServerConfig {
                         // Donantes: el alta la hace el auth-service al registrarse; el padrón es de administración.
                         .requestMatchers(HttpMethod.GET, "/donantes", "/donantes/*").hasAnyRole(ADMIN, SERVICE)
                         .requestMatchers(HttpMethod.POST, "/donantes").hasRole(SERVICE)
-                        // Entidades beneficiarias: las personas las consultan; el alta la hace el auth-service.
+                        // Entidades beneficiarias: las personas y logística las consultan; el alta la hace el auth-service.
                         .requestMatchers(HttpMethod.GET, "/entidades-beneficiarias", "/entidades-beneficiarias/*")
-                                .hasAnyRole(ADMIN, DONANTE, ENTIDAD)
+                                .hasAnyRole(ADMIN, DONANTE, ENTIDAD, SERVICE)
                         .requestMatchers(HttpMethod.POST, "/entidades-beneficiarias").hasRole(SERVICE)
                         // Necesidades: las ve cualquier persona; las gestiona la entidad (o un administrador).
                         // Catálogo de categorías: solo lectura, para sugerir en los formularios.

@@ -76,15 +76,38 @@ public class DonacionesClient {
                     .retrieve()
                     .body(DonacionResponse.class);
             if (respuesta == null) return null;
+            Long entidadId = respuesta.entidadDestino != null ? respuesta.entidadDestino.id : null;
+            List<MedioContactoResponse> mediosEntidad = entidadId == null
+                    ? List.of()
+                    : obtenerMediosContactoEntidad(entidadId);
             return new InfoNotificacionDonacion(
                     respuesta.id,
                     respuesta.donante != null ? respuesta.donante.id : null,
                     respuesta.donante != null ? respuesta.donante.mediosContactos : List.of(),
-                    respuesta.entidadBeneficiariaDestino
+                    respuesta.entidadBeneficiariaDestino,
+                    entidadId,
+                    mediosEntidad
             );
         } catch (RestClientException e) {
             System.err.println("[DonacionesClient] Error al obtener info para notificacion [" + donacionId + "]: " + e.getMessage());
             return null;
+        }
+    }
+
+    private List<MedioContactoResponse> obtenerMediosContactoEntidad(Long entidadId) {
+        try {
+            EntidadDetalleResponse entidad = restClient.get()
+                    .uri("/entidades-beneficiarias/{id}", entidadId)
+                    .retrieve()
+                    .body(EntidadDetalleResponse.class);
+            if (entidad == null || entidad.representantes == null || entidad.representantes.isEmpty()) {
+                return List.of();
+            }
+            List<MedioContactoResponse> medios = entidad.representantes.get(0).mediosContacto;
+            return medios == null ? List.of() : medios;
+        } catch (RestClientException e) {
+            System.err.println("[DonacionesClient] Error al obtener medios de entidad [" + entidadId + "]: " + e.getMessage());
+            return List.of();
         }
     }
 
@@ -157,8 +180,15 @@ public class DonacionesClient {
             Long donacionId,
             Long donanteId,
             List<MedioContactoResponse> mediosContacto,
-            String nombreEntidad
+            String nombreEntidad,
+            Long entidadId,
+            List<MedioContactoResponse> mediosContactoEntidad
     ) {
+        public InfoNotificacionDonacion(Long donacionId, Long donanteId,
+                                        List<MedioContactoResponse> mediosContacto, String nombreEntidad) {
+            this(donacionId, donanteId, mediosContacto, nombreEntidad, null, List.of());
+        }
+
         /** El medio por el que el donante eligió que le avisen; si no marcó ninguno, el primero. */
         private MedioContactoResponse medio() {
             if (mediosContacto == null || mediosContacto.isEmpty()) return null;
@@ -178,6 +208,25 @@ public class DonacionesClient {
         /** A quién se le muestra en la campanita (rol e id de su cuenta, como los lee notificaciones del token). */
         public String usuarioId() {
             return donanteId == null ? null : "DONANTE:" + donanteId;
+        }
+
+        private MedioContactoResponse medioEntidad() {
+            if (mediosContactoEntidad == null || mediosContactoEntidad.isEmpty()) return null;
+            return mediosContactoEntidad.get(0);
+        }
+
+        public String entidadPrimerDetalle() {
+            MedioContactoResponse medio = medioEntidad();
+            return medio == null ? null : medio.detalle;
+        }
+
+        public String entidadPrimerTipo() {
+            MedioContactoResponse medio = medioEntidad();
+            return medio == null ? null : medio.tipo;
+        }
+
+        public String entidadUsuarioId() {
+            return entidadId == null ? null : "ENTIDAD:" + entidadId;
         }
     }
 
@@ -205,6 +254,16 @@ public class DonacionesClient {
     private static class DonanteResponse {
         public Long id;
         public List<MedioContactoResponse> mediosContactos;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private static class EntidadDetalleResponse {
+        public List<RepresentanteResponse> representantes;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private static class RepresentanteResponse {
+        public List<MedioContactoResponse> mediosContacto;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

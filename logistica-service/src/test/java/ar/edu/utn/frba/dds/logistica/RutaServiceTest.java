@@ -104,6 +104,31 @@ class RutaServiceTest {
         rutaService.iniciarRuta("r-10", "chofer-1");
 
         verify(notificacionesClient).notificarInicioRuta("donante@test.com", "EMAIL", "DONANTE:7");
+        verify(notificacionesClient, never()).notificarInicioRutaEntidad(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("iniciarRuta - notifica también a la entidad beneficiaria con su representante y usuarioId ENTIDAD:<id>")
+    void iniciarRuta_notificaADonanteYEntidad() {
+        Entrega e1 = entregaConId("e-1", "don-1");
+        RutaReparto ruta = rutaConEntregas("r-10", e1);
+        DonacionesClient.MedioContactoResponse medioDonante = new DonacionesClient.MedioContactoResponse();
+        medioDonante.tipo = "EMAIL";
+        medioDonante.detalle = "donante@test.com";
+        DonacionesClient.MedioContactoResponse medioEntidad = new DonacionesClient.MedioContactoResponse();
+        medioEntidad.tipo = "EMAIL";
+        medioEntidad.detalle = "comedor@test.com";
+        InfoNotificacionDonacion info = new InfoNotificacionDonacion(
+                1L, 7L, List.of(medioDonante), "Comedor Sol", 3L, List.of(medioEntidad));
+
+        when(rutaRepository.findById("r-10")).thenReturn(Optional.of(ruta));
+        when(rutaRepository.save(ruta)).thenReturn(ruta);
+        when(donacionesClient.obtenerInfoNotificacion("don-1")).thenReturn(info);
+
+        rutaService.iniciarRuta("r-10", "chofer-1");
+
+        verify(notificacionesClient).notificarInicioRuta("donante@test.com", "EMAIL", "DONANTE:7");
+        verify(notificacionesClient).notificarInicioRutaEntidad("comedor@test.com", "EMAIL", "ENTIDAD:3");
     }
 
     @Test
@@ -151,6 +176,35 @@ class RutaServiceTest {
         assertEquals("WHATSAPP", info.primerTipo());
         assertEquals("+5491112345678", info.primerDetalle());
         assertEquals("DONANTE:7", info.usuarioId());
+    }
+
+    @Test
+    @DisplayName("NotificacionesClient incluye el enlace configurable al mapa de seguimiento para donante y entidad")
+    void notificacionesClientIncluyeLinkSeguimiento() throws Exception {
+        var interceptor = org.mockito.Mockito.mock(ar.edu.utn.frba.dds.logistica.config.ServiceTokenInterceptor.class);
+        NotificacionesClient client = new NotificacionesClient("http://notificaciones:8082", interceptor, "https://donatrack.org/");
+        var field = NotificacionesClient.class.getDeclaredField("restTemplate");
+        field.setAccessible(true);
+        org.springframework.web.client.RestTemplate restTemplate = (org.springframework.web.client.RestTemplate) field.get(client);
+        restTemplate.getInterceptors().clear();
+        var server = org.springframework.test.web.client.MockRestServiceServer.createServer(restTemplate);
+
+        server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo("http://notificaciones:8082/notificaciones"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.usuarioId").value("DONANTE:7"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.mensaje")
+                        .value(org.hamcrest.Matchers.containsString("https://donatrack.org/donante/seguimiento")))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess());
+
+        server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo("http://notificaciones:8082/notificaciones"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.usuarioId").value("ENTIDAD:3"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.mensaje")
+                        .value(org.hamcrest.Matchers.containsString("https://donatrack.org/entidad/seguimiento")))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess());
+
+        client.notificarInicioRuta("donante@test.com", "EMAIL", "DONANTE:7");
+        client.notificarInicioRutaEntidad("comedor@test.com", "EMAIL", "ENTIDAD:3");
+
+        server.verify();
     }
 
     // --- confirmarRecepcion ---

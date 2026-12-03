@@ -42,6 +42,7 @@ public class DemoRutasSeeder implements CommandLineRunner {
     @Override
     public void run(String... args) {
         if (rutas.count() > 0) {
+            finalizarRutasYaResueltas();
             log.info("[Seed demo] Ya hay rutas: no se carga nada.");
             return;
         }
@@ -53,12 +54,22 @@ public class DemoRutasSeeder implements CommandLineRunner {
         }
     }
 
+    private void finalizarRutasYaResueltas() {
+        try {
+            rutas.findAll().stream()
+                    .filter(RutaReparto::finalizarSiCorresponde)
+                    .forEach(rutas::save);
+        } catch (RuntimeException e) {
+            log.warn("[Seed demo] No se pudieron revisar rutas iniciadas ya resueltas: {}", e.toString());
+        }
+    }
+
     RutaReparto rutaEntregada() {
         String camionId = camiones.findAll().stream().findFirst().map(Camion::getId).orElse("camion-demo");
         RutaReparto ruta = new RutaReparto();
         ruta.setFechaOperativa(LocalDate.now());
         ruta.setCamionId(camionId);
-        ruta.setEstado(EstadoRuta.INICIADA);
+        ruta.setEstado(EstadoRuta.FINALIZADA);
 
         DestinoRuta comedor = new DestinoRuta();
         comedor.setOrden(1);
