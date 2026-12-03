@@ -3,6 +3,8 @@ package ar.edu.utn.frba.dds.incentivos_service.services;
 import ar.edu.utn.frba.dds.incentivos_service.dto.RankingDestacadosResponse;
 import ar.edu.utn.frba.dds.incentivos_service.dto.RankingMensualResponse;
 import ar.edu.utn.frba.dds.incentivos_service.integracion.donaciones.DonacionesClient;
+import ar.edu.utn.frba.dds.incentivos_service.integracion.donaciones.DonacionesClient.DonacionesPorDonante;
+import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.DonacionExternaDTO;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.PerfilIncentivosDonante;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.rankings.EntradaRankingMensual;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.rankings.RankingMensualDonantes;
@@ -14,8 +16,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.YearMonth;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -64,28 +68,64 @@ public class RankingService {
                 .orElseGet(RankingDestacadosResponse::vacio);
     }
 
-    /** Un ranking sin posicionar ni guardar, con un perfil al día por cada donante registrado. */
+    /** Un ranking sin posicionar ni guardar, incluyendo únicamente donantes con actividad en el período. */
     public RankingMensualDonantes armar(YearMonth periodo) {
         RankingMensualDonantes ranking = new RankingMensualDonantes(periodo.atDay(1));
-        perfilesAlDia().forEach(perfil -> ranking.agregarEntrada(new EntradaRankingMensual(perfil, periodo)));
+        perfilesAlDia().stream()
+                .map(perfil -> new EntradaRankingMensual(perfil, periodo))
+                .filter(entrada -> entrada.getMisionesCumplidasEnPeriodo() > 0 || entrada.getDonacionesEnPeriodo() > 0)
+                .forEach(ranking::agregarEntrada);
         return ranking;
     }
 
     /**
-     * Los perfiles de todos los donantes registrados, recalculados desde sus donaciones. Un perfil se crea la primera
-     * vez que se consulta, así que sin esto quien nunca lo consultó quedaría fuera del ranking. Si donaciones no
-     * responde se usan los perfiles ya guardados (puede estar algo desactualizado): mejor eso que perder el cierre.
+     * Los perfiles de todos los donantes registrados, recalculados desde sus donaciones.
+     * Trae todas las donaciones en una sola llamada HTTP y agrupa por donanteId en memoria para evitar N+1.
      */
     private List<PerfilIncentivosDonante> perfilesAlDia() {
-        Set<Long> ids = new LinkedHashSet<>();
-        perfilRepository.findAll().forEach(perfil -> ids.add(perfil.getDonanteId()));
+        Map<Long, PerfilIncentivosDonante> guardadosPorId = new LinkedHashMap<>();
+        perfilRepository.findAll().forEach(p -> guardadosPorId.put(p.getDonanteId(), p));
+
+        DonacionesPorDonante batch = cargarDonacionesEnLote();
+
+        Set<Long> ids = new LinkedHashSet<>(guardadosPorId.keySet());
+        if (batch != null) {
+            ids.addAll(batch.donaciones().keySet());
+        }
         try {
             ids.addAll(donacionesClient.obtenerIdsDeDonantes());
         } catch (RuntimeException exception) {
-            log.warn("No se pudo listar los donantes en donaciones; el ranking usa solo los perfiles guardados: {}",
+            log.warn("No se pudo listar los donantes en donaciones; el ranking usa solo los perfiles y donaciones disponibles: {}",
                     exception.getMessage());
         }
-        return ids.stream().map(this::perfilAlDia).toList();
+
+        if (batch == null) {
+            return ids.stream().map(this::perfilAlDia).toList();
+        }
+        return ids.stream()
+                .map(id -> perfilDesdeLote(id, batch))
+                .toList();
+    }
+
+    private DonacionesPorDonante cargarDonacionesEnLote() {
+        try {
+            return donacionesClient.obtenerTodasLasDonacionesPorDonante();
+        } catch (RuntimeException exception) {
+            log.warn("No se pudo obtener el lote de donaciones; se intenta por perfil: {}", exception.getMessage());
+            return null;
+        }
+    }
+
+    private PerfilIncentivosDonante perfilDesdeLote(Long donanteId, DonacionesPorDonante batch) {
+        List<DonacionExternaDTO> delDonante = batch.donaciones().get(donanteId);
+        if (delDonante != null && !delDonante.isEmpty()) {
+            return incentivosService.obtenerPerfilConDonaciones(
+                    donanteId,
+                    batch.nombres().get(donanteId),
+                    delDonante
+            );
+        }
+        return new PerfilIncentivosDonante(donanteId, "donante-" + donanteId, List.of());
     }
 
     private PerfilIncentivosDonante perfilAlDia(Long donanteId) {

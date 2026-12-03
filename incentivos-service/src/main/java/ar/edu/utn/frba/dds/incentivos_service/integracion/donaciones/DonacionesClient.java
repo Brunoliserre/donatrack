@@ -8,8 +8,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Unico punto de contacto con el Servicio de Donaciones: consume su API REST
@@ -53,6 +56,29 @@ public class DonacionesClient {
         DonanteApiResponse[] respuestas = restClient.get().uri("/donantes").retrieve().body(DonanteApiResponse[].class);
         return respuestas == null ? List.of() : Arrays.stream(respuestas).map(d -> d.id).toList();
     }
+
+    /** Trae todas las donaciones en una sola llamada y las agrupa en memoria por donanteId (evita N+1 en el ranking). */
+    public DonacionesPorDonante obtenerTodasLasDonacionesPorDonante() {
+        DonacionApiResponse[] respuestas = restClient.get()
+                .uri("/donaciones")
+                .retrieve()
+                .body(DonacionApiResponse[].class);
+        if (respuestas == null) {
+            return new DonacionesPorDonante(Map.of(), Map.of());
+        }
+        Map<Long, List<DonacionExternaDTO>> porDonante = new LinkedHashMap<>();
+        Map<Long, String> nombres = new LinkedHashMap<>();
+        for (DonacionApiResponse r : respuestas) {
+            if (r == null || r.donante == null || r.donante.id == null) continue;
+            porDonante.computeIfAbsent(r.donante.id, ignored -> new ArrayList<>()).add(mapearAExterna(r));
+            if (r.donante.nombreRazonSocial != null && !r.donante.nombreRazonSocial.isBlank()) {
+                nombres.putIfAbsent(r.donante.id, r.donante.nombreRazonSocial);
+            }
+        }
+        return new DonacionesPorDonante(porDonante, nombres);
+    }
+
+    public record DonacionesPorDonante(Map<Long, List<DonacionExternaDTO>> donaciones, Map<Long, String> nombres) { }
 
     private DonacionExternaDTO mapearAExterna(DonacionApiResponse respuesta) {
         if (respuesta == null) {
@@ -110,6 +136,7 @@ public class DonacionesClient {
         public int cantidad;
         public SubcategoriaApiResponse subcategoria;
         public String entidadBeneficiariaDestino;
+        public DonanteApiResponse donante;
 
         EstadoDonacion estadoDonacion() {
             if (estado == null || estado.tipo == null) return null;

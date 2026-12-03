@@ -53,7 +53,8 @@ public final class IncentivosDtos {
     /** {@code insigniaId} es el de la insignia del catálogo: el que se usa para mostrarla u ocultarla. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Insignia(Long insigniaId, String nombre, String textoDescriptivo, LocalDate fechaObtencion,
-                           boolean visibleEnPerfil) { }
+                           boolean visibleEnPerfil, LocalDate fechaPublicacion, String textoPublicacion,
+                           String imagenUrl) { }
 
     /** El podio del último mes cerrado; {@code periodo} es null si todavía no se cerró ninguno. */
     @JsonIgnoreProperties(ignoreUnknown = true)

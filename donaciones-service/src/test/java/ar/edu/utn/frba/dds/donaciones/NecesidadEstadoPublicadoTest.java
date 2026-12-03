@@ -10,6 +10,7 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Categoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.AsignacionDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadoFallido;
 import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.Necesidad;
 import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.NecesidadExtraordinaria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.NecesidadRecurrente;
@@ -20,6 +21,7 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** La API publica si cada necesidad está satisfecha y cuánto falta, con la misma regla que usa el matchmaking. */
 @DisplayName("Estado publicado de las necesidades")
@@ -103,5 +105,32 @@ class NecesidadEstadoPublicadoTest {
         assertEquals(0, publicada.get("cantidadRecibida").asInt());
         assertEquals(4, publicada.get("cantidadPendiente").asInt());
         assertEquals(inicioOriginal.plusDays(7).toString(), publicada.get("fechaInicioPeriodoVigente").asText());
+    }
+
+    @Test
+    @DisplayName("ni extraordinaria ni recurrente suman donaciones en estado ENTREGA_FALLIDA o VENCIDA")
+    void excluyeDonacionesFallidasYVencidas() {
+        LocalDate hoy = LocalDate.now();
+        Donacion valida = donacion(2);
+        Donacion vencida = donacion(3);
+        vencida.marcarVencida("Vencida en depósito");
+        Donacion fallida = donacion(4);
+        ReflectionTestUtils.setField(fallida, "estadoActual", new EstadoFallido());
+
+        NecesidadExtraordinaria extraordinaria = new NecesidadExtraordinaria(SILLAS, "Sillas", 5);
+        extraordinaria.registrarAsignacionParcial(new AsignacionDonacion(valida, extraordinaria, 1.0, hoy));
+        extraordinaria.registrarAsignacionParcial(new AsignacionDonacion(vencida, extraordinaria, 1.0, hoy));
+        extraordinaria.registrarAsignacionParcial(new AsignacionDonacion(fallida, extraordinaria, 1.0, hoy));
+
+        assertEquals(2, extraordinaria.cantidadRecibida());
+        assertFalse(extraordinaria.fueSatisfecha());
+
+        NecesidadRecurrente recurrente = new NecesidadRecurrente(SILLAS, "Sillas", 5, 7, hoy.minusDays(1));
+        recurrente.registrarAsignacionParcial(new AsignacionDonacion(valida, recurrente, 1.0, hoy));
+        recurrente.registrarAsignacionParcial(new AsignacionDonacion(vencida, recurrente, 1.0, hoy));
+        recurrente.registrarAsignacionParcial(new AsignacionDonacion(fallida, recurrente, 1.0, hoy));
+
+        assertEquals(2, recurrente.cantidadRecibida());
+        assertFalse(recurrente.fueSatisfecha());
     }
 }

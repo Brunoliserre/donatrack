@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import ar.edu.utn.frba.dds.incentivos_service.dto.InsigniaObtenidaResponse;
 import ar.edu.utn.frba.dds.incentivos_service.dto.MetricasActividadResponse;
 import ar.edu.utn.frba.dds.incentivos_service.dto.MetricasGlobalesResponse;
 import ar.edu.utn.frba.dds.incentivos_service.dto.MisionEstadoResponse;
@@ -280,5 +281,21 @@ class IncentivosApiTest {
         assertEquals(0L, globales.donantesPorCategoria().get(CategoriaDonante.TRANSFORMADOR));
         assertEquals(List.of(new MetricasGlobalesResponse.Periodo("2026-09", 1, 0),
                 new MetricasGlobalesResponse.Periodo("2026-10", 1, 1)), globales.evolucionMensual());
+    }
+
+    @Test
+    @DisplayName("la insignia obtenida expone evidencia de difusión: fechaPublicacion, textoPublicacion e imagenUrl")
+    void evidenciaDifusionEnInsigniaResponse() {
+        when(donaciones.obtenerDonacionesDeDonante(8L)).thenReturn(List.of(
+                donacion(LocalDate.of(2026, 9, 1), EstadoDonacion.ENTREGADA, 1, "Ropa", "Comedor")));
+        PerfilIncentivosDonante ana = servicio.obtenerPerfil(8L);
+
+        var obtenida = ana.getInsigniasObtenidas().get(0);
+        var dto = InsigniaObtenidaResponse.desde(obtenida, ana.getNombreUsuario());
+
+        assertEquals(LocalDate.now(), dto.fechaPublicacion());
+        assertTrue(dto.textoPublicacion().contains("Ana Pérez"));
+        assertTrue(dto.textoPublicacion().contains("Primer aporte"));
+        assertEquals("/images/base.png", dto.imagenUrl());
     }
 }

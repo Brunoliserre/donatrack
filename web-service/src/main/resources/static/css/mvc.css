@@ -154,7 +154,13 @@ caption{text-align:left;padding:var(--sp-12) var(--sp-24);color:var(--ink-500);f
 .mission-body{flex:1;min-width:0}
 .mission-progreso{font-size:.88rem;color:var(--ink-700);margin:0}
 .insignia-card .pending-note{margin:var(--sp-4) 0}
+.insignia-header{display:flex;align-items:center;gap:var(--sp-12);margin-bottom:var(--sp-8)}
+.insignia-img{width:56px;height:56px;flex:0 0 auto;border-radius:var(--radius-sm)}
+.insignia-difusion{margin-top:var(--sp-8);padding:var(--sp-8) var(--sp-12);background:var(--lilac-100);border-radius:var(--radius-sm)}
+.insignia-texto-publicado{margin:var(--sp-4) 0 0;font-size:.875rem}
 .insignia-visibilidad{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-12);margin-top:var(--sp-12)}
+.pagination{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-12);margin:var(--sp-12) 0}
+.btn.disabled{opacity:.45;pointer-events:none}
 .podio-grid{list-style:none;margin:0 auto;padding:0;max-width:1000px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--sp-16)}
 .podio-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius-m);padding:var(--sp-24);text-align:center;display:flex;flex-direction:column;align-items:center;gap:var(--sp-8)}
 .podio-card h3{margin:0;overflow-wrap:anywhere}

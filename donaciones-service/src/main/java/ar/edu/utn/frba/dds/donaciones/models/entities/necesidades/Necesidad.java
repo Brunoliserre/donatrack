@@ -3,6 +3,8 @@ package ar.edu.utn.frba.dds.donaciones.models.entities.necesidades;
 import ar.edu.utn.frba.dds.donaciones.models.entities.categorias.Subcategoria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.AsignacionDonacion;
 import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.Donacion;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadoDonacion;
+import ar.edu.utn.frba.dds.donaciones.models.entities.donaciones.EstadosDonacion;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.CascadeType;
@@ -63,6 +65,15 @@ public abstract class Necesidad {
 
     /** Lo recibido que cuenta para esta necesidad (en una recurrente, solo lo del período actual). */
     public abstract int cantidadRecibida();
+
+    /** Excluye donaciones cuya entrega falló o se vencieron, para no contar cobertura perdida. */
+    protected boolean cuentaParaCobertura(AsignacionDonacion asignacion) {
+        if (asignacion == null || asignacion.getDonacion() == null) return false;
+        EstadoDonacion estado = asignacion.getDonacion().getEstado();
+        if (estado == null) return true;
+        EstadosDonacion tipo = estado.getTipo();
+        return tipo != EstadosDonacion.ENTREGA_FALLIDA && tipo != EstadosDonacion.VENCIDA;
+    }
 
     /** Se publican en la API para que donantes y entidades vean qué falta (no se guardan: se calculan). */
     @JsonProperty("satisfecha")

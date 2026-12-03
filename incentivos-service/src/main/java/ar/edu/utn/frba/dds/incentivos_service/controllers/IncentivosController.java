@@ -57,7 +57,7 @@ public class IncentivosController {
     public List<InsigniaObtenidaResponse> insignias(@PathVariable Long donanteId) {
         PerfilIncentivosDonante perfil = incentivosService.obtenerPerfil(donanteId);
         return perfil.getInsigniasObtenidas().stream()
-                .map(InsigniaObtenidaResponse::desde)
+                .map(i -> InsigniaObtenidaResponse.desde(i, perfil.getNombreUsuario()))
                 .toList();
     }
 

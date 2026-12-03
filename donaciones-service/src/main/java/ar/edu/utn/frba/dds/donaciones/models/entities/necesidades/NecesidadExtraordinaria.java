@@ -21,6 +21,7 @@ public class NecesidadExtraordinaria extends Necesidad {
     @Override
     public int cantidadRecibida() {
         return getAsignaciones().stream()
+                .filter(this::cuentaParaCobertura)
                 .mapToInt(a -> a.getDonacion().getCantidad())
                 .sum();
     }

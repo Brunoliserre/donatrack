@@ -91,10 +91,22 @@
     <p th:if="${#lists.isEmpty(insignias) and insigniasError == null}" class="empty">Todavía no hay insignias.</p>
     <div class="card-grid-2">
       <article class="entity-card insignia-card" th:each="i : ${insignias}">
-        <h3 th:text="${i.nombre}"></h3>
-        <p th:text="${i.textoDescriptivo}"></p>
+        <div class="insignia-header">
+          <img class="insignia-img" th:src="${i.imagenUrl != null ? i.imagenUrl : '/images/insignia-default.svg'}"
+            th:alt="'Insignia ' + ${i.nombre}" width="56" height="56">
+          <div>
+            <h3 th:text="${i.nombre}"></h3>
+            <p th:text="${i.textoDescriptivo}"></p>
+          </div>
+        </div>
         <p class="pending-note" th:if="${i.fechaObtencion != null}"
           th:text="'Obtenida el ' + ${#temporals.format(i.fechaObtencion, 'dd/MM/yyyy')}"></p>
+        <div class="insignia-difusion" th:if="${i.fechaPublicacion != null}">
+          <span class="badge badge-lilac"
+            th:text="'Publicada en red social el ' + ${#temporals.format(i.fechaPublicacion, 'dd/MM/yyyy')}"></span>
+          <p class="insignia-texto-publicado" th:if="${i.textoPublicacion != null}"
+            th:text="${i.textoPublicacion}"></p>
+        </div>
         <form th:if="${i.insigniaId != null}" th:action="@{/donante/incentivos/insignias/{id}(id=${i.insigniaId})}" method="post"
           class="insignia-visibilidad">
           <span class="badge" th:classappend="${i.visibleEnPerfil} ? 'badge-green' : 'badge-amber'"

@@ -3,6 +3,7 @@ package ar.edu.utn.frba.dds.incentivos_service.services;
 import ar.edu.utn.frba.dds.incentivos_service.integracion.donaciones.DonacionesClient;
 import ar.edu.utn.frba.dds.incentivos_service.integracion.notificaciones.NotificacionesClient;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.insignias.InsigniaObtenida;
+import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.DonacionExternaDTO;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.PerfilIncentivosDonante;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.ResumenDonacion;
 import ar.edu.utn.frba.dds.incentivos_service.repositories.PerfilIncentivosDonanteRepository;
@@ -47,14 +48,34 @@ public class IncentivosService {
     @Transactional
     public PerfilIncentivosDonante obtenerPerfil(Long donanteId) {
         Optional<PerfilIncentivosDonante> guardado = perfilRepository.findByDonanteId(donanteId);
+        List<DonacionExternaDTO> donaciones = donacionesClient.obtenerDonacionesDeDonante(donanteId);
+        return recalcularYGuardar(donanteId, nombreDe(donanteId, guardado), donaciones, guardado);
+    }
+
+    /**
+     * Recalcula y guarda el perfil usando donaciones ya obtenidas en lote (sin llamadas HTTP adicionales).
+     */
+    @Transactional
+    public PerfilIncentivosDonante obtenerPerfilConDonaciones(Long donanteId, String nombreConocido,
+                                                              List<DonacionExternaDTO> donaciones) {
+        Optional<PerfilIncentivosDonante> guardado = perfilRepository.findByDonanteId(donanteId);
+        String nombre = (nombreConocido != null && !nombreConocido.isBlank())
+                ? nombreConocido
+                : guardado.map(PerfilIncentivosDonante::getNombreUsuario).orElse("donante-" + donanteId);
+        return recalcularYGuardar(donanteId, nombre, donaciones, guardado);
+    }
+
+    private PerfilIncentivosDonante recalcularYGuardar(Long donanteId, String nombre,
+                                                       List<DonacionExternaDTO> donaciones,
+                                                       Optional<PerfilIncentivosDonante> guardado) {
         PerfilIncentivosDonante perfil = new PerfilIncentivosDonante(
                 donanteId,
-                nombreDe(donanteId, guardado),
+                nombre,
                 catalogoMisiones.crearProgresoInicial()
         );
 
         // Primero las fechadas, en orden; al final las que todavía no tienen fecha (siguen en el depósito).
-        donacionesClient.obtenerDonacionesDeDonante(donanteId).stream()
+        donaciones.stream()
                 .map(ResumenDonacion::crearDesde)
                 .sorted(Comparator.comparing(ResumenDonacion::getFecha, Comparator.nullsLast(Comparator.naturalOrder())))
                 .forEach(perfil::actualizarConDonacion);

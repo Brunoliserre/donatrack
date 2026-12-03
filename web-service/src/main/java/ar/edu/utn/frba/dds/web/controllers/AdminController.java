@@ -247,15 +247,26 @@ public class AdminController {
         return List.copyOf(porClave.values());
     }
 
+    private static final int RANKING_PAGE_SIZE = 10;
+
     @GetMapping("/ranking")
-    public String ranking(@RequestParam(required = false) String periodo, Model model) {
+    public String ranking(@RequestParam(required = false) String periodo,
+                          @RequestParam(defaultValue = "1") int page, Model model) {
         String mes = rankings.periodo(periodo).toString();
         model.addAttribute("periodo", mes);
         var ranking = PageData.load(model, "ranking", () -> incentivos.ranking(mes), null);
         // Sin el padrón el ranking igual se muestra, con "Donante #id" en lugar del nombre.
         List<Donante> donantes = ranking == null ? List.of()
                 : PageData.load(model, "padron", client::donantes, List.<Donante>of());
-        model.addAttribute("filas", ranking == null ? List.of() : rankings.filas(ranking, donantes));
+        var todasLasFilas = ranking == null ? List.<ar.edu.utn.frba.dds.web.viewmodels.RankingFila>of()
+                : rankings.filas(ranking, donantes);
+        int totalPaginas = Math.max(1, (int) Math.ceil((double) todasLasFilas.size() / RANKING_PAGE_SIZE));
+        int paginaActual = Math.min(Math.max(1, page), totalPaginas);
+        int desde = (paginaActual - 1) * RANKING_PAGE_SIZE;
+        int hasta = Math.min(desde + RANKING_PAGE_SIZE, todasLasFilas.size());
+        model.addAttribute("filas", todasLasFilas.subList(desde, hasta));
+        model.addAttribute("paginaActual", paginaActual);
+        model.addAttribute("totalPaginas", totalPaginas);
         var globales = PageData.load(model, "globales", incentivos::metricasGlobales, null);
         model.addAttribute("graficoGlobal", globales == null ? List.of()
                 : perfilIncentivos.barras(globales.evolucionMensual(), p -> p.periodo(), p -> p.donaciones(),

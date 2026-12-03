@@ -99,7 +99,23 @@ class RankingAdminTest {
         mvc.perform(get("/admin/ranking").with(as("ADMIN"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Ranking mensual de donantes")))
                 .andExpect(content().string(not(containsString("must-not-be-rendered"))))
-                .andExpect(content().string(not(containsString("No hay ranking para este período"))));
+                .andExpect(content().string(not(containsString("Sin donantes con actividad en este período"))));
+    }
+
+    @Test void emptyRankingShowsClearMessageAndPaginationOnNonEmpty() throws Exception {
+        API.rankingMensualVacio = true;
+        try {
+            mvc.perform(get("/admin/ranking").with(as("ADMIN"))).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Sin donantes con actividad en este período")));
+        } finally {
+            API.rankingMensualVacio = false;
+        }
+
+        mvc.perform(get("/admin/ranking").param("periodo", "2026-09").param("page", "1").with(as("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Página 1 de 1")))
+                .andExpect(content().string(containsString("Anterior")))
+                .andExpect(content().string(containsString("Siguiente")));
     }
 
     @Test void onlyAdministratorsSeeIt() throws Exception {

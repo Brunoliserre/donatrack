@@ -41,11 +41,20 @@
             <td th:text="${fila.donaciones}"></td>
           </tr>
           <tr th:if="${#lists.isEmpty(filas) and rankingError == null}">
-            <td colspan="5" class="empty">No hay ranking para este período todavía.</td>
+            <td colspan="5" class="empty">Sin donantes con actividad en este período.</td>
           </tr>
         </tbody>
       </table>
     </div>
+    <nav class="pagination" aria-label="Paginación del ranking" th:if="${!#lists.isEmpty(filas)}">
+      <a class="btn btn-outline btn-sm" th:if="${paginaActual > 1}"
+        th:href="@{/admin/ranking(periodo=${periodo}, page=${paginaActual - 1})}">Anterior</a>
+      <span class="btn btn-outline btn-sm disabled" aria-disabled="true" th:if="${paginaActual <= 1}">Anterior</span>
+      <span class="pending-note" th:text="'Página ' + ${paginaActual} + ' de ' + ${totalPaginas}"></span>
+      <a class="btn btn-outline btn-sm" th:if="${paginaActual < totalPaginas}"
+        th:href="@{/admin/ranking(periodo=${periodo}, page=${paginaActual + 1})}">Siguiente</a>
+      <span class="btn btn-outline btn-sm disabled" aria-disabled="true" th:if="${paginaActual >= totalPaginas}">Siguiente</span>
+    </nav>
     <p class="pending-note">Se ordena por misiones cumplidas en el mes y, a igualdad, por cantidad de donaciones.</p>
 
     <h2 class="incentivos-titulo">Evolución del sistema</h2>

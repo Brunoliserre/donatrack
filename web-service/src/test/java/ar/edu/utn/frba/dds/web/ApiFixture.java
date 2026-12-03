@@ -58,6 +58,7 @@ final class ApiFixture implements AutoCloseable {
     volatile boolean planificadorCaido;
     /** El matchmaking no encuentra ninguna necesidad compatible. */
     volatile boolean rankingVacio;
+    volatile boolean rankingMensualVacio;
     private final HttpServer server;
 
     ApiFixture() {
@@ -158,7 +159,9 @@ final class ApiFixture implements AutoCloseable {
             case "/public/landing" -> landing();
             case "/donaciones/10/ranking" -> rankingVacio ? "{\"resultados\":[]}"
                     : "{\"resultados\":[{\"necesidad\":" + NECESIDAD + ",\"score\":0.9,\"posicion\":1}]}";
-            case "/rankings/mensual" -> """
+            case "/rankings/mensual" -> rankingMensualVacio
+                    ? "{\"periodo\":\"2026-10\",\"cerrado\":false,\"entradas\":[]}"
+                    : """
                     {"periodo":"2026-10","cerrado":false,"entradas":[
                       {"posicion":1,"donanteId":1,"misionesCumplidas":3,"donaciones":5},
                       {"posicion":2,"donanteId":99,"misionesCumplidas":1,"donaciones":2}]}
@@ -182,7 +185,7 @@ final class ApiFixture implements AutoCloseable {
                       "fechaCumplimiento":null,"insignia":"Constancia","descripcion":"Donaste 3 meses seguidos"}]
                     """;
             case "/donantes/1/insignias" -> """
-                    [{"insigniaId":7,"nombre":"Solidario","textoDescriptivo":"Primera donación","fechaObtencion":"2026-10-10","visibleEnPerfil":false}]
+                    [{"insigniaId":7,"nombre":"Solidario","textoDescriptivo":"Primera donación","fechaObtencion":"2026-10-10","visibleEnPerfil":false,"fechaPublicacion":"2026-10-11","textoPublicacion":"¡Usuario de prueba obtuvo la insignia \\"Solidario\\" en DonaTrack! Primera donación","imagenUrl":"/images/insignia-default.svg"}]
                     """;
             case "/rankings/mensual/destacados" -> """
                     {"periodo":"2026-09","destacados":[

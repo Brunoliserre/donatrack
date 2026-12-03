@@ -12,7 +12,10 @@ import static org.mockito.Mockito.when;
 
 import ar.edu.utn.frba.dds.incentivos_service.dto.RankingMensualResponse;
 import ar.edu.utn.frba.dds.incentivos_service.integracion.donaciones.DonacionesClient;
+import ar.edu.utn.frba.dds.incentivos_service.integracion.donaciones.DonacionesClient.DonacionesPorDonante;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.ActividadMensual;
+import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.DonacionExternaDTO;
+import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.EstadoDonacion;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.integracionDonaciones.PerfilIncentivosDonante;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.rankings.EntradaRankingMensual;
 import ar.edu.utn.frba.dds.incentivos_service.models.entities.rankings.RankingMensualDonantes;
@@ -22,6 +25,7 @@ import ar.edu.utn.frba.dds.incentivos_service.services.IncentivosService;
 import ar.edu.utn.frba.dds.incentivos_service.services.RankingService;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -132,5 +136,37 @@ class RankingServiceTest {
         when(perfiles.findByDonanteId(1L)).thenReturn(Optional.of(ana));
 
         assertEquals(List.of(1L), ordenDeDonantes(servicio.obtener(mes)));
+    }
+
+    @Test
+    @DisplayName("usa una única llamada en lote de donaciones y no recalcula donantes sin donaciones aunque tengan perfil guardado")
+    void usaLoteDeDonacionesSinNMasUno() {
+        var donacionAna = new DonacionExternaDTO(mes.atDay(5), EstadoDonacion.ENTREGADA, 2, "Ropa", "Comedor");
+        when(perfiles.findAll()).thenReturn(List.of(perfil(2L, mes, 0, 0)));
+        when(donaciones.obtenerTodasLasDonacionesPorDonante())
+                .thenReturn(new DonacionesPorDonante(Map.of(1L, List.of(donacionAna)), Map.of(1L, "Ana")));
+        when(donaciones.obtenerIdsDeDonantes()).thenReturn(List.of(1L, 2L, 3L));
+        when(incentivos.obtenerPerfilConDonaciones(1L, "Ana", List.of(donacionAna)))
+                .thenReturn(perfil(1L, mes, 1, 1));
+
+        var respuesta = servicio.obtener(mes);
+
+        assertEquals(List.of(1L), ordenDeDonantes(respuesta));
+        verify(donaciones).obtenerTodasLasDonacionesPorDonante();
+        verify(incentivos, never()).obtenerPerfil(anyLong());
+        verify(incentivos, never()).obtenerPerfilConDonaciones(org.mockito.ArgumentMatchers.eq(2L), any(), any());
+        verify(incentivos, never()).obtenerPerfilConDonaciones(org.mockito.ArgumentMatchers.eq(3L), any(), any());
+    }
+
+    @Test
+    @DisplayName("si ningún donante tuvo actividad en el período, el ranking queda vacío")
+    void sinActividadEnPeriodoQuedaVacio() {
+        when(donaciones.obtenerTodasLasDonacionesPorDonante())
+                .thenReturn(new DonacionesPorDonante(Map.of(), Map.of()));
+        when(donaciones.obtenerIdsDeDonantes()).thenReturn(List.of(1L, 2L));
+
+        var respuesta = servicio.obtener(mes);
+
+        assertTrue(respuesta.entradas().isEmpty());
     }
 }

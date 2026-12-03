@@ -86,6 +86,9 @@ class IncentivosPaginaTest {
 
     @Test void theDonorCanShowAHiddenBadge() throws Exception {
         mvc.perform(get("/donante/incentivos").with(as("DONANTE"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("src=\"/images/insignia-default.svg\"")))
+                .andExpect(content().string(containsString("Publicada en red social el 11/10/2026")))
+                .andExpect(content().string(containsString("obtuvo la insignia &quot;Solidario&quot; en DonaTrack")))
                 .andExpect(content().string(containsString("action=\"/donante/incentivos/insignias/7\"")))
                 .andExpect(content().string(containsString("Mostrar en mi perfil")));
 

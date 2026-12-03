@@ -55,13 +55,19 @@ public class Insignia {
 
     public void publicar(String nombreUsuario) {
         String imagenGenerada = generadorImagen.generar(textoDescriptivo, imagenBase);
-        publicador.publicar(textoDescriptivo, imagenGenerada, nombreUsuario);
+        publicador.publicar(textoPublicacion(nombreUsuario), imagenGenerada, nombreUsuario);
         this.fechaPublicacion = LocalDate.now();
+    }
+
+    public String textoPublicacion(String nombreUsuario) {
+        String quien = (nombreUsuario != null && !nombreUsuario.isBlank()) ? nombreUsuario : "Un donante";
+        return "¡" + quien + " obtuvo la insignia \"" + nombre + "\" en DonaTrack! " + textoDescriptivo;
     }
 
     // Getters
     public String getNombre() { return nombre; }
     public String getTextoDescriptivo() { return textoDescriptivo; }
+    public String getImagenBase() { return imagenBase; }
 
     public LocalDate getFechaPublicacion() { return fechaPublicacion; }
     public Long getId() { return id; }

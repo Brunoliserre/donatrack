@@ -39,6 +39,7 @@ public class NecesidadRecurrente extends Necesidad {
         if (inicioVigente == null) return 0;
         LocalDate fechaFin = finPeriodoVigente(inicioVigente);
         return getAsignaciones().stream()
+                .filter(this::cuentaParaCobertura)
                 .filter(a -> estaDentroDelPeriodo(a.getFechaConfirmacion(), inicioVigente, fechaFin))
                 .mapToInt(a -> a.getDonacion().getCantidad())
                 .sum();
