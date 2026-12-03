@@ -93,7 +93,7 @@
               th:text="'Ruta: ' + ${item.rutaId} + ' · Fecha programada: ' + ${item.entrega.fechaProgramada ?: 'Sin programar'}">
             </p>
             <p th:if="${item.entrega.motivoDeIncidencia != null}" th:text="${item.entrega.motivoDeIncidencia}"></p>
-            <form th:if="${recepcion and item.entrega.id != null}" th:action="@{/entidad/recepcion}" method="post"
+            <form th:if="${recepcion and item.entrega.id != null and item.entrega.estado == 'EN_TRASLADO'}" th:action="@{/entidad/recepcion}" method="post"
               class="stack">
               <input type="hidden" name="rutaId" th:value="${item.rutaId}"><input type="hidden" name="entregaId"
                 th:value="${item.entrega.id}">
