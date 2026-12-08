@@ -152,8 +152,26 @@ class AuthIntegrationTest {
     }
     @Test void futureBirthDateDoesNotProvisionAnything() throws Exception {
         mvc.perform(registration(email(), "DONANTE", "2999-01-01"))
-                .andExpect(status().isOk()).andExpect(model().attributeHasErrors("registrationForm"));
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("registrationForm", "fechaNacimiento"))
+                .andExpect(content().string(containsString("id=\"fechaNacimiento-error\"")))
+                .andExpect(content().string(containsString("La fecha de nacimiento no puede ser posterior a hoy.")));
         assertThat(requests).isEmpty();
+    }
+    @Test void underageBirthDateDoesNotProvisionAnything() throws Exception {
+        String minor = java.time.LocalDate.now().minusYears(18).plusDays(1).toString();
+        mvc.perform(registration(email(), "DONANTE", minor))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("registrationForm", "fechaNacimiento"))
+                .andExpect(content().string(containsString("id=\"fechaNacimiento-error\"")))
+                .andExpect(content().string(containsString("Tenés que ser mayor de 18 años para registrarte.")));
+        assertThat(requests).isEmpty();
+    }
+    @Test void exactlyEighteenYearsOldCanRegister() throws Exception {
+        String adult = java.time.LocalDate.now().minusYears(18).toString();
+        mvc.perform(registration(email(), "DONANTE", adult))
+                .andExpect(redirectedUrl("/auth/login?role=DONANTE"));
+        assertThat(requests).hasSize(1);
     }
     @Test void profileFailureLeavesAccountDisabledAndDoesNotBlindlyRetry() throws Exception {
         unavailable = true; String email = email();

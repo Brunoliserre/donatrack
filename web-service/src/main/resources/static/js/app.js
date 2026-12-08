@@ -200,7 +200,52 @@ window.actualizarRegistro = () => {
   registro.querySelectorAll('[data-persona-panel] input, [data-persona-panel] select').forEach(campo => {
     campo.disabled = Boolean(campo.closest('[hidden]'));
   });
+  if (fechaNacimientoRegistro?.disabled) validarFechaNacimiento();
 };
+const fechaNacimientoRegistro = registro?.querySelector('#fechaNacimiento');
+const validarFechaNacimiento = () => {
+  if (!fechaNacimientoRegistro) return true;
+  const field = fechaNacimientoRegistro.closest('.form-field');
+  const setError = mensaje => {
+    let error = field?.querySelector('#fechaNacimiento-error');
+    if (mensaje) {
+      if (!error && field) {
+        error = document.createElement('small');
+        error.className = 'field-error';
+        error.id = 'fechaNacimiento-error';
+        field.append(error);
+      }
+      if (error) error.textContent = mensaje;
+      fechaNacimientoRegistro.setAttribute('aria-invalid', 'true');
+      return false;
+    }
+    error?.remove();
+    fechaNacimientoRegistro.removeAttribute('aria-invalid');
+    return true;
+  };
+  if (fechaNacimientoRegistro.disabled || !fechaNacimientoRegistro.value) return setError('');
+  const partes = fechaNacimientoRegistro.value.split('-').map(Number);
+  if (partes.length !== 3 || partes.some(Number.isNaN)) return setError('');
+  const [anio, mes, dia] = partes;
+  const ahora = new Date();
+  const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  const fecha = new Date(anio, mes - 1, dia);
+  const limite18 = new Date(ahora.getFullYear() - 18, ahora.getMonth(), ahora.getDate());
+  if (fecha > hoy) return setError('La fecha de nacimiento no puede ser posterior a hoy.');
+  if (fecha > limite18) return setError('Tenés que ser mayor de 18 años para registrarte.');
+  return setError('');
+};
+if (fechaNacimientoRegistro) {
+  fechaNacimientoRegistro.removeAttribute('max');
+  fechaNacimientoRegistro.addEventListener('input', validarFechaNacimiento);
+  fechaNacimientoRegistro.addEventListener('change', validarFechaNacimiento);
+  registro.addEventListener('submit', event => {
+    if (!validarFechaNacimiento()) {
+      event.preventDefault();
+      fechaNacimientoRegistro.focus();
+    }
+  });
+}
 document.querySelectorAll('[data-persona]').forEach(button => button.addEventListener('click', () => {
   personaDonante = button.dataset.persona;
   window.actualizarRegistro();
