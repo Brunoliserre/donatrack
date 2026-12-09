@@ -117,7 +117,10 @@ public class PerfilIncentivosDonante {
                 obtenida.getInsignia().publicar(nombreUsuario);
                 obtenida.marcarPublicada(hoy);
             } catch (RuntimeException fallo) {
-                // queda pendiente
+                org.slf4j.LoggerFactory.getLogger(PerfilIncentivosDonante.class)
+                        .warn("No se pudo difundir la insignia {}: {}",
+                                obtenida.getInsignia() != null ? obtenida.getInsignia().getNombre() : "?",
+                                fallo.getMessage());
             }
         }
     }

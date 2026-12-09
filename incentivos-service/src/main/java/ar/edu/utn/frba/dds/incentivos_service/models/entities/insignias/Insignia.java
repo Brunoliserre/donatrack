@@ -54,8 +54,10 @@ public class Insignia {
     }
 
     public void publicar(String nombreUsuario) {
+        if (generadorImagen == null) generadorImagen = new GeneradorImagenSimple();
+        if (publicador == null) publicador = new PublicadorSimple();
         String imagenGenerada = generadorImagen.generar(textoDescriptivo, imagenBase);
-        publicador.publicar(textoPublicacion(nombreUsuario), imagenGenerada, nombreUsuario);
+        publicador.publicar(nombre, textoDescriptivo, textoPublicacion(nombreUsuario), imagenGenerada, nombreUsuario);
         this.fechaPublicacion = LocalDate.now();
     }
 

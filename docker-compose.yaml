@@ -143,6 +143,7 @@ services:
       AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8085}
       AUTH_INTERNAL_URL: http://auth-service:8085
       AUTH_SERVICE_CLIENT_SECRET: ${AUTH_SERVICE_CLIENT_SECRET:?Definir AUTH_SERVICE_CLIENT_SECRET en .env}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
     depends_on:
       mysql-init:
         condition: service_completed_successfully
