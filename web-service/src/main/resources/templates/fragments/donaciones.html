@@ -45,7 +45,9 @@
       </thead>
       <tbody>
         <tr th:each="d : ${donaciones}">
-          <td><span th:text="${d.primerBien != null ? d.primerBien.descripcion : 'Sin descripción'}"></span><small
+          <td><span th:text="${d.primerBien != null ? d.primerBien.descripcion : 'Sin descripción'}"></span> <a
+              th:if="${d.primerBien != null and !#strings.isEmpty(d.primerBien.foto)}" th:href="${d.primerBien.foto}"
+              target="_blank" rel="noopener noreferrer" class="text-link">Ver foto</a><small
               class="metric-note" th:text="'#' + ${d.id} + ' · Cantidad: ' + ${d.cantidad}"></small></td>
           <td th:text="${d.subcategoria != null ? d.subcategoria.nombre : 'Sin subcategoría'}"></td>
           <td th:if="${admin}" th:text="${d.donante != null ? d.donante.nombreRazonSocial : '—'}"></td>

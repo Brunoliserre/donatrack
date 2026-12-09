@@ -35,6 +35,14 @@
             <li th:each="e : ${d.entregas}">
               <span th:text="${e.codigoEntrega != null} ? ${e.codigoEntrega} : ${e.id}"></span>
               <span class="badge" th:text="${e.estado}"></span>
+              <form th:if="${r.enCurso() and e.estado == 'EN_TRASLADO'}"
+                th:action="@{/chofer/rutas/{rutaId}/entregas/{entregaId}/no-recibida(rutaId=${r.id},entregaId=${e.id})}"
+                method="post" class="stack">
+                <label th:for="'motivo-chofer-' + ${e.id}">Motivo de entrega fallida</label>
+                <input name="motivo" th:id="'motivo-chofer-' + ${e.id}" maxlength="500" required
+                  placeholder="Ej: domicilio cerrado o sin nadie para recibir">
+                <button class="btn btn-outline btn-sm">Reportar entrega fallida</button>
+              </form>
             </li>
           </ul>
         </li>

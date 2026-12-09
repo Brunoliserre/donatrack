@@ -34,9 +34,7 @@ public class EstadoEnTraslado extends EstadoDonacion {
 
     @Override
     public void registrarEntregaFallida(Donacion donacion, String justificacion) {
-        donacion.agregarCambioEstado(new CambioEstado(LocalDate.now(), this.tipo, EstadosDonacion.ENTREGA_FALLIDA, justificacion));
-        donacion.agregarCambioEstado(new CambioEstado(LocalDate.now(), EstadosDonacion.ENTREGA_FALLIDA, EstadosDonacion.EN_DEPOSITO, null));
-        donacion.setEstadoActual(new EstadoEnDeposito());
+        volverADepositoPorFallo(donacion, justificacion);
     }
 
     @Override

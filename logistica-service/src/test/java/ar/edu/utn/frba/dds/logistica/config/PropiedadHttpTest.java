@@ -94,6 +94,8 @@ class PropiedadHttpTest {
         when(rutas.buscarPorId("R2")).thenReturn(r2);
         when(rutas.buscarEntrega("e1")).thenReturn(e1);
         when(rutas.buscarEntrega("e2")).thenReturn(e2);
+        when(rutas.buscarRutaPorEntrega("e1")).thenReturn(r1);
+        when(rutas.buscarRutaPorEntrega("e3")).thenReturn(r2);
         when(rutas.confirmarRecepcion(anyString())).thenAnswer(i -> entrega(i.getArgument(0), "7", "11"));
         when(rutas.informarNoRecibida(anyString(), anyString())).thenAnswer(i -> entrega(i.getArgument(0), "7", "11"));
         when(donaciones.idsDeDonacionesDelDonante(5L)).thenReturn(Set.of("11"));
@@ -260,6 +262,18 @@ class PropiedadHttpTest {
         assertEquals(200, status("POST", "/rutas/R2/iniciar", tokens.token("ADMIN", "1"),
                 "{\"identificadorChofer\":\"21\"}"));
         verify(rutas).iniciarRuta("R2", "21");
+    }
+
+    @Test
+    void driverReportsNotReceivedOnlyForItsTrucksDeliveries() throws Exception {
+        conChoferes();
+        String cuerpo = "{\"motivo\":\"domicilio cerrado\"}";
+        assertEquals(200, status("POST", "/rutas/R1/entregas/e1/no-recibida", tokens.token("CHOFER", "20"), cuerpo));
+        verify(rutas).informarNoRecibida("e1", "domicilio cerrado");
+
+        assertEquals(403, status("POST", "/rutas/R2/entregas/e3/no-recibida", tokens.token("CHOFER", "20"), cuerpo));
+        assertEquals(403, status("POST", "/rutas/R1/entregas/e1/no-recibida", tokens.token("CHOFER", "21"), cuerpo));
+        verify(rutas, never()).informarNoRecibida(Mockito.eq("e3"), anyString());
     }
 
     // ---- ayudas

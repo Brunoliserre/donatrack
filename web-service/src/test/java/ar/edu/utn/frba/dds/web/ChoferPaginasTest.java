@@ -119,6 +119,28 @@ class ChoferPaginasTest {
         assertThat(API.requests).noneMatch(r -> r.path().endsWith("/iniciar"));
     }
 
+    @Test void driverCanReportFailedDeliveryWithReasonFromMyRoutes() throws Exception {
+        mvc.perform(get("/chofer/rutas").with(as("CHOFER"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("/chofer/rutas/ruta1/entregas/ent1/no-recibida")))
+                .andExpect(content().string(containsString("Reportar entrega fallida")));
+
+        mvc.perform(post("/chofer/rutas/ruta1/entregas/ent1/no-recibida").with(as("CHOFER")).with(csrf())
+                .param("motivo", ""))
+                .andExpect(redirectedUrl("/chofer/rutas"))
+                .andExpect(flash().attributeExists("error"));
+        assertThat(API.requests).noneMatch(r -> r.path().endsWith("/no-recibida"));
+
+        mvc.perform(post("/chofer/rutas/ruta1/entregas/ent1/no-recibida").with(as("CHOFER")).with(csrf())
+                .param("motivo", "Domicilio cerrado"))
+                .andExpect(redirectedUrl("/chofer/rutas"))
+                .andExpect(flash().attribute("exito", containsString("fallida")));
+        assertThat(API.requests).anySatisfy(r -> {
+            assertThat(r.method()).isEqualTo("POST");
+            assertThat(r.path()).isEqualTo("/rutas/ruta1/entregas/ent1/no-recibida");
+            assertThat(r.body()).contains("Domicilio cerrado");
+        });
+    }
+
     // ---- administración
 
     @Test void theAdminListsDriversWithTheirTruck() throws Exception {

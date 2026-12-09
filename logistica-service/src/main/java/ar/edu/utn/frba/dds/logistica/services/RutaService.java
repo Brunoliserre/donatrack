@@ -174,7 +174,7 @@ public class RutaService {
         notificacionesClient.notificarEntregaFallida(info.primerDetalle(), info.primerTipo(), motivo, info.usuarioId());
     }
 
-    private RutaReparto buscarRutaPorEntrega(String entregaId) {
+    public RutaReparto buscarRutaPorEntrega(String entregaId) {
         return rutaRepository.findAll().stream()
             .filter(r -> r.buscarEntrega(entregaId).isPresent())
             .findFirst()

@@ -70,8 +70,10 @@ public class ResourceServerConfig {
                         // y el alta o cambio de rutas quedan en el default (ADMIN).
                         .requestMatchers(HttpMethod.GET, "/rutas", "/rutas/*", "/rutas/*/seguimiento")
                                 .hasAnyRole(ADMIN, DONANTE, ENTIDAD, CHOFER)
-                        .requestMatchers(HttpMethod.POST, "/rutas/*/entregas/*/confirmar-recepcion", "/rutas/*/entregas/*/no-recibida", "/rutas/*/entregas/*/fotos")
+                        .requestMatchers(HttpMethod.POST, "/rutas/*/entregas/*/confirmar-recepcion", "/rutas/*/entregas/*/fotos")
                                 .hasAnyRole(ADMIN, ENTIDAD)
+                        .requestMatchers(HttpMethod.POST, "/rutas/*/entregas/*/no-recibida")
+                                .hasAnyRole(ADMIN, ENTIDAD, CHOFER)
                         .requestMatchers(HttpMethod.PATCH, "/rutas/*/entregas/*/fotos/*/publicacion").hasAnyRole(ADMIN, ENTIDAD)
                         // El chofer inicia las rutas de su camión (AccesoPropio); el administrador, como respaldo.
                         .requestMatchers(HttpMethod.POST, "/rutas/*/iniciar").hasAnyRole(ADMIN, CHOFER)

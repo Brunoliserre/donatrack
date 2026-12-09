@@ -53,7 +53,7 @@ public class Donacion {
     @OneToMany(mappedBy = "donacion", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CambioEstado> historialEstados = new ArrayList<>();
 
-    @OneToOne(mappedBy = "donacion", cascade = CascadeType.ALL)
+    @OneToOne(mappedBy = "donacion", cascade = CascadeType.ALL, orphanRemoval = true)
     private AsignacionDonacion asignacion;
 
     @Column(name = "es_perecedera")
@@ -140,6 +140,16 @@ public class Donacion {
 
     void setAsignacion(AsignacionDonacion asignacion) {
         this.asignacion = asignacion;
+    }
+
+    void limpiarAsignacion() {
+        if (this.asignacion != null) {
+            if (this.asignacion.getNecesidad() != null) {
+                this.asignacion.getNecesidad().getAsignaciones().remove(this.asignacion);
+            }
+            this.asignacion = null;
+        }
+        this.fechaDeAsignacion = null;
     }
 
     //GETTERS

@@ -88,7 +88,8 @@ public class RutaController {
     @PostMapping("/{rutaId}/entregas/{entregaId}/no-recibida")
     public EntregaResponseDTO informarNoRecibida(@PathVariable String rutaId, @PathVariable String entregaId,
                                                  @RequestBody Map<String, String> body, Authentication auth) {
-        acceso.exigirEntrega(rutaService.buscarEntrega(entregaId), auth);
+        acceso.exigirEntrega(rutaService.buscarEntrega(entregaId),
+                () -> rutaService.buscarRutaPorEntrega(entregaId), auth);
         return EntregaResponseDTO.desde(rutaService.informarNoRecibida(entregaId, body.get("motivo")));
     }
 

@@ -15,6 +15,7 @@ import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.NecesidadExtra
 import ar.edu.utn.frba.dds.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.dds.donaciones.repositories.EntidadBeneficiariaRepository;
 import ar.edu.utn.frba.dds.donaciones.repositories.NecesidadRepository;
+import ar.edu.utn.frba.dds.donaciones.services.DonacionService;
 import ar.edu.utn.frba.dds.donaciones.services.MatchmakingService;
 import ar.edu.utn.frba.dds.donaciones.services.NotificacionesClient;
 import jakarta.persistence.EntityManager;
@@ -37,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 class MatchmakingPersistenciaIntegrationTest {
 
     @Autowired MatchmakingService service;
+    @Autowired DonacionService donacionService;
     @Autowired DonacionRepository donaciones;
     @Autowired NecesidadRepository necesidades;
     @Autowired EntidadBeneficiariaRepository entidades;
@@ -97,5 +99,37 @@ class MatchmakingPersistenciaIntegrationTest {
 
         Necesidad releida = necesidades.buscarPorId(necesidadId).orElseThrow();
         assertEquals(1, releida.getAsignaciones().size());
+    }
+
+    @Test
+    @DisplayName("asignar -> entrega fallida -> reasignar -> listar donaciones no duplica AsignacionDonacion")
+    void reasignarTrasEntregaFallidaNoDuplicaAsignacion() {
+        datos();
+        service.ejecutarParaDonacion(donacionId);
+        em.clear();
+        service.confirmarAsignacion(donacionId, necesidadId);
+        em.flush();
+        em.clear();
+
+        donacionService.reportarEntregaFallida(donacionId, "Domicilio cerrado");
+        em.flush();
+        em.clear();
+
+        assertEquals(0, filasDeAsignacion(), "al fallar la entrega debe limpiarse la asignación previa");
+        assertEquals(EstadosDonacion.EN_DEPOSITO, donaciones.buscarPorId(donacionId).orElseThrow().getEstado().getTipo());
+
+        service.ejecutarParaDonacion(donacionId);
+        em.clear();
+        service.confirmarAsignacion(donacionId, necesidadId);
+        em.flush();
+        em.clear();
+
+        assertEquals(1, filasDeAsignacion(), "al reasignar debe quedar una sola fila de asignación");
+        Donacion listada = donacionService.listarTodas().stream()
+                .filter(d -> donacionId.equals(d.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(EstadosDonacion.ASIGNACION_REALIZADA, listada.getEstado().getTipo());
+        assertNotNull(listada.getAsignacion());
     }
 }

@@ -50,4 +50,22 @@ public class ChoferController {
         }
         return "redirect:/chofer/rutas";
     }
+
+    /** El chofer reporta que una entrega en traslado no pudo concretarse, con motivo. */
+    @PostMapping("/rutas/{rutaId}/entregas/{entregaId}/no-recibida")
+    public String informarNoRecibida(@PathVariable String rutaId, @PathVariable String entregaId,
+            @RequestParam(defaultValue = "") String motivo, RedirectAttributes flash) {
+        String limpio = motivo.trim();
+        if (limpio.isEmpty() || limpio.length() > 500) {
+            flash.addFlashAttribute("error", "Ingresá un motivo de hasta 500 caracteres para reportar la entrega fallida.");
+        } else {
+            try {
+                client.recepcion(rutaId, entregaId, false, limpio);
+                flash.addFlashAttribute("exito", "Entrega reportada como fallida.");
+            } catch (ApiException exception) {
+                flash.addFlashAttribute("error", exception.getMessage());
+            }
+        }
+        return "redirect:/chofer/rutas";
+    }
 }

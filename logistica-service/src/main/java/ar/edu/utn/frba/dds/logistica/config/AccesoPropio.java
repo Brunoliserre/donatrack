@@ -68,6 +68,16 @@ public class AccesoPropio {
         }
     }
 
+    /** Para informar una entrega no recibida: entidad dueña o chofer de la ruta. */
+    public void exigirEntrega(Entrega entrega, java.util.function.Supplier<RutaReparto> ruta, Authentication auth) {
+        if (tieneRol(auth, "ADMIN")) return;
+        if (tieneRol(auth, "CHOFER")) {
+            exigirRutaDelChofer(ruta.get(), auth);
+            return;
+        }
+        exigirEntrega(entrega, auth);
+    }
+
     /** El chofer que llama. Sin un chofer registrado con ese business_id, se le niega todo. */
     public Chofer choferDe(Authentication auth) {
         Long yo = businessId(auth);
