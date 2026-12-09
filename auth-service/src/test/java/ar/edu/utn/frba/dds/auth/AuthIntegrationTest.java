@@ -173,6 +173,28 @@ class AuthIntegrationTest {
                 .andExpect(redirectedUrl("/auth/login?role=DONANTE"));
         assertThat(requests).hasSize(1);
     }
+    @Test void implausiblyOldBirthDateDoesNotProvisionAnything() throws Exception {
+        mvc.perform(registration(email(), "DONANTE", "1000-01-01"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("registrationForm", "fechaNacimiento"))
+                .andExpect(content().string(containsString("id=\"fechaNacimiento-error\"")))
+                .andExpect(content().string(containsString("no puede superar los 120 años")));
+        assertThat(requests).isEmpty();
+    }
+    @Test void olderThanMaximumAgeDoesNotProvisionAnything() throws Exception {
+        String tooOld = java.time.LocalDate.now().minusYears(121).toString();
+        mvc.perform(registration(email(), "DONANTE", tooOld))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("registrationForm", "fechaNacimiento"))
+                .andExpect(content().string(containsString("no puede superar los 120 años")));
+        assertThat(requests).isEmpty();
+    }
+    @Test void maximumAgeBoundaryCanRegister() throws Exception {
+        String oldest = java.time.LocalDate.now().minusYears(120).toString();
+        mvc.perform(registration(email(), "DONANTE", oldest))
+                .andExpect(redirectedUrl("/auth/login?role=DONANTE"));
+        assertThat(requests).hasSize(1);
+    }
     @Test void profileFailureLeavesAccountDisabledAndDoesNotBlindlyRetry() throws Exception {
         unavailable = true; String email = email();
         mvc.perform(registration(email, "DONANTE")).andExpect(status().isOk())

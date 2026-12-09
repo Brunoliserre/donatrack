@@ -55,6 +55,7 @@
             <div class="form-field"><label for="fechaNacimiento">Fecha de nacimiento<span class="req" aria-hidden="true">
                   *</span></label><input th:field="*{fechaNacimiento}" type="date" required autocomplete="bday"
                 th:max="${#temporals.format(#temporals.createToday().minusYears(18), 'yyyy-MM-dd')}"
+                data-edad-minima="18" data-edad-maxima="120"
                 th:attr="aria-describedby='fechaNacimiento-error',aria-invalid=${#fields.hasErrors('fechaNacimiento')}"><small
                 class="field-error" id="fechaNacimiento-error" th:if="${#fields.hasErrors('fechaNacimiento')}"
                 th:errors="*{fechaNacimiento}"></small></div>

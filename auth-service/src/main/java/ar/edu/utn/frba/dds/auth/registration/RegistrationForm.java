@@ -20,7 +20,7 @@ public class RegistrationForm {
     @NotNull @Pattern(regexp = "DNI|CUIL") private String tipoDocumento = "DNI";
     @Pattern(regexp = "[0-9]{7,11}|") private String documento;
     @Pattern(regexp = "[0-9]{11}|") private String cuit;
-    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @PastOrPresent @MayorDeEdad private LocalDate fechaNacimiento;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @PastOrPresent @MayorDeEdad @EdadMaxima private LocalDate fechaNacimiento;
     @Size(max = 60) private String genero;
     @Size(max = 100) private String rubro;
     @NotBlank @Size(max = 250) private String direccion;

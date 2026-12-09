@@ -230,9 +230,14 @@ const validarFechaNacimiento = () => {
   const ahora = new Date();
   const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
   const fecha = new Date(anio, mes - 1, dia);
-  const limite18 = new Date(ahora.getFullYear() - 18, ahora.getMonth(), ahora.getDate());
+  if (anio < 100) fecha.setFullYear(anio); // JS interpreta los años 0-99 como 1900+.
+  const edadMinima = Number(fechaNacimientoRegistro.dataset.edadMinima) || 18;
+  const edadMaxima = Number(fechaNacimientoRegistro.dataset.edadMaxima) || 120;
+  const limiteMinimo = new Date(ahora.getFullYear() - edadMinima, ahora.getMonth(), ahora.getDate());
+  const limiteMaximo = new Date(ahora.getFullYear() - edadMaxima, ahora.getMonth(), ahora.getDate());
   if (fecha > hoy) return setError('La fecha de nacimiento no puede ser posterior a hoy.');
-  if (fecha > limite18) return setError('Tenés que ser mayor de 18 años para registrarte.');
+  if (fecha > limiteMinimo) return setError('Tenés que ser mayor de ' + edadMinima + ' años para registrarte.');
+  if (fecha < limiteMaximo) return setError('Ingresá una fecha de nacimiento válida: no puede superar los ' + edadMaxima + ' años.');
   return setError('');
 };
 if (fechaNacimientoRegistro) {
