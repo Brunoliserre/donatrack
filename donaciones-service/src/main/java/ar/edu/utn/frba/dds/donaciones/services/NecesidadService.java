@@ -2,10 +2,14 @@ package ar.edu.utn.frba.dds.donaciones.services;
 
 import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.EntidadBeneficiaria;
 import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.Necesidad;
+import ar.edu.utn.frba.dds.donaciones.models.entities.necesidades.NecesidadRecurrente;
 import ar.edu.utn.frba.dds.donaciones.repositories.EntidadBeneficiariaRepository;
 import ar.edu.utn.frba.dds.donaciones.repositories.NecesidadRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -24,6 +28,7 @@ public class NecesidadService {
 
     @org.springframework.transaction.annotation.Transactional
     public Necesidad registrar(Long entidadId, Necesidad necesidad) {
+        validarFechaInicioPeriodo(necesidad);
         necesidad.setSubcategoria(catalogo.resolverValidandoCategoria(necesidad.getSubcategoria()));
         EntidadBeneficiaria entidad = entidadRepository.buscarPorId(entidadId)
                 .orElseThrow(() -> new IllegalArgumentException("EntidadBeneficiaria no encontrada: " + entidadId));
@@ -49,6 +54,7 @@ public class NecesidadService {
 
     @org.springframework.transaction.annotation.Transactional
     public Necesidad actualizar(Long id, Necesidad datos) {
+        validarFechaInicioPeriodo(datos);
         Necesidad existente = buscarPorId(id);
         existente.setDescripcion(datos.getDescripcion());
         existente.setCantidadRequerida(datos.getCantidadRequerida());
@@ -59,5 +65,14 @@ public class NecesidadService {
     public void eliminar(Long id) {
         buscarPorId(id);
         necesidadRepository.eliminar(id);
+    }
+
+    private void validarFechaInicioPeriodo(Necesidad necesidad) {
+        if (necesidad instanceof NecesidadRecurrente recurrente
+                && recurrente.getFechaInicioPeriodo() != null
+                && recurrente.getFechaInicioPeriodo().isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La fecha de inicio del período no puede ser anterior a hoy.");
+        }
     }
 }

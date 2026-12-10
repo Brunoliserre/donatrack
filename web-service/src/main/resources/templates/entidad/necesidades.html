@@ -45,6 +45,7 @@
           <div class="form-field" data-recurring><label for="fechaInicioPeriodo">Desde cuándo<span class="req"
                 aria-hidden="true"> *</span></label>
             <input type="date" th:field="*{fechaInicioPeriodo}" data-recurring-campo
+              th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"
               aria-describedby="fechaInicioPeriodo-ayuda fechaInicioPeriodo-error"
               th:attr="aria-invalid=${#fields.hasErrors('fechaInicioPeriodo')}">
             <small class="field-hint" id="fechaInicioPeriodo-ayuda">El primer día del período.</small>
