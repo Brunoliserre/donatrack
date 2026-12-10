@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -46,7 +47,7 @@ public class RankingService {
         this.donacionesClient = donacionesClient;
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public RankingMensualResponse obtener(YearMonth periodo) {
         var cerrado = rankingRepository.findByPeriodo(periodo.atDay(1));
         if (cerrado.isPresent()) {
@@ -100,10 +101,10 @@ public class RankingService {
         }
 
         if (batch == null) {
-            return ids.stream().map(this::perfilAlDia).toList();
+            return ids.stream().map(id -> perfilAlDia(id, Optional.ofNullable(guardadosPorId.get(id)))).toList();
         }
         return ids.stream()
-                .map(id -> perfilDesdeLote(id, batch))
+                .map(id -> perfilDesdeLote(id, batch, Optional.ofNullable(guardadosPorId.get(id))))
                 .toList();
     }
 
@@ -116,25 +117,28 @@ public class RankingService {
         }
     }
 
-    private PerfilIncentivosDonante perfilDesdeLote(Long donanteId, DonacionesPorDonante batch) {
+    private PerfilIncentivosDonante perfilDesdeLote(Long donanteId, DonacionesPorDonante batch,
+                                                    Optional<PerfilIncentivosDonante> guardado) {
         List<DonacionExternaDTO> delDonante = batch.donaciones().get(donanteId);
         if (delDonante != null && !delDonante.isEmpty()) {
-            return incentivosService.obtenerPerfilConDonaciones(
+            return incentivosService.calcularPerfil(
                     donanteId,
                     batch.nombres().get(donanteId),
-                    delDonante
+                    delDonante,
+                    guardado
             );
         }
         return new PerfilIncentivosDonante(donanteId, "donante-" + donanteId, List.of());
     }
 
-    private PerfilIncentivosDonante perfilAlDia(Long donanteId) {
+    private PerfilIncentivosDonante perfilAlDia(Long donanteId, Optional<PerfilIncentivosDonante> guardado) {
         try {
-            return incentivosService.obtenerPerfil(donanteId);
+            List<DonacionExternaDTO> donaciones = donacionesClient.obtenerDonacionesDeDonante(donanteId);
+            return incentivosService.calcularPerfil(donanteId, null, donaciones, guardado);
         } catch (RuntimeException exception) {
             log.warn("No se pudo actualizar el perfil del donante {}; se usa el guardado: {}", donanteId,
                     exception.getMessage());
-            return perfilRepository.findByDonanteId(donanteId).orElseThrow(() -> exception);
+            return guardado.orElseThrow(() -> exception);
         }
     }
 }

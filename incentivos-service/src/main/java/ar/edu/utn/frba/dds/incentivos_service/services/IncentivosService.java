@@ -65,9 +65,16 @@ public class IncentivosService {
         return recalcularYGuardar(donanteId, nombre, donaciones, guardado);
     }
 
-    private PerfilIncentivosDonante recalcularYGuardar(Long donanteId, String nombre,
-                                                       List<DonacionExternaDTO> donaciones,
-                                                       Optional<PerfilIncentivosDonante> guardado) {
+    /**
+     * Recalcula el perfil en memoria desde las donaciones sin persistir en BD ni publicar insignias/notificaciones.
+     * Usado por consultas de solo lectura como el ranking mensual.
+     */
+    public PerfilIncentivosDonante calcularPerfil(Long donanteId, String nombreConocido,
+                                                  List<DonacionExternaDTO> donaciones,
+                                                  Optional<PerfilIncentivosDonante> guardado) {
+        String nombre = (nombreConocido != null && !nombreConocido.isBlank())
+                ? nombreConocido
+                : guardado.map(PerfilIncentivosDonante::getNombreUsuario).orElse("donante-" + donanteId);
         PerfilIncentivosDonante perfil = new PerfilIncentivosDonante(
                 donanteId,
                 nombre,
@@ -80,8 +87,14 @@ public class IncentivosService {
                 .sorted(Comparator.comparing(ResumenDonacion::getFecha, Comparator.nullsLast(Comparator.naturalOrder())))
                 .forEach(perfil::actualizarConDonacion);
         perfil.refrescarProgreso(YearMonth.now());
-
         guardado.ifPresent(perfil::conservarDe);
+        return perfil;
+    }
+
+    private PerfilIncentivosDonante recalcularYGuardar(Long donanteId, String nombre,
+                                                       List<DonacionExternaDTO> donaciones,
+                                                       Optional<PerfilIncentivosDonante> guardado) {
+        PerfilIncentivosDonante perfil = calcularPerfil(donanteId, nombre, donaciones, guardado);
         perfil.publicarInsigniasPendientes(LocalDate.now());
         guardado.ifPresent(anterior -> avisarLogrosNuevos(anterior, perfil));
         return perfilRepository.save(perfil);

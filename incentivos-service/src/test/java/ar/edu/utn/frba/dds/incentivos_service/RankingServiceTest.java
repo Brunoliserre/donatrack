@@ -87,8 +87,10 @@ class RankingServiceTest {
         var ana = perfil(1, mes, 3, 5);
         var beto = perfil(2, mes, 1, 9);
         when(donaciones.obtenerIdsDeDonantes()).thenReturn(List.of(2L, 1L));
-        when(incentivos.obtenerPerfil(1L)).thenReturn(ana);
-        when(incentivos.obtenerPerfil(2L)).thenReturn(beto);
+        when(donaciones.obtenerDonacionesDeDonante(1L)).thenReturn(List.of());
+        when(donaciones.obtenerDonacionesDeDonante(2L)).thenReturn(List.of());
+        when(incentivos.calcularPerfil(org.mockito.ArgumentMatchers.eq(1L), any(), any(), any())).thenReturn(ana);
+        when(incentivos.calcularPerfil(org.mockito.ArgumentMatchers.eq(2L), any(), any(), any())).thenReturn(beto);
 
         var respuesta = servicio.obtener(mes);
 
@@ -132,8 +134,7 @@ class RankingServiceTest {
         var ana = perfil(1, mes, 2, 2);
         when(perfiles.findAll()).thenReturn(List.of(ana));
         when(donaciones.obtenerIdsDeDonantes()).thenThrow(new IllegalStateException("caído"));
-        when(incentivos.obtenerPerfil(anyLong())).thenThrow(new IllegalStateException("caído"));
-        when(perfiles.findByDonanteId(1L)).thenReturn(Optional.of(ana));
+        when(donaciones.obtenerDonacionesDeDonante(anyLong())).thenThrow(new IllegalStateException("caído"));
 
         assertEquals(List.of(1L), ordenDeDonantes(servicio.obtener(mes)));
     }
@@ -146,7 +147,8 @@ class RankingServiceTest {
         when(donaciones.obtenerTodasLasDonacionesPorDonante())
                 .thenReturn(new DonacionesPorDonante(Map.of(1L, List.of(donacionAna)), Map.of(1L, "Ana")));
         when(donaciones.obtenerIdsDeDonantes()).thenReturn(List.of(1L, 2L, 3L));
-        when(incentivos.obtenerPerfilConDonaciones(1L, "Ana", List.of(donacionAna)))
+        when(incentivos.calcularPerfil(org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.eq("Ana"),
+                org.mockito.ArgumentMatchers.eq(List.of(donacionAna)), any()))
                 .thenReturn(perfil(1L, mes, 1, 1));
 
         var respuesta = servicio.obtener(mes);
@@ -154,8 +156,9 @@ class RankingServiceTest {
         assertEquals(List.of(1L), ordenDeDonantes(respuesta));
         verify(donaciones).obtenerTodasLasDonacionesPorDonante();
         verify(incentivos, never()).obtenerPerfil(anyLong());
-        verify(incentivos, never()).obtenerPerfilConDonaciones(org.mockito.ArgumentMatchers.eq(2L), any(), any());
-        verify(incentivos, never()).obtenerPerfilConDonaciones(org.mockito.ArgumentMatchers.eq(3L), any(), any());
+        verify(incentivos, never()).obtenerPerfilConDonaciones(anyLong(), any(), any());
+        verify(incentivos, never()).calcularPerfil(org.mockito.ArgumentMatchers.eq(2L), any(), any(), any());
+        verify(incentivos, never()).calcularPerfil(org.mockito.ArgumentMatchers.eq(3L), any(), any(), any());
     }
 
     @Test

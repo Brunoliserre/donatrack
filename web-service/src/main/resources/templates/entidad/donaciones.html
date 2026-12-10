@@ -25,7 +25,9 @@
             <td><span
                 th:text="${a.donacion != null and a.donacion.primerBien != null ? a.donacion.primerBien.descripcion : 'Donación #' + a.envio.entrega.donacionId}"></span><small
                 class="metric-note" th:text="${a.envio.entrega.codigoEntrega}"></small><small class="field-error"
-                th:if="${a.error != null}" th:text="${a.error}"></small></td>
+                th:if="${a.error != null}" th:text="${a.error}"></small><small class="metric-note"
+                th:if="${a.error == null and (a.envio.entrega.estado == 'NO_RECIBIDA' or a.envio.entrega.estado == 'NO_SATISFACTORIA')}">Entrega
+                fallida — donación devuelta a depósito</small></td>
             <td
               th:text="${a.donacion != null and a.donacion.subcategoria != null ? a.donacion.subcategoria.nombre : '—'}">
             </td>

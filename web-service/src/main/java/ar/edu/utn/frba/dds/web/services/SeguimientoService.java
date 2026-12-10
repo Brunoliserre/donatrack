@@ -42,6 +42,10 @@ public class SeguimientoService {
     public List<AssignedDonation> donacionesEntidad(long id) {
         // La pertenencia se determina por ID de entidad en logística, nunca por el nombre.
         return paraEntidad(id).stream().map(envio -> {
+            String estado = envio.entrega().estado();
+            if ("NO_RECIBIDA".equals(estado) || "NO_SATISFACTORIA".equals(estado)) {
+                return new AssignedDonation(envio, null, null);
+            }
             String donacionId = envio.entrega().donacionId();
             try {
                 if (donacionId == null) return new AssignedDonation(envio, null, "Entrega sin referencia de donación.");
@@ -49,6 +53,9 @@ public class SeguimientoService {
             } catch (NumberFormatException exception) {
                 return new AssignedDonation(envio, null, "Referencia de donación no compatible con la API.");
             } catch (ApiException exception) {
+                if (exception.status() == 403) {
+                    return new AssignedDonation(envio, null, null);
+                }
                 return new AssignedDonation(envio, null, exception.getMessage());
             }
         }).toList();
