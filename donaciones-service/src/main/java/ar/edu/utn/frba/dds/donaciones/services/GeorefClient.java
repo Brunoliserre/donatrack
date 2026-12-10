@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -28,17 +29,39 @@ public class GeorefClient {
 
     public record Coordenadas(double latitud, double longitud) { }
 
+    private static final String NOMINATIM_USER_AGENT = "DonaTrack-UTN/1.0";
+
     private final RestClient http;
+    private final RestClient nominatimHttp;
     private final boolean habilitado;
     private final String provinciaPorDefecto;
 
+    public GeorefClient(String url, boolean habilitado, String provinciaPorDefecto) {
+        this(url, habilitado, provinciaPorDefecto, "");
+    }
+
+    @Autowired
     public GeorefClient(@Value("${georef.url}") String url,
             @Value("${georef.habilitado:true}") boolean habilitado,
-            @Value("${georef.provincia-por-defecto:02}") String provinciaPorDefecto) {
+            @Value("${georef.provincia-por-defecto:02}") String provinciaPorDefecto,
+            @Value("${nominatim.url:https://nominatim.openstreetmap.org}") String nominatimUrl) {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(3)).build());
         factory.setReadTimeout(Duration.ofSeconds(3));
         this.http = RestClient.builder().baseUrl(url).requestFactory(factory).build();
+
+        if (nominatimUrl == null || nominatimUrl.isBlank()) {
+            this.nominatimHttp = null;
+        } else {
+            var nominatimFactory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofSeconds(5)).build());
+            nominatimFactory.setReadTimeout(Duration.ofSeconds(5));
+            this.nominatimHttp = RestClient.builder()
+                    .baseUrl(nominatimUrl)
+                    .defaultHeader("User-Agent", NOMINATIM_USER_AGENT)
+                    .requestFactory(nominatimFactory)
+                    .build();
+        }
         this.habilitado = habilitado;
         this.provinciaPorDefecto = provinciaPorDefecto;
     }
@@ -52,7 +75,9 @@ public class GeorefClient {
             Optional<Coordenadas> conProvincia = buscar(calle, provincia.trim());
             if (conProvincia.isPresent()) return conProvincia;
         }
-        return buscar(calle, provinciaPorDefecto);
+        Optional<Coordenadas> conDefecto = buscar(calle, provinciaPorDefecto);
+        if (conDefecto.isPresent()) return conDefecto;
+        return buscarNominatim(direccion.trim());
     }
 
     @SuppressWarnings("unchecked")
@@ -71,6 +96,32 @@ public class GeorefClient {
                     ((Number) ubicacion.get("lon")).doubleValue()));
         } catch (RestClientException | ClassCastException e) {
             log.warn("No se pudo geocodificar '{}' ({}): {}", calle, provincia, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Optional<Coordenadas> buscarNominatim(String direccion) {
+        if (nominatimHttp == null) return Optional.empty();
+        try {
+            List<Map<String, Object>> resultados = nominatimHttp.get()
+                    .uri(u -> u.path("/search")
+                            .queryParam("q", direccion + ", Argentina")
+                            .queryParam("format", "json")
+                            .queryParam("limit", 1)
+                            .queryParam("countrycodes", "ar")
+                            .build())
+                    .retrieve().body(List.class);
+            if (resultados == null || resultados.isEmpty()) return Optional.empty();
+            Map<String, Object> primero = resultados.get(0);
+            Object lat = primero.get("lat");
+            Object lon = primero.get("lon");
+            if (lat == null || lon == null) return Optional.empty();
+            return Optional.of(new Coordenadas(
+                    Double.parseDouble(lat.toString()),
+                    Double.parseDouble(lon.toString())));
+        } catch (RestClientException | ClassCastException | NumberFormatException e) {
+            log.warn("No se pudo geocodificar '{}' con Nominatim: {}", direccion, e.getMessage());
             return Optional.empty();
         }
     }

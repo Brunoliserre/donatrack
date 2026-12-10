@@ -21,7 +21,10 @@ class GeorefClientTest {
 
     private HttpServer servidor;
     private final List<String> consultas = new CopyOnWriteArrayList<>();
+    private final List<String> consultasNominatim = new CopyOnWriteArrayList<>();
+    private final List<String> userAgentsNominatim = new CopyOnWriteArrayList<>();
     private volatile String respuesta = "{\"cantidad\":1,\"direcciones\":[{\"ubicacion\":{\"lat\":-34.6038,\"lon\":-58.3841}}]}";
+    private volatile String respuestaNominatim = "[{\"lat\":\"-34.6183\",\"lon\":\"-58.4312\"}]";
 
     @BeforeEach
     void levantar() throws Exception {
@@ -29,6 +32,16 @@ class GeorefClientTest {
         servidor.createContext("/direcciones", exchange -> {
             consultas.add(URLDecoder.decode(exchange.getRequestURI().getRawQuery(), StandardCharsets.UTF_8));
             byte[] cuerpo = respuesta.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, cuerpo.length);
+            exchange.getResponseBody().write(cuerpo);
+            exchange.close();
+        });
+        servidor.createContext("/search", exchange -> {
+            consultasNominatim.add(URLDecoder.decode(exchange.getRequestURI().getRawQuery(), StandardCharsets.UTF_8));
+            String ua = exchange.getRequestHeaders().getFirst("User-Agent");
+            if (ua != null) userAgentsNominatim.add(ua);
+            byte[] cuerpo = respuestaNominatim.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, cuerpo.length);
             exchange.getResponseBody().write(cuerpo);
@@ -74,5 +87,45 @@ class GeorefClientTest {
 
         assertTrue(cliente("http://127.0.0.1:1").geocodificar("Medrano 951").isEmpty());
         assertTrue(cliente(url()).geocodificar("  ").isEmpty());
+    }
+
+    @Test
+    @DisplayName("si Georef falla o no devuelve coordenadas, usa Nominatim como fallback con User-Agent")
+    void fallbackANominatim() {
+        var clienteConFallback = new GeorefClient("http://127.0.0.1:1", true, "02", url());
+
+        var coordenadas = clienteConFallback.geocodificar("Moron 500").orElseThrow();
+
+        assertEquals(-34.6183, coordenadas.latitud());
+        assertEquals(-58.4312, coordenadas.longitud());
+        assertEquals(1, consultasNominatim.size());
+        assertTrue(consultasNominatim.get(0).contains("q=Moron 500, Argentina"), consultasNominatim.get(0));
+        assertTrue(consultasNominatim.get(0).contains("format=json"), consultasNominatim.get(0));
+        assertTrue(consultasNominatim.get(0).contains("limit=1"), consultasNominatim.get(0));
+        assertTrue(consultasNominatim.get(0).contains("countrycodes=ar"), consultasNominatim.get(0));
+        assertEquals(List.of("DonaTrack-UTN/1.0"), userAgentsNominatim);
+    }
+
+    @Test
+    @DisplayName("si Georef responde con coordenadas, no consulta Nominatim")
+    void georefPrincipalNoUsaFallback() {
+        var clienteConFallback = new GeorefClient(url(), true, "02", url());
+
+        var coordenadas = clienteConFallback.geocodificar("Av. Corrientes 1234, CABA").orElseThrow();
+
+        assertEquals(-34.6038, coordenadas.latitud());
+        assertEquals(-58.3841, coordenadas.longitud());
+        assertTrue(consultasNominatim.isEmpty());
+    }
+
+    @Test
+    @DisplayName("si Georef y Nominatim no devuelven coordenadas, devuelve vacío")
+    void georefYNominatimVacios() {
+        respuesta = "{\"cantidad\":0,\"direcciones\":[]}";
+        respuestaNominatim = "[]";
+        var clienteConFallback = new GeorefClient(url(), true, "02", url());
+
+        assertTrue(clienteConFallback.geocodificar("Calle Inexistente 999").isEmpty());
+        assertEquals(1, consultasNominatim.size());
     }
 }
