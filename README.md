@@ -6,11 +6,6 @@ reparto, muestra el camión en un mapa y reconoce a quienes donan con misiones, 
 
 Trabajo Práctico Anual de **Diseño de Sistemas** (UTN FRBA, 2026), hecho en equipo.
 
-<!-- Capturas: guardarlas en docs/capturas/ y descomentar
-![Portada](docs/capturas/portada.png)
-![Seguimiento del camión en el mapa](docs/capturas/seguimiento.png)
--->
-
 ## Qué puede hacer cada rol
 
 | Rol | Funciones |
@@ -125,7 +120,6 @@ mvn -f donaciones-service/pom.xml test
 
 ## Equipo
 
-<!-- Completar nombres y links a GitHub -->
 - **Bruno Liserre** ([@Brunoliserre](https://github.com/Brunoliserre))
 - **Mateo González**
 - **Pedro Camicia**
@@ -135,7 +129,6 @@ mvn -f donaciones-service/pom.xml test
 
 ### Mi parte
 
-<!-- Bruno: revisar y borrar lo que no corresponda -->
 - **Seguridad:** autorización por rol y por dueño del recurso, ingreso con Google y recuperación de contraseña.
 - **Logística:** migración a MongoDB, integración con el planificador externo y su webhook, rutas, choferes y GPS.
 - **Notificaciones:** envío por email, SMS y WhatsApp, y campanita en la web.
