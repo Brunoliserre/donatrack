@@ -58,7 +58,10 @@ public class ResourceServerConfig {
                         // El reenvío interno a /error también pasa por la seguridad: sin esto, un 400, 404 o 500 de un
                         // controller se vería como 403 para cualquier rol que no sea ADMIN.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/**", "/graphql", "/graphiql", "/graphiql/**").permitAll()
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/graphiql", "/graphiql/**").permitAll()
+                        // GraphQL expone nombre y email de los donantes: solo administración (desde /graphiql hay que
+                        // mandar un token de ADMIN en el header Authorization).
+                        .requestMatchers("/graphql", "/actuator/**").hasRole(ADMIN)
                         // Agregados públicos de la landing: sin token y sin datos personales.
                         .requestMatchers(HttpMethod.GET, "/public/landing").permitAll()
                         // Donaciones: lectura para personas y servicios. Las acciones de estado de la entrega las

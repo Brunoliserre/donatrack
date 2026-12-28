@@ -89,6 +89,20 @@ class ApiSecurityIntegrationTest {
     }
 
     @Test
+    void graphqlRequiresAdmin() throws Exception {
+        // GraphQL devuelve nombre y email de donantes: sin token 401, con otro rol 403.
+        assertEquals(401, status("POST", "/graphql", null));
+        assertEquals(403, status("POST", "/graphql", tokens.token("DONANTE")));
+        assertEquals(403, status("POST", "/graphql", tokens.token("SERVICE")));
+    }
+
+    @Test
+    void actuatorRequiresAdmin() throws Exception {
+        assertEquals(401, status("GET", "/actuator/health", null));
+        assertEquals(403, status("GET", "/actuator/health", tokens.token("ENTIDAD")));
+    }
+
+    @Test
     void publicLandingStaysOpenWithoutToken() throws Exception {
         // La landing anónima no exige token: si security la cortara, devolvería 401 o 403.
         assertNotEquals(401, status("GET", "/public/landing", null));
