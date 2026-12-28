@@ -75,8 +75,9 @@ class UnificacionCatalogoIntegrationTest {
         necesidadCon(entidad, "Frazadas " + sufijo, "Abrigo " + sufijo);
         em.flush();
 
+        // Misma subcategoría y categoría escritas distinto (otra categoría se rechaza: ver CatalogoServiceTest).
         necesidades.registrar(entidad.getId(), new NecesidadExtraordinaria(
-                new Subcategoria(" FRAZADAS " + sufijo, new Categoria("otra", false), false), "Más frazadas", 5));
+                new Subcategoria(" FRAZADAS " + sufijo, new Categoria(" abrigo " + sufijo, false), false), "Más frazadas", 5));
         em.flush();
 
         assertEquals(1, subcategoriasLlamadas("Frazadas " + sufijo).size());
